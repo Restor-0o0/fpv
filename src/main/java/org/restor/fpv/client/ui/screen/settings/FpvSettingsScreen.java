@@ -647,7 +647,8 @@ public class FpvSettingsScreen extends Screen {
     public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent event, boolean doubleClick) {
         double mx = event.x(), my = event.y();
         int button = event.button();
-        tipSince = net.minecraft.util.Util.getMillis() + 60_000;
+        tipRow = null;
+        tipSince = net.minecraft.util.Util.getMillis();
         SettingRow cancelled = null;
         if (listening != null) {
             if (listening.listenMouse(button)) return true;
@@ -860,7 +861,13 @@ public class FpvSettingsScreen extends Screen {
 
         @Override
         boolean mouseClicked(double mx, double my, int button, int x, int y, int w) {
-            if (button != 0 || mx < x + w - controlWidth(w) - 8) return false;
+            int cw = controlWidth(w);
+            int ctrlX = x + w - cw - 8;
+            int bw = Math.min(cw, Minecraft.getInstance().font.width(
+                Component.translatable("settings.fpv.controller_rescan")) + 20);
+            int bx = ctrlX + cw - bw;
+            int by = y + (height() - 16) / 2;
+            if (button != 0 || !SettingsUi.inside(mx, my, bx, by, bw, 16)) return false;
             RCController.scan();
             click();
             return true;

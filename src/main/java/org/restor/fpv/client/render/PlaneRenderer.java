@@ -1,18 +1,23 @@
 package org.restor.fpv.client.render;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
-import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.Identifier;
-import net.minecraft.world.item.ItemDisplayContext;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import org.joml.Quaternionf;
+import org.restor.fpv.Config;
 import org.restor.fpv.Fpv;
+import org.restor.fpv.assembly.DroneVisual;
+import org.restor.fpv.assembly.FrameSpec;
+import org.restor.fpv.assembly.MountPoint;
+import org.restor.fpv.assembly.PlaneProfiles;
 import org.restor.fpv.entity.PlaneEntity;
 import org.restor.fpv.item.ModItems;
-import org.joml.Quaternionf;
 
 public class PlaneRenderer extends EntityRenderer<PlaneEntity, PlaneRenderer.State> {
     public static class State extends net.minecraft.client.renderer.entity.state.EntityRenderState {
@@ -21,9 +26,9 @@ public class PlaneRenderer extends EntityRenderer<PlaneEntity, PlaneRenderer.Sta
 
     private static final Identifier TEXTURE = Identifier.fromNamespaceAndPath(Fpv.MODID, "textures/entity/plane.png");
     private static final double FAR_RENDER_DISTANCE_SQR = 2048.0 * 2048.0;
-    private static final float MODEL_SCALE = 1.95f;
+    public static final float MODEL_SCALE = 1.95f;
 
-    private final java.util.Map<net.minecraft.world.item.Item, ItemStack> models = new java.util.IdentityHashMap<>();
+    private final java.util.Map<Item, ItemStack> models = new java.util.IdentityHashMap<>();
 
     public PlaneRenderer(EntityRendererProvider.Context ctx) {
         super(ctx);
@@ -64,57 +69,77 @@ public class PlaneRenderer extends EntityRenderer<PlaneEntity, PlaneRenderer.Sta
     private void render(PlaneEntity entity, float partialTick, PoseStack poseStack,
                         SubmitBuffers buffer, int packedLight) {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.getCameraEntity() != null
+        boolean fpvSelf = mc.getCameraEntity() != null
             && (mc.getCameraEntity() == entity || mc.getCameraEntity().getVehicle() == entity)
-            && mc.options.getCameraType() == CameraType.FIRST_PERSON) {
+            && mc.options.getCameraType() == CameraType.FIRST_PERSON;
+        if (fpvSelf && !Config.FPV_PROPS_IN_VIEW.get()) return;
+        PlaneProfiles.Profile profile = PlaneProfiles.of(entity);
+        FrameSpec spec = profile.frame();
+        if (spec == null) return;
+        Quaternionf q = DroneRenderer.planeOrientation(entity, partialTick);
+
+        if (fpvSelf) {
+            float modelScale = MODEL_SCALE * entity.getModelScale()
+                * Config.FPV_PROPS_SCALE.get().floatValue();
+            MountPoint viewMount = DroneRenderer.fpvViewMount(spec);
+            poseStack.pushPose();
+            DroneRenderer.applyFpvModelViewPose(poseStack, entity, partialTick, q, modelScale, viewMount);
+            buffer.item(modelStack(entity), poseStack, packedLight);
+            renderExtras(entity, partialTick, poseStack, buffer, packedLight, true);
+            poseStack.popPose();
             return;
         }
 
         poseStack.pushPose();
         poseStack.translate(0, entity.getBbHeight() / 2, 0);
-
-        Quaternionf q;
-        if (entity instanceof org.restor.fpv.entity.KamikazeWingEntity wing && wing.isAttackRun()
-            && entity.getDeltaMovement().lengthSqr() > 1.0e-4) {
-            net.minecraft.world.phys.Vec3 v = entity.getDeltaMovement();
-            double len = v.length();
-            float vyaw = (float) Math.toDegrees(Math.atan2(-v.x, v.z));
-            float vpitch = (float) -Math.toDegrees(Math.asin(Math.max(-1.0, Math.min(1.0, v.y / len))));
-            q = modelQuat(vyaw, vpitch, 0f);
-        } else {
-            q = new Quaternionf(modelQuat(entity.yRotO, entity.xRotO, entity.getPrevRoll()))
-                .slerp(modelQuat(entity.getYRot(), entity.getXRot(), entity.getRoll()), partialTick);
-        }
         poseStack.rotate(q);
-
         float scale = MODEL_SCALE * entity.getModelScale();
         poseStack.scale(scale, scale, scale);
         buffer.item(modelStack(entity), poseStack, packedLight);
-        renderExtras(entity, partialTick, poseStack, buffer, packedLight);
-
+        renderExtras(entity, partialTick, poseStack, buffer, packedLight, false);
         poseStack.popPose();
     }
 
-    /** Called inside the oriented, model-scaled pose so subclasses can bolt parts on. */
+    /**
+     * Renders moving parts (propeller, camera pod for modular airframes) inside the oriented,
+     * model-scaled pose. The ready-made plane models use this to spin their propeller.
+     */
     protected void renderExtras(PlaneEntity entity, float partialTick, PoseStack poseStack,
-                                SubmitBuffers buffer, int packedLight) {
+                                SubmitBuffers buffer, int packedLight, boolean selfView) {
+        PlaneProfiles.Profile profile = PlaneProfiles.of(entity);
+        FrameSpec spec = profile.frame();
+        if (spec == null || profile.motor() == null || profile.prop() == null) return;
+        ItemStack prop = profile.propStack();
+        if (prop.isEmpty()) return;
+        ItemStack cached = cachedStack(prop.getItem());
+        MountPoint mount = spec.motorMounts().get(0);
+        float rpm = DroneRenderer.planeRpm(entity, profile.motor(), profile.battery());
+        float spin = DroneRenderer.planePropSpinDegrees(entity, 0, partialTick, rpm);
+        boolean pusher = mount.z() > 0f;
+        renderPropeller(cached, poseStack, buffer, packedLight, mount, spin,
+            DroneVisual.of(spec).propScale() * 0.8f, pusher);
     }
 
-    protected ItemStack cachedStack(net.minecraft.world.item.Item item) {
+    /** Renders one spinning propeller model around its thrust axis (Z in plane model space). */
+    protected void renderPropeller(ItemStack prop, PoseStack poseStack, SubmitBuffers buffer,
+                                   int light, MountPoint mount, float spinDeg, float scale, boolean flip) {
+        if (prop.isEmpty()) return;
+        poseStack.pushPose();
+        poseStack.translate(mount.x(), mount.y(), mount.z());
+        poseStack.scale(scale, scale, scale);
+        if (flip) poseStack.rotate(Axis.YP.rotationDegrees(180f));
+        if (spinDeg != 0f) poseStack.rotate(Axis.ZP.rotationDegrees(spinDeg));
+        buffer.item(prop, poseStack, light);
+        poseStack.popPose();
+    }
+
+    protected ItemStack cachedStack(Item item) {
         return models.computeIfAbsent(item, ItemStack::new);
     }
 
     private ItemStack modelStack(PlaneEntity entity) {
-        net.minecraft.world.item.Item item = entity.getModelItem();
+        Item item = entity.getModelItem();
         if (item == null) item = ModItems.PLANE.get();
-        return models.computeIfAbsent(item, ItemStack::new);
+        return cachedStack(item);
     }
-
-    private static Quaternionf modelQuat(float yaw, float pitch, float roll) {
-        return new Quaternionf()
-            .rotateY((float) Math.toRadians(180f - yaw))
-            .rotateX((float) Math.toRadians(-pitch))
-            .rotateZ((float) Math.toRadians(-roll));
-    }
-
 }
