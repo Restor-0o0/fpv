@@ -14,7 +14,8 @@
     "warhead": "minecraft:block/green_concrete",
     "yellow": "minecraft:block/yellow_concrete",
     "crate": "minecraft:block/barrel_side",
-    "crate_alt": "minecraft:block/oak_planks"
+    "crate_alt": "minecraft:block/oak_planks",
+    "glass": "fpv:item/canopy_glass"
   },
   "display": {
     "gui": {
@@ -166,54 +167,22 @@
       ],
       "faces": {
         "down": {
-          "texture": "#nose"
+          "texture": "#glass"
         },
         "up": {
-          "texture": "#nose"
+          "texture": "#glass"
         },
         "north": {
-          "texture": "#nose"
+          "texture": "#glass"
         },
         "south": {
-          "texture": "#nose"
+          "texture": "#glass"
         },
         "west": {
-          "texture": "#nose"
+          "texture": "#glass"
         },
         "east": {
-          "texture": "#nose"
-        }
-      }
-    },
-    {
-      "from": [
-        6.6,
-        9.4,
-        3.5
-      ],
-      "to": [
-        9.4,
-        9.78,
-        4.55
-      ],
-      "faces": {
-        "down": {
-          "texture": "#canopy"
-        },
-        "up": {
-          "texture": "#canopy"
-        },
-        "north": {
-          "texture": "#canopy"
-        },
-        "south": {
-          "texture": "#canopy"
-        },
-        "west": {
-          "texture": "#canopy"
-        },
-        "east": {
-          "texture": "#canopy"
+          "texture": "#glass"
         }
       }
     },
@@ -714,38 +683,6 @@
         },
         "east": {
           "texture": "#accent"
-        }
-      }
-    },
-    {
-      "from": [
-        7.02,
-        6.9,
-        2.05
-      ],
-      "to": [
-        8.98,
-        8.5,
-        2.3
-      ],
-      "faces": {
-        "down": {
-          "texture": "#canopy"
-        },
-        "up": {
-          "texture": "#canopy"
-        },
-        "north": {
-          "texture": "#canopy"
-        },
-        "south": {
-          "texture": "#canopy"
-        },
-        "west": {
-          "texture": "#canopy"
-        },
-        "east": {
-          "texture": "#canopy"
         }
       }
     },

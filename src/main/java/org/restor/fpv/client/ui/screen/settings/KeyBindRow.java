@@ -80,7 +80,9 @@ final class KeyBindRow extends SettingRow {
         int cw = controlWidth(w);
         int cx = x + w - cw - 8;
         int chipW = cw - RESET_WIDTH - 4;
-        if (button == 0 && !key.isDefault() && mx >= cx + cw - RESET_WIDTH && mx <= cx + cw) {
+        int by = y + (height() - 16) / 2;
+        if (button == 0 && !key.isDefault() && my >= by && my <= by + 16
+            && mx >= cx + cw - RESET_WIDTH && mx <= cx + cw) {
             key.setToDefault();
             apply();
             click();
@@ -104,12 +106,13 @@ final class KeyBindRow extends SettingRow {
     boolean keyPressed(int keyCode, int scanCode) {
         if (!listening) return false;
         if (keyCode == GLFW.GLFW_KEY_ESCAPE) {
-            bind(KeyModifier.NONE, InputConstants.UNKNOWN);
-        } else {
-            InputConstants.Key pressed = InputConstants.getKey(new net.minecraft.client.input.KeyEvent(keyCode, scanCode, 0));
-            KeyModifier modifier = KeyModifier.isKeyCodeModifier(pressed) ? KeyModifier.NONE : activeModifier();
-            bind(modifier, pressed);
+            // Esc cancels binding capture without unbinding the key.
+            stopListening();
+            return true;
         }
+        InputConstants.Key pressed = InputConstants.getKey(new net.minecraft.client.input.KeyEvent(keyCode, scanCode, 0));
+        KeyModifier modifier = KeyModifier.isKeyCodeModifier(pressed) ? KeyModifier.NONE : activeModifier();
+        bind(modifier, pressed);
         stopListening();
         return true;
     }
