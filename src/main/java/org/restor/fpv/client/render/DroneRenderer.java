@@ -10,14 +10,17 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
 import org.restor.fpv.Config;
 import org.restor.fpv.Fpv;
 import org.restor.fpv.assembly.FrameSpec;
 import org.restor.fpv.assembly.FrameSpecs;
+import org.restor.fpv.assembly.PlaneProfiles;
 import org.restor.fpv.assembly.MountPoint;
 import org.restor.fpv.component.ModComponents;
 import org.restor.fpv.entity.DroneEntity;
+import org.restor.fpv.entity.PlaneEntity;
 import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 
@@ -67,21 +70,24 @@ public class DroneRenderer extends EntityRenderer<DroneEntity, DroneRenderer.Sta
 
     private void render(DroneEntity entity, float partialTick, PoseStack poseStack,
                         SubmitBuffers buffer, int packedLight) {
-        // FPV self-view only keeps the front motors and props visible. Drawing the frame,
-        // camera and payload here encloses the viewpoint inside the drone model.
+        // First-person self-view draws the whole drone normally in world space; the
+        // camera is positioned behind it (DroneEntity.positionRider) so the real model
+        // is visible in front of the pilot. Only the drone's own camera item is omitted
+        // from the self copy so it cannot block the view.
         net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
         boolean fpvSelf = mc.getCameraEntity() != null
             && (mc.getCameraEntity() == entity || mc.getCameraEntity().getVehicle() == entity)
             && mc.options.getCameraType() == net.minecraft.client.CameraType.FIRST_PERSON;
         if (fpvSelf) {
-            if (Config.FPV_PROPS_IN_VIEW.get()) {
-                poseStack.pushPose();
-                applyFpvViewmodelPose(poseStack, entity, partialTick);
-                float s = getScale(entity) * Config.FPV_PROPS_SCALE.get().floatValue();
-                poseStack.scale(s, s, s);
-                renderAssembledDrone(entity, poseStack, buffer, packedLight, entity.tickCount + partialTick, true);
-                poseStack.popPose();
-            }
+            if (!Config.FPV_PROPS_IN_VIEW.get()) return;
+            DefaultBuild sb = defaultBuild(entity);
+            float modelScale = sb.visual().scale() * Config.FPV_PROPS_SCALE.get().floatValue();
+            MountPoint viewMount = fpvViewMount(sb.spec);
+            poseStack.pushPose();
+            applyFpvModelViewPose(poseStack, entity, partialTick,
+                modelOrientation(entity, partialTick), modelScale, viewMount);
+            renderAssembledDrone(entity, poseStack, buffer, packedLight, partialTick, true);
+            poseStack.popPose();
             return;
         }
 
@@ -90,20 +96,145 @@ public class DroneRenderer extends EntityRenderer<DroneEntity, DroneRenderer.Sta
         poseStack.pushPose();
         poseStack.translate(0, entity.getBbHeight() / 2, 0);
 
-        // Interpolate orientation as one quaternion — per-axis Euler lerps jerk near
-        // pitch ±90 where the decomposition flips yaw/roll by 180°.
-        Quaternionf q = new Quaternionf(modelQuat(entity.yRotO, entity.xRotO, entity.getPrevRoll()))
-            .slerp(modelQuat(entity.getYRot(), entity.getXRot(), entity.getRoll()), partialTick);
+        Quaternionf q = modelOrientation(entity, partialTick);
         poseStack.mulPose(q);
         if (entity.isTailsitter()) poseStack.mulPose(Axis.XP.rotationDegrees(90));
 
         poseStack.scale(scale, scale, scale);
 
-        renderAssembledDrone(entity, poseStack, buffer, packedLight, entity.tickCount + partialTick, false);
+        renderAssembledDrone(entity, poseStack, buffer, packedLight, partialTick, false);
         VertexConsumer consumer = buffer.getBuffer(net.minecraft.client.renderer.rendertype.RenderTypes.entityCutout(TEXTURE));
         renderPayload(entity, consumer, poseStack, packedLight);
 
         poseStack.popPose();
+    }
+
+    /** World orientation of the drone model (same composition as the world renderer). */
+    public static Quaternionf modelOrientation(DroneEntity entity, float partialTick) {
+        return new Quaternionf(modelQuat(entity.yRotO, entity.xRotO, entity.getPrevRoll()))
+            .slerp(modelQuat(entity.getYRot(), entity.getXRot(), entity.getRoll()), partialTick);
+    }
+
+    /** World orientation of a fixed-wing model (same composition as PlaneRenderer). */
+    public static Quaternionf planeOrientation(PlaneEntity entity, float partialTick) {
+        if (entity instanceof org.restor.fpv.entity.KamikazeWingEntity wing && wing.isAttackRun()
+            && entity.getDeltaMovement().lengthSqr() > 1.0e-4) {
+            Vec3 v = entity.getDeltaMovement();
+            double len = v.length();
+            float vyaw = (float) Math.toDegrees(Math.atan2(-v.x, v.z));
+            float vpitch = (float) -Math.toDegrees(Math.asin(Math.max(-1.0, Math.min(1.0, v.y / len))));
+            return modelQuat(vyaw, vpitch, 0f);
+        }
+        return new Quaternionf(modelQuat(entity.yRotO, entity.xRotO, entity.getPrevRoll()))
+            .slerp(modelQuat(entity.getYRot(), entity.getXRot(), entity.getRoll()), partialTick);
+    }
+
+    /**
+     * Places a model in camera space around the FPV camera: the model's orientation is its
+     * real world orientation, its camera mount is moved onto the camera origin and it is
+     * scaled exactly like the world model.
+     */
+    public static void applyFpvModelViewPose(PoseStack ps, Entity e, float partialTick,
+                                             Quaternionf modelOrientation, float modelScale,
+                                             MountPoint viewMount) {
+        net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
+        Vec3 camPos = mc.gameRenderer.mainCamera().position();
+        double ex = Mth.lerp(partialTick, e.xOld, e.getX());
+        double ey = Mth.lerp(partialTick, e.yOld, e.getY());
+        double ez = Mth.lerp(partialTick, e.zOld, e.getZ());
+        ps.translate(camPos.x - ex, camPos.y - ey, camPos.z - ez);
+        ps.mulPose(modelOrientation);
+        ps.translate(-viewMount.x() * modelScale, -viewMount.y() * modelScale,
+            -viewMount.z() * modelScale);
+        ps.scale(modelScale, modelScale, modelScale);
+    }
+
+    /** Camera anchor per frame/model, in model-local, calibrated pixel coordinates. */
+    public static MountPoint fpvViewMount(org.restor.fpv.assembly.FrameSpec spec) {
+        MountPoint m = spec.cameraMount();
+        if (spec.isFixedWing()) {
+            if (spec == org.restor.fpv.assembly.FrameSpecs.PLANE_GLIDER) {
+                return new MountPoint(m.x(), m.y() - 0.03f, m.z());
+            }
+            return m;
+        }
+        if (spec.isHeavyLift()) {
+            return new MountPoint(m.x(), m.y() - 0.1125f, m.z());
+        }
+        if (spec.isTailsitter()) {
+            return m;
+        }
+        float forward = Math.max(0.25f, Config.FPV_PROPS_FORWARD.get().floatValue()) / 0.80f;
+        float down = Config.FPV_PROPS_DOWN.get().floatValue();
+        float yOff = 0.060f + (down + 0.45f) * 0.08f;
+        float zOff = 0.050f * forward;
+        return new MountPoint(m.x(), m.y() + yOff, m.z() + zOff);
+    }
+
+    public static float propRpm(float kv, int cells, float throttle, boolean armed) {
+        float t = Math.max(0.0f, Math.min(1.0f, throttle));
+        if (armed) t = Math.max(t, 0.07f);
+        if (t <= 0.0f) return 0.0f;
+        float loadRatio = 0.102f + 0.714f * t;
+        return kv * Math.max(1, cells) * 4.0f * loadRatio;
+    }
+
+    public static float motorRpm(ItemStack motorStack, ItemStack batteryStack, float throttle, boolean armed) {
+        float kv = 2000.0f;
+        int cells = 4;
+        if (!motorStack.isEmpty() && motorStack.getItem() instanceof org.restor.fpv.component.ComponentItem ci) {
+            kv = ci.getStats().motorKv();
+        }
+        if (!batteryStack.isEmpty() && batteryStack.getItem() instanceof org.restor.fpv.component.ComponentItem bi) {
+            cells = Math.max(1, bi.getStats().batteryCells());
+        }
+        return propRpm(kv, cells, throttle, armed);
+    }
+
+    public static float motorRpm(DroneEntity entity, ItemStack motorStack, ItemStack batteryStack) {
+        return motorRpm(motorStack, batteryStack, entity.getVisualThrottle(), entity.isArmed());
+    }
+
+    public static float planeRpm(PlaneEntity entity, org.restor.fpv.component.ComponentStats motor,
+                                 org.restor.fpv.component.ComponentStats battery) {
+        if (motor == null || battery == null) return 0f;
+        return propRpm(motor.motorKv(), battery.batteryCells(), entity.getVisualThrottle(), entity.isArmed());
+    }
+
+    private static final java.util.Map<Entity, PropAnimation> PROP_ANIMATIONS = new java.util.WeakHashMap<>();
+
+    private static final class PropAnimation {
+        final float[] phase = new float[16];
+        final double[] lastTime = new double[16];
+    }
+
+    public static float propSpinDegrees(Entity entity, int slot, float partialTick, float rpm) {
+        return propSpinDegrees(entity, slot, partialTick, rpm, 0.015f);
+    }
+
+    public static float planePropSpinDegrees(Entity entity, int slot, float partialTick, float rpm) {
+        return propSpinDegrees(entity, slot, partialTick, rpm, 0.009f);
+    }
+
+    public static float propSpinDegrees(Entity entity, int slot, float partialTick, float rpm, float rate) {
+        PropAnimation anim;
+        synchronized (PROP_ANIMATIONS) {
+            anim = PROP_ANIMATIONS.computeIfAbsent(entity, k -> new PropAnimation());
+        }
+        int idx = Math.floorMod(slot, anim.phase.length);
+        double now = entity.tickCount + partialTick;
+        double last = anim.lastTime[idx];
+        if (last == 0.0) last = now;
+        double dt = now - last;
+        if (dt < 0.0) dt = 0.0;
+        if (dt > 0.25) dt = 0.25;
+        float visualRpm = Math.min(rpm, 34000.0f);
+        double next = anim.phase[idx] + dt * visualRpm * rate;
+        next %= 360.0;
+        if (next < 0.0) next += 360.0;
+        anim.phase[idx] = (float) next;
+        anim.lastTime[idx] = now;
+        return anim.phase[idx];
     }
 
     /**
@@ -152,10 +283,10 @@ public class DroneRenderer extends EntityRenderer<DroneEntity, DroneRenderer.Sta
     }
 
     private void renderAssembledDrone(DroneEntity entity, PoseStack poseStack, SubmitBuffers buffer,
-                                      int packedLight, float tick, boolean propsOnly) {
+                                      int packedLight, float partialTick, boolean selfView) {
         DefaultBuild build = defaultBuild(entity);
-        if (!propsOnly) {
-            FrameModels.render(build.frame, poseStack, buffer, packedLight, build.visual().frameScale());
+        FrameModels.render(build.frame, poseStack, buffer, packedLight, build.visual().frameScale());
+        if (!selfView) {
             renderPart(build.flightController, poseStack, buffer, packedLight,
                 0, 0.03f, -0.01f, 0, build.visual().electronicsScale());
             renderPart(build.videoTransmitter, poseStack, buffer, packedLight,
@@ -169,14 +300,14 @@ public class DroneRenderer extends EntityRenderer<DroneEntity, DroneRenderer.Sta
                     build.spec.moduleMount().x(), build.spec.moduleMount().y(), build.spec.moduleMount().z(), 0, build.visual().moduleScale());
             }
         }
-        float spin = entity.getVisualThrottle() * tick * 40f;
         boolean axial = build.spec.role() == org.restor.fpv.assembly.FrameRole.INTERCEPTOR;
+        float rpm = motorRpm(entity, build.motor, build.battery);
         for (int i = 0; i < build.spec.motorCount(); i++) {
             MountPoint m = build.spec.motorMounts().get(i);
             float x = m.x() * build.visual().armSpread();
             float z = m.z() * build.visual().armSpread();
-            if (propsOnly && z > 0) continue;
-            float propSpin = i % 2 == 0 ? spin : -spin;
+            float propSpin = propSpinDegrees(entity, i, partialTick, rpm);
+            if ((i & 1) != 0) propSpin = 360.0f - propSpin;
             if (axial) {
                 renderRotorPart(build.motor, poseStack, buffer, packedLight, x, m.y(), z, 0,
                     build.visual().motorScale());
@@ -188,7 +319,7 @@ public class DroneRenderer extends EntityRenderer<DroneEntity, DroneRenderer.Sta
             renderPart(build.prop, poseStack, buffer, packedLight, x, m.y() + build.visual().propLift(), z,
                 propSpin, build.visual().propScale());
         }
-        if (!propsOnly) renderTypeDetails(entity, build, poseStack, buffer, packedLight);
+        renderTypeDetails(entity, build, poseStack, buffer, packedLight);
     }
 
     private void renderPart(ItemStack stack, PoseStack poseStack, SubmitBuffers buffer,

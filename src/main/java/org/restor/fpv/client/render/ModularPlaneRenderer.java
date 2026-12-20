@@ -1,10 +1,7 @@
 package org.restor.fpv.client.render;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
-import net.minecraft.client.renderer.texture.OverlayTexture;
-import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import org.restor.fpv.assembly.DroneAssembly;
 import org.restor.fpv.assembly.DroneVisual;
@@ -25,7 +22,7 @@ public class ModularPlaneRenderer extends PlaneRenderer {
 
     @Override
     protected void renderExtras(PlaneEntity entity, float partialTick, PoseStack poseStack,
-                                SubmitBuffers buffer, int packedLight) {
+                                SubmitBuffers buffer, int packedLight, boolean selfView) {
         if (!(entity instanceof ModularPlaneEntity plane)) return;
         DroneAssembly a = plane.getAssembly();
         FrameSpec spec = a.frameSpec();
@@ -33,18 +30,23 @@ public class ModularPlaneRenderer extends PlaneRenderer {
         DroneVisual v = DroneVisual.of(spec);
 
         // Pack, payload and the flight stack all ride inside the fuselage on a real wing,
-        // so only the camera pod and the power train are drawn.
-        renderPart(a.camera, poseStack, buffer, packedLight,
-            spec.cameraMount(), 0f, v.cameraScale(), false);
+        // so only the camera pod and the power train are drawn. The camera pod is skipped
+        // in the first-person self copy (it sits at the lens).
+        if (!selfView) {
+            renderPart(a.camera, poseStack, buffer, packedLight,
+                spec.cameraMount(), 0f, v.cameraScale(), false);
+        }
 
-        float spin = (entity.tickCount + partialTick) * entity.getVisualThrottle() * 40f;
         for (int i = 0; i < spec.motorCount(); i++) {
             MountPoint m = spec.motorMounts().get(i);
             // Wing motors and props are modelled nose-forward; behind the centre of mass they
             // are the same parts turned around, which is a pusher installation.
             boolean pusher = m.z() > 0f;
             renderPart(a.motors[i], poseStack, buffer, packedLight, m, 0f, v.motorScale(), pusher);
-            renderPart(a.props[i], poseStack, buffer, packedLight, m, spin, v.propScale(), pusher);
+            float rpm = DroneRenderer.motorRpm(a.motors[i], a.battery,
+                entity.getVisualThrottle(), entity.isArmed());
+            float spin = DroneRenderer.planePropSpinDegrees(entity, i, partialTick, rpm);
+            renderPropeller(a.props[i], poseStack, buffer, packedLight, m, spin, v.propScale() * 0.8f, pusher);
         }
     }
 

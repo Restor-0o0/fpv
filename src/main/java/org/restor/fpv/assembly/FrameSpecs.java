@@ -85,7 +85,7 @@ public final class FrameSpecs {
         MountPoint.fromBlockbench(1.7f, 8f, 12.9f),
         MountPoint.fromBlockbench(8f, 1.7f, 12.9f)),
         MountPoint.fromBlockbench(8f, 10.4f, 8.2f),
-        MountPoint.fromBlockbench(8f, 8.2f, 2.6f),
+        MountPoint.fromBlockbench(8f, 8f, 1.6f),
         MountPoint.fromBlockbench(8f, 8f, 4.4f),
         0.40f,
         FrameKind.MULTIROTOR,
@@ -100,7 +100,7 @@ public final class FrameSpecs {
         MountPoint.fromBlockbench(14.4f, 8.5f, 14.15f),
         MountPoint.fromBlockbench(1.6f, 8.5f, 14.15f)),
         MountPoint.fromBlockbench(8f, 9.6f, 8f),
-        MountPoint.fromBlockbench(8f, 8.7f, 3.3f),
+        MountPoint.fromBlockbench(8f, 7.0f, 6.0f),
         MountPoint.fromBlockbench(8f, 7.15f, 8f),
         0.60f,
         FrameKind.MULTIROTOR,
@@ -116,7 +116,7 @@ public final class FrameSpecs {
         MountPoint.fromBlockbench(8f, 8.5f, 15.55f),
         MountPoint.fromBlockbench(8f, 8.5f, 0.45f)),
         MountPoint.fromBlockbench(8f, 9.65f, 8f),
-        MountPoint.fromBlockbench(8f, 8.7f, 3.4f),
+        MountPoint.fromBlockbench(8f, 7.0f, 6.0f),
         MountPoint.fromBlockbench(8f, 7.1f, 8f),
         0.78f,
         FrameKind.MULTIROTOR,
@@ -127,7 +127,7 @@ public final class FrameSpecs {
     public static final FrameSpec PLANE_TRAINER = plane(
         MountPoint.fromBlockbench(8f, 8f, 11.0f),
         MountPoint.fromBlockbench(8f, 8.7f, 7.0f),
-        MountPoint.fromBlockbench(8f, 8.63f, 4.0f),
+        MountPoint.fromBlockbench(8f, 8.01f, 2.35f),
         MountPoint.fromBlockbench(8f, 7.0f, 8.4f),
         0.80f,
         FrameTuning.wing(1.00f, 1.00f, 1.00f, 1.00f, 2.0f, 6.5f, 0.13f, 5.0f, 70f));
@@ -135,7 +135,7 @@ public final class FrameSpecs {
     public static final FrameSpec PLANE_DELTA = plane(
         MountPoint.fromBlockbench(8f, 8f, 11.9f),
         MountPoint.fromBlockbench(8f, 8.7f, 7.4f),
-        MountPoint.fromBlockbench(8f, 8.75f, 3.8f),
+        MountPoint.fromBlockbench(8f, 8.07f, 1.7f),
         MountPoint.fromBlockbench(8f, 7.0f, 8.6f),
         0.85f,
         FrameTuning.wing(1.30f, 1.20f, 0.85f, 1.00f, 3.0f, 5.0f, 0.09f, 9.0f, 110f));
@@ -143,7 +143,7 @@ public final class FrameSpecs {
     public static final FrameSpec PLANE_GLIDER = plane(
         MountPoint.fromBlockbench(8f, 8f, 1.75f),
         MountPoint.fromBlockbench(8f, 8.7f, 7.2f),
-        MountPoint.fromBlockbench(8f, 8.8f, 3.6f),
+        MountPoint.fromBlockbench(8f, 6.38f, 5.2f),
         MountPoint.fromBlockbench(8f, 7.0f, 8.4f),
         1.05f,
         FrameTuning.wing(0.70f, 0.85f, 0.60f, 0.60f, 1.0f, 9.5f, 0.20f, 3.0f, 55f));
@@ -151,7 +151,7 @@ public final class FrameSpecs {
     public static final FrameSpec PLANE_STRIKE = plane(
         MountPoint.fromBlockbench(8f, 8f, 13.6f),
         MountPoint.fromBlockbench(8f, 8.7f, 8.0f),
-        MountPoint.fromBlockbench(8f, 9.05f, 3.2f),
+        MountPoint.fromBlockbench(8f, 8.18f, 1.2f),
         MountPoint.fromBlockbench(8f, 7.0f, 9.0f),
         0.95f,
         FrameTuning.wing(0.75f, 0.80f, 0.95f, 1.20f, 8.0f, 8.0f, 0.12f, 6.5f, 95f),
@@ -160,7 +160,7 @@ public final class FrameSpecs {
     public static final FrameSpec PLANE_CARGO = plane(
         MountPoint.fromBlockbench(8f, 8f, 10.6f),
         MountPoint.fromBlockbench(8f, 8.8f, 7.0f),
-        MountPoint.fromBlockbench(8f, 8.9f, 3.2f),
+        MountPoint.fromBlockbench(8f, 7.85f, 1.85f),
         MountPoint.fromBlockbench(8f, 6.9f, 8.2f),
         1.10f,
         FrameTuning.wing(0.60f, 0.75f, 1.25f, 1.40f, 12.0f, 11.0f, 0.14f, 6.0f, 60f));
@@ -168,7 +168,7 @@ public final class FrameSpecs {
     public static final FrameSpec PLANE_WING = plane(
         MountPoint.fromBlockbench(8f, 8f, 2.5f),
         MountPoint.fromBlockbench(8f, 8.7f, 8.0f),
-        MountPoint.fromBlockbench(8f, 8.5f, 4.4f),
+        MountPoint.fromBlockbench(8f, 8.95f, 4.85f),
         MountPoint.fromBlockbench(8f, 7.0f, 9.2f),
         0.75f,
         FrameTuning.wing(1.50f, 1.35f, 0.70f, 0.70f, 3.5f, 4.2f, 0.10f, 8.0f, 130f));
@@ -178,7 +178,7 @@ public final class FrameSpecs {
     public static final FrameSpec PLANE_SPOTTER = plane(
         MountPoint.fromBlockbench(8f, 8f, 11.0f),
         MountPoint.fromBlockbench(8f, 8.7f, 7.2f),
-        MountPoint.fromBlockbench(8f, 8.63f, 4.0f),
+        MountPoint.fromBlockbench(8f, 8.01f, 2.35f),
         MountPoint.fromBlockbench(8f, 7.0f, 8.4f),
         1.15f,
         FrameTuning.wing(0.60f, 0.75f, 0.55f, 0.75f, 1.5f, 12.0f, 0.24f, 2.6f, 45f),
@@ -187,7 +187,7 @@ public final class FrameSpecs {
     public static final FrameSpec PLANE_KAMIKAZE = plane(
         MountPoint.fromBlockbench(8f, 8f, 11.0f),
         MountPoint.fromBlockbench(8f, 8.7f, 7.6f),
-        MountPoint.fromBlockbench(8f, 8.63f, 4.0f),
+        MountPoint.fromBlockbench(8f, 8.01f, 2.35f),
         MountPoint.fromBlockbench(8f, 7.0f, 8.8f),
         0.80f,
         FrameTuning.wing(1.15f, 1.20f, 0.80f, 0.55f, 4.0f, 4.6f, 0.11f, 7.5f, 130f),
@@ -198,7 +198,7 @@ public final class FrameSpecs {
     public static final FrameSpec PLANE_CARRIER = plane(
         MountPoint.fromBlockbench(8f, 8f, 11.3f),
         MountPoint.fromBlockbench(8f, 8.8f, 7.0f),
-        MountPoint.fromBlockbench(8f, 9.2f, 2.8f),
+        MountPoint.fromBlockbench(8f, 7.9f, 1.25f),
         MountPoint.fromBlockbench(8f, 6.9f, 8.2f),
         1.30f,
         FrameTuning.wing(0.45f, 0.65f, 1.45f, 1.60f, 20.0f, 15.0f, 0.17f, 5.0f, 55f),
@@ -207,7 +207,7 @@ public final class FrameSpecs {
     public static final FrameSpec PLANE_LOITER = plane(
         MountPoint.fromBlockbench(8f, 9.8f, 12.4f),
         MountPoint.fromBlockbench(8f, 8.7f, 7.4f),
-        MountPoint.fromBlockbench(8f, 8.9f, 3.4f),
+        MountPoint.fromBlockbench(8f, 8.13f, 0.75f),
         MountPoint.fromBlockbench(8f, 7.0f, 8.8f),
         1.05f,
         FrameTuning.wing(0.65f, 0.75f, 0.95f, 1.15f, 16.0f, 8.0f, 0.13f, 6.2f, 90f),

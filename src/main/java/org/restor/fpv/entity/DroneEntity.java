@@ -404,6 +404,13 @@ public class DroneEntity extends Entity implements Pilotable, RadioInterferenceR
             if (clientPoseTicks <= 0) {
                 integrateFlight(dt, flightController.isArmed());
                 simulatedFlight = true;
+            } else {
+                // Client-predicted flight sends poses, so the server skips integrateFlight.
+                // Still advance the visual motor spool from the pilot's throttle so other
+                // clients (and audio/OSD) receive the real RPM state.
+                float thr = flightController.isArmed()
+                    ? clamp(flightController.throttle, 0f, 1f) : 0f;
+                spoolMotors(thr, dt);
             }
 
             if (ServerRule.BATTERY.on() && battery.isEmpty()) {
@@ -1306,17 +1313,13 @@ public class DroneEntity extends Entity implements Pilotable, RadioInterferenceR
         if (hasPassenger(passenger)) {
             // Camera position: forward from center along the drone's heading (yaw only).
             // Pitch/roll orientation is applied by FpvCamera — don't rotate position here.
+            // FPV camera sits at the drone camera area (yaw-only placement; pitch/roll and
+            // uptilt come from the FpvCamera event). The self-view renderer aligns the
+            // drone's real camera mount to this view camera.
             double yaw = Math.toRadians(getYRot());
-            boolean showProps = this instanceof RacingDroneEntity
-                || this instanceof RemoteRacingDroneEntity
-                || this instanceof KamikazeDroneEntity;
-            double forward = getBbWidth() * (showProps ? 0.02 : 0.15);
+            double forward = getBbWidth() * 0.05;
             double x = getX() - Math.sin(yaw) * forward;
             double z = getZ() + Math.cos(yaw) * forward;
-
-            // Camera vertical position, as a fraction of the frame height (dev-tunable):
-            // 0 = bottom, 0.5 = center, 1 = top plate. Same value drives the remote-view eye
-            // height below so ridden and remote cameras sit at the same spot.
             double camFrac = org.restor.fpv.Config.FPV_CAMERA_HEIGHT.get();
             double cameraY = getY() + getBbHeight() * camFrac - passenger.getEyeHeight();
             moveFunction.accept(passenger, x, cameraY, z);
@@ -2004,7 +2007,24 @@ public class DroneEntity extends Entity implements Pilotable, RadioInterferenceR
     public float getSyncAngVelRoll()  { return entityData.get(DATA_ANGVEL_ROLL); }
     public float getSyncAngVelPitch() { return entityData.get(DATA_ANGVEL_PITCH); }
     public float getSyncAngVelYaw()   { return entityData.get(DATA_ANGVEL_YAW); }
-    public float getVisualThrottle() { return entityData.get(DATA_VISUAL_THR); }
+    public float getVisualThrottle() {
+        // While this client predicts its own drone it sends pose packets and the server
+        // skips its own physics step, so the synced DATA_VISUAL_THR stays stale/zero.
+        // Use the locally predicted motorSpool in that case (smooth, throttle-accurate).
+        if (level() != null && level().isClientSide() && predAge <= 5
+            && !entityData.get(DATA_POSE_LOCK) && clientPhysics()) {
+            return clamp(motorSpool, 0f, 1f);
+        }
+        return entityData.get(DATA_VISUAL_THR);
+    }
+    /** Camera statistics fitted to this drone (lens FOV / tilt). */
+    public org.restor.fpv.component.ComponentStats getCameraStats() {
+        if (this instanceof org.restor.fpv.entity.CinewhoopDroneEntity) {
+            return org.restor.fpv.component.ComponentCatalog.CAMERA_WIDE;
+        }
+        return org.restor.fpv.component.ComponentCatalog.CAMERA_STANDARD;
+    }
+
     public FlightMode getFlightMode(){ return FlightMode.byOrdinal(entityData.get(DATA_FLIGHT_MODE)); }
     public float getBatteryPercent() { return entityData.get(DATA_BATTERY); }
     public float getRssi()           { return entityData.get(DATA_RSSI); }
