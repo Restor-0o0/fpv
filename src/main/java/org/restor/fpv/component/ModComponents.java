@@ -9,6 +9,21 @@ import org.restor.fpv.Fpv;
 public class ModComponents {
     public static final DeferredRegister<Item> COMPONENTS = DeferredRegister.create(BuiltInRegistries.ITEM, Fpv.MODID);
 
+    private static java.util.Map<ComponentStats, java.util.function.Supplier<? extends Item>> byStats;
+
+    /** The item carrying these catalog stats, or null if nothing ships with them. */
+    public static java.util.function.Supplier<? extends Item> itemFor(ComponentStats stats) {
+        if (stats == null) return null;
+        if (byStats == null) {
+            byStats = new java.util.HashMap<>();
+            for (var holder : COMPONENTS.getEntries()) {
+                Item item = holder.get();
+                if (item instanceof ComponentItem ci) byStats.putIfAbsent(ci.getStats(), holder);
+            }
+        }
+        return byStats.get(stats);
+    }
+
     // Frames
     public static final DeferredHolder<Item, Item> FRAME_5INCH = COMPONENTS.register("frame_5inch",
         () -> new FrameItem(ComponentStats.frame("5-inch Frame", 5, 0.8f, 30)));

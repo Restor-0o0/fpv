@@ -67,6 +67,15 @@ public class ModularDroneEntity extends DroneEntity {
     }
 
     @Override
+    public org.restor.fpv.component.ComponentStats getCameraStats() {
+        if (assembly != null && !assembly.camera.isEmpty()
+            && assembly.camera.getItem() instanceof ComponentItem ci) {
+            return ci.getStats();
+        }
+        return org.restor.fpv.component.ComponentCatalog.CAMERA_STANDARD;
+    }
+
+    @Override
     public boolean isFlightReady() {
         return flightReady;
     }
@@ -469,26 +478,6 @@ public class ModularDroneEntity extends DroneEntity {
         endRemoteControl();
         org.restor.fpv.entity.WarheadDetonation.detonate(level(), this, position(), warhead);
         discard();
-    }
-
-    @Override
-    protected void positionRider(Entity passenger, Entity.MoveFunction moveFunction) {
-        if (!hasPassenger(passenger) || !showPropsInFpv()) {
-            super.positionRider(passenger, moveFunction);
-            return;
-        }
-        double yaw = Math.toRadians(getYRot());
-        double forward = getBbWidth() * 0.05;
-        double x = getX() - Math.sin(yaw) * forward;
-        double z = getZ() + Math.cos(yaw) * forward;
-        double cameraY = getY() + getBbHeight() * 1.05 - passenger.getEyeHeight();
-        moveFunction.accept(passenger, x, cameraY, z);
-    }
-
-    private boolean showPropsInFpv() {
-        if (!(assembly.frame.getItem() instanceof ComponentItem ci)) return false;
-        float size = ci.getStats().frameSize();
-        return size >= 5.0f && size <= 8.5f;
     }
 
     @Override

@@ -9,7 +9,8 @@
     "nose": "minecraft:block/red_concrete",
     "accent": "minecraft:block/red_concrete",
     "fin": "minecraft:block/gray_concrete",
-    "lens": "minecraft:block/light_blue_stained_glass"
+    "lens": "minecraft:block/light_blue_stained_glass",
+    "glass": "fpv:item/canopy_glass"
   },
   "display": {
     "gui": {
@@ -88,7 +89,7 @@
       "from": [
         7.4,
         7.4,
-        0.3
+        0.05
       ],
       "to": [
         8.6,
@@ -97,22 +98,22 @@
       ],
       "faces": {
         "down": {
-          "texture": "#nose"
+          "texture": "#glass"
         },
         "up": {
-          "texture": "#nose"
+          "texture": "#glass"
         },
         "north": {
-          "texture": "#nose"
+          "texture": "#glass"
         },
         "south": {
-          "texture": "#nose"
+          "texture": "#glass"
         },
         "west": {
-          "texture": "#nose"
+          "texture": "#glass"
         },
         "east": {
-          "texture": "#nose"
+          "texture": "#glass"
         }
       }
     },
@@ -120,7 +121,7 @@
       "from": [
         7.4,
         7.4,
-        0.3
+        0.05
       ],
       "to": [
         8.6,
@@ -139,22 +140,22 @@
       },
       "faces": {
         "down": {
-          "texture": "#nose"
+          "texture": "#glass"
         },
         "up": {
-          "texture": "#nose"
+          "texture": "#glass"
         },
         "north": {
-          "texture": "#nose"
+          "texture": "#glass"
         },
         "south": {
-          "texture": "#nose"
+          "texture": "#glass"
         },
         "west": {
-          "texture": "#nose"
+          "texture": "#glass"
         },
         "east": {
-          "texture": "#nose"
+          "texture": "#glass"
         }
       }
     },
@@ -171,22 +172,22 @@
       ],
       "faces": {
         "down": {
-          "texture": "#nose"
+          "texture": "#glass"
         },
         "up": {
-          "texture": "#nose"
+          "texture": "#glass"
         },
         "north": {
-          "texture": "#nose"
+          "texture": "#glass"
         },
         "south": {
-          "texture": "#nose"
+          "texture": "#glass"
         },
         "west": {
-          "texture": "#nose"
+          "texture": "#glass"
         },
         "east": {
-          "texture": "#nose"
+          "texture": "#glass"
         }
       }
     },
@@ -213,22 +214,22 @@
       },
       "faces": {
         "down": {
-          "texture": "#nose"
+          "texture": "#glass"
         },
         "up": {
-          "texture": "#nose"
+          "texture": "#glass"
         },
         "north": {
-          "texture": "#nose"
+          "texture": "#glass"
         },
         "south": {
-          "texture": "#nose"
+          "texture": "#glass"
         },
         "west": {
-          "texture": "#nose"
+          "texture": "#glass"
         },
         "east": {
-          "texture": "#nose"
+          "texture": "#glass"
         }
       }
     },
@@ -821,38 +822,6 @@
         },
         "east": {
           "texture": "#edge"
-        }
-      }
-    },
-    {
-      "from": [
-        7.45,
-        7.45,
-        0.05
-      ],
-      "to": [
-        8.55,
-        8.55,
-        0.42
-      ],
-      "faces": {
-        "down": {
-          "texture": "#lens"
-        },
-        "up": {
-          "texture": "#lens"
-        },
-        "north": {
-          "texture": "#lens"
-        },
-        "south": {
-          "texture": "#lens"
-        },
-        "west": {
-          "texture": "#lens"
-        },
-        "east": {
-          "texture": "#lens"
         }
       }
     },
