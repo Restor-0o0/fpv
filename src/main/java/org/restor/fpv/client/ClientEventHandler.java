@@ -304,6 +304,11 @@ public class ClientEventHandler {
         if (MC.options.getCameraType() != CameraType.FIRST_PERSON) {
             MC.options.setCameraType(CameraType.FIRST_PERSON);
         }
+        if (hasKeyboardKeyInput()) {
+            ticksSinceKeyboard = 0;
+        } else if (ticksSinceKeyboard < 1000) {
+            ticksSinceKeyboard++;
+        }
 
         if (ModKeyBindings.OPEN_SETTINGS.consumeClick()) {
             MC.setScreen(new FpvSettingsScreen(null));
@@ -320,6 +325,10 @@ public class ClientEventHandler {
         }
         if (ModKeyBindings.MOUSE_MODE.consumeClick()) {
             planeMouseLookMode = !planeMouseLookMode;
+            filteredPlaneRoll = 0f;
+            filteredPlanePitch = 0f;
+            mousePlaneRoll = 0f;
+            mousePlanePitch = 0f;
         }
         if (ModKeyBindings.PLANE_RESET_CAM.consumeClick()) {
             clearPlaneTracking(plane, true);
@@ -1101,7 +1110,25 @@ public class ClientEventHandler {
     @SubscribeEvent
     public static void onComputeFov(ViewportEvent.ComputeFov event) {
         if (!fpvActive()) { fpvZoom = 1f; return; }
-        event.setFOV(event.getFOV() / fpvZoom);
+        float fov = (float) event.getFOV();
+        org.restor.fpv.component.ComponentStats camera = null;
+        DroneEntity drone = PilotView.currentDrone();
+        if (drone != null) camera = drone.getCameraStats();
+        else {
+            PlaneEntity plane = PilotView.currentPlane();
+            if (plane != null) camera = plane.getCameraStats();
+        }
+        if (camera != null && camera.cameraFov() > 0f) {
+            // Camera stats carry horizontal FOV (standard 120°, wide 150°). Convert to the
+            // vertical FOV Minecraft expects for the current aspect ratio so the two camera
+            // models genuinely see different fields of view.
+            double aspect = (double) MC.getWindow().getWidth()
+                / Math.max(1.0, MC.getWindow().getHeight());
+            double hRad = Math.toRadians(net.minecraft.util.Mth.clamp(camera.cameraFov(), 50f, 170f));
+            double vRad = 2.0 * Math.atan(Math.tan(hRad * 0.5) / Math.max(0.5, aspect));
+            fov = (float) Math.toDegrees(vRad);
+        }
+        event.setFOV(fov / fpvZoom);
     }
 
     // Raycast along the belly camera's exact crosshair direction (derived from the plane

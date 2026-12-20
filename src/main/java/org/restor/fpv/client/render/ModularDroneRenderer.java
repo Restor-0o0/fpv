@@ -9,6 +9,7 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.Vec3;
 import org.joml.Quaternionf;
 import org.restor.fpv.assembly.DroneAssembly;
 import org.restor.fpv.assembly.DroneVisual;
@@ -42,17 +43,19 @@ public class ModularDroneRenderer extends EntityRenderer<ModularDroneEntity> {
         DroneAssembly assembly = entity.getAssembly();
         FrameSpec spec = assembly.frameSpec();
 
-        // FPV self-view only keeps the front motors and props visible; rendering the
-        // assembled frame here puts the camera inside its own model.
         if (fpvSelf) {
-            if (Config.FPV_PROPS_IN_VIEW.get()) {
-                poseStack.pushPose();
-                DroneRenderer.applyFpvViewmodelPose(poseStack, entity, partialTick);
-                float s = DroneVisual.of(spec).scale() * Config.FPV_PROPS_SCALE.get().floatValue();
-                poseStack.scale(s, s, s);
-                renderAssembly(entity, assembly, spec, poseStack, buffer, packedLight, partialTick, true);
-                poseStack.popPose();
-            }
+            if (!Config.FPV_PROPS_IN_VIEW.get() || spec == null) return;
+            DroneVisual v = DroneVisual.of(spec);
+            float modelScale = v.scale() * Config.FPV_PROPS_SCALE.get().floatValue();
+            MountPoint viewMount = DroneRenderer.fpvViewMount(spec);
+            float nearRadius = spec.isHeavyLift() ? 0.06f : spec.isTailsitter() ? 0.015f : 0.11f;
+            poseStack.pushPose();
+            DroneRenderer.applyFpvModelViewPose(poseStack, entity, partialTick,
+                DroneRenderer.modelOrientation(entity, partialTick), modelScale, viewMount);
+            MultiBufferSource clipped = DroneRenderer.nearClipSource(buffer, poseStack,
+                viewMount, nearRadius, modelScale);
+            renderAssembly(entity, assembly, spec, poseStack, clipped, packedLight, partialTick, true);
+            poseStack.popPose();
             return;
         }
 
@@ -72,45 +75,45 @@ public class ModularDroneRenderer extends EntityRenderer<ModularDroneEntity> {
         poseStack.popPose();
     }
 
-    /** Draws the assembled drone, optionally limiting FPV self-view to its front props. */
+    /** Draws the assembled drone. */
     private void renderAssembly(ModularDroneEntity entity, DroneAssembly assembly, FrameSpec spec,
                                  PoseStack poseStack, MultiBufferSource buffer, int packedLight, float partialTick,
-                                 boolean propsOnly) {
+                                 boolean selfView) {
         DroneVisual v = DroneVisual.of(spec);
-        if (!propsOnly) FrameModels.render(assembly.frame, poseStack, buffer, packedLight, v.frameScale());
-        if (spec != null) {
-            if (!propsOnly) {
-                renderPart(assembly.battery, poseStack, buffer, packedLight,
-                    spec.batteryMount().x(), spec.batteryMount().y(), spec.batteryMount().z(), 0, v.batteryScale());
-                renderCameraPart(assembly.camera, poseStack, buffer, packedLight,
-                    spec.cameraMount().x(), spec.cameraMount().y(), spec.cameraMount().z(), v.cameraScale());
-                renderPart(assembly.module, poseStack, buffer, packedLight,
-                    spec.moduleMount().x(), spec.moduleMount().y(), spec.moduleMount().z(), 0, v.moduleScale());
-                renderPart(assembly.firmware, poseStack, buffer, packedLight,
-                    spec.moduleMount().x(), spec.moduleMount().y() + 0.06f, spec.moduleMount().z() - 0.09f, 0,
-                    v.electronicsScale());
+        FrameModels.render(assembly.frame, poseStack, buffer, packedLight, v.frameScale());
+        if (spec == null) return;
+        if (!selfView) {
+            renderPart(assembly.battery, poseStack, buffer, packedLight,
+                spec.batteryMount().x(), spec.batteryMount().y(), spec.batteryMount().z(), 0, v.batteryScale());
+            renderCameraPart(assembly.camera, poseStack, buffer, packedLight,
+                spec.cameraMount().x(), spec.cameraMount().y(), spec.cameraMount().z(), v.cameraScale());
+        }
+        if (!selfView) {
+            renderPart(assembly.module, poseStack, buffer, packedLight,
+                spec.moduleMount().x(), spec.moduleMount().y(), spec.moduleMount().z(), 0, v.moduleScale());
+            renderPart(assembly.firmware, poseStack, buffer, packedLight,
+                spec.moduleMount().x(), spec.moduleMount().y() + 0.06f, spec.moduleMount().z() - 0.09f, 0,
+                v.electronicsScale());
+        }
+
+        boolean axial = spec.role() == org.restor.fpv.assembly.FrameRole.INTERCEPTOR;
+        for (int i = 0; i < spec.motorCount(); i++) {
+            MountPoint m = spec.motorMounts().get(i);
+            float x = m.x() * v.armSpread();
+            float z = m.z() * v.armSpread();
+            float rpm = DroneRenderer.motorRpm(entity, assembly.motors[i], assembly.battery);
+            float spin = DroneRenderer.propSpinDegrees(entity, i, partialTick, rpm);
+            if ((i & 1) != 0) spin = 360.0f - spin; // props-out: odd motors spin the other way
+            if (axial) {
+                renderRotorPart(assembly.motors[i], poseStack, buffer, packedLight, x, m.y(), z, 0,
+                    v.motorScale());
+                renderRotorPart(assembly.props[i], poseStack, buffer, packedLight,
+                    x, m.y(), z + v.propLift(), spin, v.propScale());
+                continue;
             }
-            float spin = (entity.tickCount + partialTick) * entity.getVisualThrottle() * 40f;
-            boolean axial = spec.role() == org.restor.fpv.assembly.FrameRole.INTERCEPTOR;
-            for (int i = 0; i < spec.motorCount(); i++) {
-                MountPoint m = spec.motorMounts().get(i);
-                float x = m.x() * v.armSpread();
-                float z = m.z() * v.armSpread();
-                if (propsOnly && z > 0) continue;
-                float propSpin = i % 2 == 0 ? spin : -spin;
-                if (axial) {
-                    renderRotorPart(assembly.motors[i], poseStack, buffer, packedLight, x, m.y(), z, 0,
-                        v.motorScale());
-                    renderRotorPart(assembly.props[i], poseStack, buffer, packedLight,
-                        x, m.y(), z + v.propLift(), propSpin, v.propScale());
-                    continue;
-                }
-                renderPart(assembly.motors[i], poseStack, buffer, packedLight, x, m.y(), z, 0, v.motorScale());
-                // Props sit slightly above the motor and spin with throttle,
-                // alternating direction per slot (props-out layout).
-                renderPart(assembly.props[i], poseStack, buffer, packedLight,
-                    x, m.y() + v.propLift(), z, propSpin, v.propScale());
-            }
+            renderPart(assembly.motors[i], poseStack, buffer, packedLight, x, m.y(), z, 0, v.motorScale());
+            renderPart(assembly.props[i], poseStack, buffer, packedLight,
+                x, m.y() + v.propLift(), z, spin, v.propScale());
         }
     }
 

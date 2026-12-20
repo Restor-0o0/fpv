@@ -129,15 +129,15 @@ public class Config {
         BUILDER.pop();
 
         BUILDER.push("dev");
-        FPV_PROPS_IN_VIEW = BUILDER.comment("Show the front motors and propellers in the FPV view.")
-            .define("fpvPropsInView", false);
+        FPV_PROPS_IN_VIEW = BUILDER.comment("Render your own drone around the first-person FPV camera (camera part omitted).")
+            .define("fpvPropsInView", true);
         SLIM_FRAMES = BUILDER.comment("Render quadcopter frames with the slim, narrow-body models.")
             .define("slimFrames", true);
-        FPV_PROPS_FORWARD = BUILDER.comment("How far ahead of the camera the drone model sits (blocks). Bigger = further into the screen / smaller on screen.")
+        FPV_PROPS_FORWARD = BUILDER.comment("Back offset of the FPV lens from the camera mount. Bigger = props sit further out/lower in view.")
             .defineInRange("fpvPropsForward", 0.80, 0.0, 2.5);
-        FPV_PROPS_DOWN = BUILDER.comment("Vertical offset of the drone model from the camera line (blocks). Negative = lower into the bottom of the view.")
+        FPV_PROPS_DOWN = BUILDER.comment("Vertical offset of the FPV lens from the camera mount. More negative = camera lower / props higher.")
             .defineInRange("fpvPropsDown", -0.45, -1.5, 1.0);
-        FPV_PROPS_SCALE = BUILDER.comment("Size multiplier for the in-view drone model.")
+        FPV_PROPS_SCALE = BUILDER.comment("Size multiplier for the drone model in the self-view.")
             .defineInRange("fpvPropsScale", 1.0, 0.2, 3.0);
         BUILDER.pop();
 

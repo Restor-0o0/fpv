@@ -647,7 +647,8 @@ public class FpvSettingsScreen extends Screen {
 
     @Override
     public boolean mouseClicked(double mx, double my, int button) {
-        tipSince = net.minecraft.Util.getMillis() + 60_000;
+        tipRow = null;
+        tipSince = net.minecraft.Util.getMillis();
         SettingRow cancelled = null;
         if (listening != null) {
             if (listening.listenMouse(button)) return true;
@@ -766,7 +767,9 @@ public class FpvSettingsScreen extends Screen {
             scrollTarget = Math.max(0, Math.min(maxScroll(), scrollTarget + (keyCode == GLFW.GLFW_KEY_PAGE_DOWN ? page : -page)));
             return true;
         }
-        if (ModKeyBindings.OPEN_SETTINGS.matches(keyCode, scanCode)) {
+        if (ModKeyBindings.OPEN_SETTINGS.matches(keyCode, scanCode)
+            && ModKeyBindings.OPEN_SETTINGS.getKeyModifier().isActive(
+                net.minecraftforge.client.settings.KeyConflictContext.UNIVERSAL)) {
             onClose();
             return true;
         }
@@ -858,7 +861,13 @@ public class FpvSettingsScreen extends Screen {
 
         @Override
         boolean mouseClicked(double mx, double my, int button, int x, int y, int w) {
-            if (button != 0 || mx < x + w - controlWidth(w) - 8) return false;
+            int cw = controlWidth(w);
+            int ctrlX = x + w - cw - 8;
+            int bw = Math.min(cw, Minecraft.getInstance().font.width(
+                Component.translatable("settings.fpv.controller_rescan")) + 20);
+            int bx = ctrlX + cw - bw;
+            int by = y + (height() - 16) / 2;
+            if (button != 0 || !SettingsUi.inside(mx, my, bx, by, bw, 16)) return false;
             RCController.scan();
             click();
             return true;
