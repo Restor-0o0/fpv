@@ -12,7 +12,8 @@
     "prop": "minecraft:block/gray_concrete",
     "lens": "minecraft:block/light_blue_stained_glass",
     "warhead": "minecraft:block/gray_concrete",
-    "yellow": "minecraft:block/yellow_concrete"
+    "yellow": "minecraft:block/yellow_concrete",
+    "glass": "fpv:item/canopy_glass"
   },
   "display": {
     "gui": {
@@ -196,22 +197,22 @@
       ],
       "faces": {
         "down": {
-          "texture": "#nose"
+          "texture": "#glass"
         },
         "up": {
-          "texture": "#nose"
+          "texture": "#glass"
         },
         "north": {
-          "texture": "#nose"
+          "texture": "#glass"
         },
         "south": {
-          "texture": "#nose"
+          "texture": "#glass"
         },
         "west": {
-          "texture": "#nose"
+          "texture": "#glass"
         },
         "east": {
-          "texture": "#nose"
+          "texture": "#glass"
         }
       }
     },
