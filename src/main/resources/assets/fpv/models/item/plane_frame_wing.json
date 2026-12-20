@@ -153,38 +153,6 @@
     },
     {
       "from": [
-        7.42,
-        8.68,
-        4.2
-      ],
-      "to": [
-        8.58,
-        9.1,
-        6.4
-      ],
-      "faces": {
-        "down": {
-          "texture": "#canopy"
-        },
-        "up": {
-          "texture": "#canopy"
-        },
-        "north": {
-          "texture": "#canopy"
-        },
-        "south": {
-          "texture": "#canopy"
-        },
-        "west": {
-          "texture": "#canopy"
-        },
-        "east": {
-          "texture": "#canopy"
-        }
-      }
-    },
-    {
-      "from": [
         7.46,
         7.16,
         4.6

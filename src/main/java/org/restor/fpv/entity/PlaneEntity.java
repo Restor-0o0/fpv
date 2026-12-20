@@ -92,6 +92,7 @@ public class PlaneEntity extends Entity
     private float predThrottle, predPitch, predRoll, predYaw;
     private int predAge = 100;
     private Vec3 serverSyncPos;
+    private boolean serverSyncPending;
 
     // Belly-camera gimbal look (client-only, local pilot's mouse look while in
     // "camera mode"). Never synced — meaningless to anyone but the pilot's own client.
@@ -551,21 +552,25 @@ public class PlaneEntity extends Entity
         }
 
         if (localPilot) {
+            // Fly locally on the server-synced velocity so motion stays smooth at frame rate.
+            // Only integrate a position correction when a fresh authoritative packet arrives:
+            // pulling toward a stale snapshot every tick fought the motion and visibly shook.
             move(MoverType.SELF, getDeltaMovement());
             if (serverSyncPos != null) {
                 Vec3 delta = serverSyncPos.subtract(position());
                 double d2 = delta.lengthSqr();
-                // Speed-scaled snap tolerance + blend (same reasoning as DroneEntity): batched
-                // server move packets arrive several blocks away at high airspeed, so a fixed
-                // 5-block snap threshold would stutter periodically when flying fast.
-                double speed = getDeltaMovement().length();       // blocks/tick
-                double snapDist = Math.max(5.0, speed * 8.0);
-                double blend = Math.min(0.30, 0.15 + speed * 0.10);
+                double speed = getDeltaMovement().length();
+                double snapDist = Math.max(6.0, speed * 12.0);
                 if (d2 > snapDist * snapDist) {
                     setPos(serverSyncPos.x, serverSyncPos.y, serverSyncPos.z);
-                } else if (d2 > 1.0e-4) {
-                    Vec3 p = position().add(delta.scale(blend));
-                    setPos(p.x, p.y, p.z);
+                    serverSyncPending = false;
+                } else if (serverSyncPending) {
+                    serverSyncPending = false;
+                    if (d2 > 1.0e-6) {
+                        double blend = Math.min(0.25, 0.12 + speed * 0.06);
+                        Vec3 p = position().add(delta.scale(blend));
+                        setPos(p.x, p.y, p.z);
+                    }
                 }
             }
         } else if (serverSyncPos != null) {
@@ -583,6 +588,18 @@ public class PlaneEntity extends Entity
         return setAttitudeFromQuat(q);
     }
 
+    /**
+     * The flight model is integrated on the server. Vanilla would treat the locally ridden
+     * plane as client-controlled and let the local player's vehicle packets overwrite the
+     * server position and yaw/pitch every tick (while also suppressing the server's own
+     * move packets), which made aircraft effectively uncontrollable. Keep the server
+     * authoritative and let the client prediction follow its packets instead.
+     */
+    @Override
+    protected boolean isLocalClientAuthoritative() {
+        return !level().isClientSide() && super.isLocalClientAuthoritative();
+    }
+
     @Override
     public net.minecraft.world.entity.InterpolationHandler getInterpolation() {
         return interpolation;
@@ -593,6 +610,7 @@ public class PlaneEntity extends Entity
         public void interpolateTo(Vec3 pos, float yRot, float xRot) {
             if (level().isClientSide() && (predAge <= 5 || entityData.get(DATA_ORBIT))) {
                 serverSyncPos = pos;
+                serverSyncPending = true;
                 return;
             }
             setPos(pos);
@@ -1068,6 +1086,13 @@ public class PlaneEntity extends Entity
     // Server-authoritative roll (synced), valid on both sides — used for ghost recording.
     public float getSyncedRoll() { return entityData.get(DATA_ROLL); }
     public float getVisualThrottle() { return entityData.get(DATA_THROTTLE); }
+    /** Camera statistics fitted to this aircraft (used for real FPV FOV / gimbal). */
+    public org.restor.fpv.component.ComponentStats getCameraStats() {
+        var profile = org.restor.fpv.assembly.PlaneProfiles.of(this);
+        return profile.camera() != null ? profile.camera()
+            : org.restor.fpv.component.ComponentCatalog.CAMERA_STANDARD;
+    }
+
     public boolean isArmed() { return entityData.get(DATA_ARMED); }
     public float getPredThrottle() { return predThrottle; }
     public float getSoundThrottle() { return predAge <= 5 ? Math.max(0f, Math.min(1f, predThrottle)) : getVisualThrottle(); }
