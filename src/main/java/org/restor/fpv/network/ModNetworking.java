@@ -28,6 +28,7 @@ public class ModNetworking {
         registrar.playToServer(DronePosePacket.TYPE, DronePosePacket.STREAM_CODEC, DronePosePacket::handle);
         registrar.playToServer(DroneDismountPacket.TYPE, DroneDismountPacket.STREAM_CODEC, DroneDismountPacket::handle);
         registrar.playToServer(SetServerRulesPacket.TYPE, SetServerRulesPacket.STREAM_CODEC, SetServerRulesPacket::handle);
+        registrar.playToServer(AssemblySlotPacket.TYPE, AssemblySlotPacket.STREAM_CODEC, AssemblySlotPacket::handle);
 
         registrar.playToClient(RaceTimerPacket.TYPE, RaceTimerPacket.STREAM_CODEC, RaceTimerPacket::handle);
         registrar.playToClient(GhostDataPacket.TYPE, GhostDataPacket.STREAM_CODEC, GhostDataPacket::handle);

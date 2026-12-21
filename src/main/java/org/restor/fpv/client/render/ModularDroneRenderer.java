@@ -26,6 +26,8 @@ import org.restor.fpv.entity.DroneEntity;
 public class ModularDroneRenderer extends EntityRenderer<ModularDroneEntity, ModularDroneRenderer.State> {
     public static class State extends net.minecraft.client.renderer.entity.state.EntityRenderState {
         ModularDroneEntity entity;
+        DroneAssembly previewAssembly;
+        ItemStack previewItem = ItemStack.EMPTY;
     }
 
     private static final Identifier TEXTURE = Identifier.fromNamespaceAndPath("fpv", "textures/entity/drone.png");
@@ -49,6 +51,16 @@ public class ModularDroneRenderer extends EntityRenderer<ModularDroneEntity, Mod
     public void submit(State state, PoseStack poseStack, net.minecraft.client.renderer.SubmitNodeCollector collector,
                        net.minecraft.client.renderer.state.CameraRenderState camera) {
         SubmitBuffers buffer = new SubmitBuffers(collector);
+        if (!state.previewItem.isEmpty()) {
+            buffer.item(state.previewItem, poseStack, state.lightCoords);
+            buffer.flush();
+            return;
+        }
+        if (state.previewAssembly != null) {
+            AssemblyPreviewRenderer.renderModel(state.previewAssembly, poseStack, buffer, state.lightCoords);
+            buffer.flush();
+            return;
+        }
         render(state.entity, state.partialTick, poseStack, buffer, state.lightCoords);
         buffer.flush();
         super.submit(state, poseStack, collector, camera);
