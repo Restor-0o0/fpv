@@ -54,6 +54,7 @@ public class ModNetworking {
         add(LineOfSightPacket.class, LineOfSightPacket.STREAM_CODEC, LineOfSightPacket::handle);
         add(ServerRulesPacket.class, ServerRulesPacket.STREAM_CODEC, ServerRulesPacket::handle);
         add(SetServerRulesPacket.class, SetServerRulesPacket.STREAM_CODEC, SetServerRulesPacket::handle);
+        add(AssemblySlotPacket.class, AssemblySlotPacket.STREAM_CODEC, AssemblySlotPacket::handle);
     }
 
     private static <T extends CustomPacketPayload> void add(Class<T> type,

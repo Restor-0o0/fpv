@@ -636,5 +636,18 @@
   "jei.fpv.assembly.motor_count": "Моторы: %s",
   "jei.fpv.assembly.propeller_count": "Пропеллеры: %s",
   "jei.fpv.assembly.warhead": "Установи эту БЧ на готовый аппарат",
-  "jei.fpv.assembly.warhead.short": "БЧ"
+  "jei.fpv.assembly.warhead.short": "БЧ",
+  "screen.fpv.assembly.platform": "ПЛОЩАДКА СБОРКИ",
+  "screen.fpv.assembly.place_frame": "Вставьте раму, чтобы начать сборку",
+  "screen.fpv.assembly.drag_hint": "Потяните мышью, чтобы вращать",
+  "screen.fpv.assembly.bay_short": "Отсек",
+  "screen.fpv.assembly.repair_short": "Ремонт",
+  "screen.fpv.assembly.card_short": "Карточка",
+  "screen.fpv.assembly.result_short": "Итог",
+  "screen.fpv.assembly.creative.clear": "Убрать",
+  "screen.fpv.assembly.creative.none": "Нет совместимых деталей",
+  "screen.fpv.assembly.inspect": "Осмотр детали",
+  "screen.fpv.assembly.inspect_back": "К сборке",
+  "screen.fpv.assembly.inspect_header": "ОСМОТР: %s",
+  "screen.fpv.assembly.inspect_pick": "Нажмите на заполненную ячейку"
 }
