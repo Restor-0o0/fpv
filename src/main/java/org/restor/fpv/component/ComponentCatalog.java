@@ -103,6 +103,19 @@ public final class ComponentCatalog {
     public static final List<ComponentStats> CAMERAS = List.of(
         CAMERA_STANDARD, CAMERA_WIDE);
 
+    public static final List<ComponentStats> VTS = List.of(
+        VTX_25MW, VTX_200MW, VTX_800MW);
+
+    public static final List<ComponentStats> FLIGHT_CONTROLLERS = List.of(
+        FC_F411, FC_H7);
+
+    public static final List<ComponentStats> MODULES = List.of(
+        MODULE_PAYLOAD_BAY, MODULE_WARHEAD, MODULE_DART_GUN,
+        MODULE_STORAGE, MODULE_TARGETING, MODULE_ROCKET_POD);
+
+    public static final List<ComponentStats> FIRMWARES = List.of(
+        FIRMWARE_COMPANION, FIRMWARE_SCOUT, FIRMWARE_GUARDIAN, FIRMWARE_TRADER);
+
     public static final Map<ComponentStats, ModuleType> MODULE_TYPES = Map.of(
         MODULE_PAYLOAD_BAY, ModuleType.PAYLOAD_BAY,
         MODULE_WARHEAD, ModuleType.WARHEAD,
