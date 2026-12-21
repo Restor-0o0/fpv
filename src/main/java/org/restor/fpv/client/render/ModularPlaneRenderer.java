@@ -33,10 +33,11 @@ public class ModularPlaneRenderer extends PlaneRenderer {
         if (spec == null) return;
         DroneVisual v = DroneVisual.of(spec);
 
-        // Pack, payload and the flight stack all ride inside the fuselage on a real wing,
-        // so only the camera pod and the power train are drawn. The camera pod is skipped
-        // in the first-person self copy (it sits at the lens).
+        // The pack rides inside the fuselage; payload and the flight stack are hidden there
+        // too. The camera pod is skipped in the first-person self copy (it sits at the lens).
         if (!selfView) {
+            renderPart(a.battery, poseStack, buffer, packedLight,
+                spec.batteryMount(), 0f, v.batteryScale(), false);
             renderPart(a.camera, poseStack, buffer, packedLight,
                 spec.cameraMount(), 0f, v.cameraScale(), false);
         }

@@ -63,6 +63,8 @@ public class AssemblyStationMenu extends AbstractContainerMenu {
     private static final int DATA_COUNT = 8;
 
     private final Container container;
+    private final Player player;
+    private ItemStack lastFrame = ItemStack.EMPTY;
     private final SimpleContainer resultContainer = new SimpleContainer(1);
     private final SimpleContainer cardContainer = new SimpleContainer(1);
     private final ContainerLevelAccess access;
@@ -84,44 +86,47 @@ public class AssemblyStationMenu extends AbstractContainerMenu {
         checkContainerSize(container, INPUT_SLOT_COUNT);
         checkContainerDataCount(diagnosticData, DATA_COUNT);
         this.container = container;
+        this.player = inv.player;
         this.access = ContainerLevelAccess.create(inv.player.level(), pos);
         this.diagnosticData = diagnosticData;
         addDataSlots(diagnosticData);
 
-        addSlot(new TypedSlot(container, SLOT_FRAME, 80, 55, ComponentType.FRAME, -1));
-        addSlot(new TypedSlot(container, SLOT_BATTERY, 80, 17, ComponentType.BATTERY, -1));
-        addSlot(new TypedSlot(container, SLOT_CAMERA, 80, 93, ComponentType.CAMERA, -1));
+        addSlot(new TypedSlot(container, SLOT_FRAME, 130, 118, ComponentType.FRAME, -1));
+        addSlot(new TypedSlot(container, SLOT_BATTERY, 10, 20, ComponentType.BATTERY, -1));
+        addSlot(new TypedSlot(container, SLOT_CAMERA, 10, 54, ComponentType.CAMERA, -1));
 
+        // Pair 0 at the top, pair 1 at the bottom, then pairs 2/3 fill the middle rows.
+        int[] motorRowY = {22, 130, 58, 94};
         for (int i = 0; i < DroneAssembly.MAX_MOTORS; i++) {
             boolean right = i % 2 == 0;
-            int row = i / 2;
-            int y = 17 + row * 25;
-            addSlot(new TypedSlot(container, SLOT_MOTOR_FIRST + i, right ? 128 : 32, y, ComponentType.MOTOR, i));
+            int cy = motorRowY[(i / 2) % motorRowY.length];
+            int cx = right ? 231 : 45;
+            addSlot(new TypedSlot(container, SLOT_MOTOR_FIRST + i, cx - 8, cy - 8, ComponentType.MOTOR, i));
         }
         for (int i = 0; i < DroneAssembly.MAX_MOTORS; i++) {
             boolean right = i % 2 == 0;
-            int row = i / 2;
-            int y = 17 + row * 25;
-            addSlot(new TypedSlot(container, SLOT_PROP_FIRST + i, right ? 152 : 8, y, ComponentType.PROPELLER, i));
+            int cy = motorRowY[(i / 2) % motorRowY.length];
+            int cx = right ? 207 : 69;
+            addSlot(new TypedSlot(container, SLOT_PROP_FIRST + i, cx - 8, cy - 8, ComponentType.PROPELLER, i));
         }
 
-        addSlot(new TypedSlot(container, SLOT_MODULE, 104, 55, ComponentType.MODULE, -1));
-        addSlot(new TypedSlot(container, SLOT_FIRMWARE, 56, 55, ComponentType.FIRMWARE, -1));
-        addSlot(new TypedSlot(container, SLOT_VTX, 56, 93, ComponentType.VTX, -1));
-        addSlot(new TypedSlot(container, SLOT_FC, 104, 93, ComponentType.FLIGHT_CONTROLLER, -1));
-        addSlot(new Slot(container, SLOT_REPAIR_MATERIAL, 184, 183) {
+        addSlot(new TypedSlot(container, SLOT_MODULE, 10, 88, ComponentType.MODULE, -1));
+        addSlot(new TypedSlot(container, SLOT_FIRMWARE, 244, 88, ComponentType.FIRMWARE, -1));
+        addSlot(new TypedSlot(container, SLOT_VTX, 244, 54, ComponentType.VTX, -1));
+        addSlot(new TypedSlot(container, SLOT_FC, 244, 20, ComponentType.FLIGHT_CONTROLLER, -1));
+        addSlot(new Slot(container, SLOT_REPAIR_MATERIAL, 374, 172) {
             @Override public boolean mayPlace(ItemStack stack) { return isRepairMaterial(stack); }
         });
 
-        addSlot(new Slot(container, SLOT_CARD_IN, 8, 119) {
+        addSlot(new Slot(container, SLOT_CARD_IN, 180, 172) {
             @Override public boolean mayPlace(ItemStack stack) { return isConvertible(stack); }
             @Override public int getMaxStackSize() { return 1; }
         });
         for (int i = 0; i < DroneAssembly.BAY_SIZE; i++) {
-            addSlot(new BaySlot(container, SLOT_BAY_FIRST + i, 104 + i * 18, 119));
+            addSlot(new BaySlot(container, SLOT_BAY_FIRST + i, 264 + i * 18, 172));
         }
 
-        addSlot(new Slot(resultContainer, 0, 80, 119) {
+        addSlot(new Slot(resultContainer, 0, 232, 172) {
             @Override public boolean mayPlace(ItemStack stack) {
                 return canDisassemble(stack);
             }
@@ -138,7 +143,7 @@ public class AssemblyStationMenu extends AbstractContainerMenu {
             }
         });
 
-        addSlot(new Slot(cardContainer, 0, 32, 119) {
+        addSlot(new Slot(cardContainer, 0, 202, 172) {
             @Override public boolean mayPlace(ItemStack stack) { return false; }
 
             @Override public boolean isActive() { return true; }
@@ -152,15 +157,16 @@ public class AssemblyStationMenu extends AbstractContainerMenu {
         // Player inventory
         for (int r = 0; r < 3; r++) {
             for (int c = 0; c < 9; c++) {
-                addSlot(new Slot(inv, c + r * 9 + 9, 8 + c * 18, 137 + r * 18));
+                addSlot(new Slot(inv, c + r * 9 + 9, 8 + c * 18, 162 + r * 18));
             }
         }
         for (int c = 0; c < 9; c++) {
-            addSlot(new Slot(inv, c, 8 + c * 18, 195));
+            addSlot(new Slot(inv, c, 8 + c * 18, 216));
         }
 
         if (container instanceof SimpleContainer sc) sc.addListener(refresh);
         resultContainer.addListener(refresh);
+        lastFrame = container.getItem(SLOT_FRAME).copy();
         refresh();
     }
 
@@ -175,11 +181,51 @@ public class AssemblyStationMenu extends AbstractContainerMenu {
         refreshing = true;
         try {
             tryDisassemble();
+            if (!player.level().isClientSide) cleanupAfterFrameChange();
             updateResult();
             updateCardResult();
         } finally {
             refreshing = false;
         }
+    }
+
+    /**
+     * When the frame is swapped, slots that the new airframe does not use (extra motor/prop
+     * pairs, incompatible parts, or a bay the frame cannot carry) are cleared. In survival
+     * the removed parts are returned to the pilot; in creative they simply disappear.
+     */
+    private void cleanupAfterFrameChange() {
+        ItemStack current = container.getItem(SLOT_FRAME);
+        if (ItemStack.matches(current, lastFrame)) return;
+        lastFrame = current.copy();
+        DroneAssembly assembly = buildAssembly();
+        boolean creative = player.isCreative();
+        boolean changed = false;
+
+        for (int i = SLOT_BATTERY; i <= SLOT_FC; i++) {
+            ItemStack stack = container.getItem(i);
+            if (stack.isEmpty()) continue;
+            if (!AssemblySlotRules.isAllowed(assembly, i, stack)) {
+                container.setItem(i, ItemStack.EMPTY);
+                if (!creative) giveBack(stack.copy());
+                changed = true;
+            }
+        }
+        for (int i = SLOT_BAY_FIRST; i < SLOT_BAY_FIRST + DroneAssembly.BAY_SIZE; i++) {
+            ItemStack stack = container.getItem(i);
+            if (stack.isEmpty()) continue;
+            if (!assembly.bayAccepts(stack)) {
+                container.setItem(i, ItemStack.EMPTY);
+                if (!creative) giveBack(stack.copy());
+                changed = true;
+            }
+        }
+        if (changed) container.setChanged();
+    }
+
+    private void giveBack(ItemStack stack) {
+        if (stack.isEmpty()) return;
+        if (!player.getInventory().add(stack)) player.drop(stack, false);
     }
 
     @Override
@@ -379,6 +425,7 @@ public class AssemblyStationMenu extends AbstractContainerMenu {
         for (int i = 0; i < DroneAssembly.BAY_SIZE; i++) {
             container.setItem(SLOT_BAY_FIRST + i, a.bay[i].copy());
         }
+        lastFrame = container.getItem(SLOT_FRAME).copy();
         resultContainer.setItem(0, ItemStack.EMPTY);
         return true;
     }
@@ -400,6 +447,24 @@ public class AssemblyStationMenu extends AbstractContainerMenu {
 
     public boolean hasRadio() {
         return !container.getItem(SLOT_VTX).isEmpty();
+    }
+
+    /**
+     * Creative-mode dropdown selection. The same compatibility rules used to build the
+     * dropdown are re-applied here, and swapping the frame drops any parts that no longer
+     * fit the new airframe.
+     */
+    public boolean creativeSetSlot(int slotIndex, ItemStack stack) {
+        if (!AssemblySlotRules.isComponentSlot(slotIndex)) return false;
+        DroneAssembly before = buildAssembly();
+        if (!stack.isEmpty() && !AssemblySlotRules.isAllowed(before, slotIndex, stack)) return false;
+
+        ItemStack placed = stack.isEmpty() ? ItemStack.EMPTY : stack.copyWithCount(1);
+        container.setItem(slotIndex, placed);
+        container.setChanged();
+        slotsChanged(container);
+        broadcastChanges();
+        return true;
     }
 
     @Override
@@ -576,12 +641,14 @@ public class AssemblyStationMenu extends AbstractContainerMenu {
         @Override
         public boolean mayPlace(ItemStack stack) {
             if (!(stack.getItem() instanceof ComponentItem ci) || ci.getComponentType() != type) return false;
+            if (type != ComponentType.FRAME && buildAssembly().frame.isEmpty()) return false;
             return motorIndex < 0 || motorIndex < visibleMotorCount();
         }
 
         @Override
         public boolean isActive() {
             if (type == ComponentType.FRAME || hasItem()) return true;
+            if (buildAssembly().frameSpec() == null) return false;
             return motorIndex < 0 || motorIndex < visibleMotorCount();
         }
 

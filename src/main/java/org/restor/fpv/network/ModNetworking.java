@@ -33,5 +33,6 @@ public class ModNetworking {
         registrar.playToClient(LineOfSightPacket.TYPE, LineOfSightPacket.STREAM_CODEC, LineOfSightPacket::handle);
         registrar.playToClient(ServerRulesPacket.TYPE, ServerRulesPacket.STREAM_CODEC, ServerRulesPacket::handle);
         registrar.playToServer(SetServerRulesPacket.TYPE, SetServerRulesPacket.STREAM_CODEC, SetServerRulesPacket::handle);
+        registrar.playToServer(AssemblySlotPacket.TYPE, AssemblySlotPacket.STREAM_CODEC, AssemblySlotPacket::handle);
     }
 }

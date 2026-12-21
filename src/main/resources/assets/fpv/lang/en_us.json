@@ -627,5 +627,18 @@
   "jei.fpv.assembly.motor_count": "Motors: %s",
   "jei.fpv.assembly.propeller_count": "Propellers: %s",
   "jei.fpv.assembly.warhead": "Load this warhead onto the finished aircraft",
-  "jei.fpv.assembly.warhead.short": "Warhead"
+  "jei.fpv.assembly.warhead.short": "Warhead",
+  "screen.fpv.assembly.platform": "ASSEMBLY PAD",
+  "screen.fpv.assembly.place_frame": "Install a frame to start assembling",
+  "screen.fpv.assembly.drag_hint": "Drag to rotate the model",
+  "screen.fpv.assembly.bay_short": "Bay",
+  "screen.fpv.assembly.repair_short": "Repair",
+  "screen.fpv.assembly.card_short": "Card",
+  "screen.fpv.assembly.result_short": "Result",
+  "screen.fpv.assembly.creative.clear": "Remove",
+  "screen.fpv.assembly.creative.none": "No compatible parts",
+  "screen.fpv.assembly.inspect": "Inspect part",
+  "screen.fpv.assembly.inspect_back": "Back to build",
+  "screen.fpv.assembly.inspect_header": "INSPECT: %s",
+  "screen.fpv.assembly.inspect_pick": "Click a filled slot to inspect"
 }
