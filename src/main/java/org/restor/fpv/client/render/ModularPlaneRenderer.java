@@ -31,9 +31,8 @@ public class ModularPlaneRenderer extends PlaneRenderer {
 
         // The pack rides inside the fuselage; payload and the flight stack are hidden there
         // too. The camera pod is skipped in the first-person self copy (it sits at the lens).
-        if (!selfView) {
-            renderPart(a.battery, poseStack, buffer, packedLight,
-                spec.batteryMount(), 0f, v.batteryScale(), false);
+        if (!selfView || org.restor.fpv.assembly.CameraViewState.isExternal()) {
+            // The pack is internal ballast on aircraft and is never drawn outside the hull.
             renderPart(a.camera, poseStack, buffer, packedLight,
                 spec.cameraMount(), 0f, v.cameraScale(), false);
         }

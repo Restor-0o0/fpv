@@ -93,11 +93,13 @@ public final class ModItemProperties {
         if (data == null || !data.contains("Assembly")) return 0f;
         Item frame = DroneAssembly.load(data.copyTag().getCompoundOrEmpty("Assembly")).frame.getItem();
         if (frame == ModComponents.FRAME_TINY_WHOOP.get()) return 1f;
+        if (frame == ModComponents.FRAME_WHOOP_75.get()) return 8f;
         if (frame == ModComponents.FRAME_CINEWHOOP.get()) return 2f;
         if (frame == ModComponents.FRAME_7INCH.get()) return 3f;
         if (frame == ModComponents.FRAME_HEXA_6INCH.get()) return 4f;
         if (frame == ModComponents.FRAME_OCTO_8INCH.get()) return 5f;
         if (frame == ModComponents.FRAME_INTERCEPTOR.get()) return 6f;
+        if (frame == ModComponents.FRAME_TOOTHPICK.get()) return 7f;
         return 0f;
     }
 }

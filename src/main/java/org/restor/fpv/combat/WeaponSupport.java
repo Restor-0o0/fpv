@@ -1,0 +1,1225 @@
+package org.restor.fpv.combat;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.ServiceLoader;
+
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.item.ArrowItem;
+import net.minecraft.world.item.BowItem;
+import net.minecraft.world.item.CrossbowItem;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.Vec3;
+
+/**
+ * Small adapter registry for rover-mounted weapons.
+ *
+ * Vanilla bows/crossbows and generic right-click weapons work out of the box.
+ * Weapon mods can ship their own adapter by implementing {@link WeaponAdapter}
+ * and either registering it from their mod constructor through {@link #register}
+ * or providing it through {@code META-INF/services/org.restor.fpv.combat.WeaponAdapter}.
+ */
+public final class WeaponSupport {
+    private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger("fpv-weapons");
+    private WeaponSupport() {}
+
+    private static String describe(Throwable t) {
+        if (t == null) return "none";
+        Throwable c = t.getCause();
+        return c == null ? t.toString() : t + " cause=" + c;
+    }
+
+    public record FireResult(boolean fired, double cooldownTicks, boolean consumeAmmo,
+                             ItemStack updatedWeapon) {
+        public static FireResult no() { return new FireResult(false, 0.0, false, null); }
+        public static FireResult fired(double cooldown, boolean consumeAmmo) {
+            return new FireResult(true, cooldown, consumeAmmo, null);
+        }
+    }
+
+    public record ReloadResult(boolean reloaded, int cooldownTicks, int ammoConsumed,
+                               ItemStack updatedWeapon) {
+        public static ReloadResult no() { return new ReloadResult(false, 0, 0, null); }
+        public static ReloadResult reloaded(int cooldown, int ammoConsumed) {
+            return new ReloadResult(true, cooldown, ammoConsumed, null);
+        }
+    }
+
+    public interface WeaponAdapter {
+        String id();
+        boolean supports(ItemStack weapon, ItemStack ammo);
+        FireResult fire(ServerLevel level, ServerPlayer player, ItemStack weapon, ItemStack ammo,
+                        Vec3 origin, Vec3 dir);
+        default ReloadResult reload(ServerLevel level, ServerPlayer player, ItemStack weapon,
+                                    ItemStack ammo) {
+            return ReloadResult.no();
+        }
+    }
+
+    private static final List<WeaponAdapter> ADAPTERS = new ArrayList<>();
+
+    static {
+        register(new AmmoFallbackAdapter());
+        register(new GenericItemUseAdapter());
+        register(new ReflectiveModAdapter("fpv:mrcrayfish_guns", new String[]{"mrcrayfish", "cgm"}, false,
+            new String[]{"shoot", "fire", "fireWeapon", "tryShoot"}));
+        register(new ReflectiveModAdapter("fpv:reflective_gun",
+            new String[]{"gun", "firearm", "rifle", "pistol", "shotgun", "launcher"}, false,
+            new String[]{"shoot", "fire", "fireWeapon", "tryShoot"}));
+        register(new ReflectiveModAdapter("fpv:tacz", new String[]{"tacz", "modernkinetic"}, true,
+            new String[]{"shoot", "fire", "fireWeapon", "tryShoot"}));
+        register(new SuperbWarfareAdapter());
+        register(new PointBlankAdapter());
+        register(new VanillaProjectileAdapter());
+        try {
+            for (WeaponAdapter adapter : ServiceLoader.load(WeaponAdapter.class)) {
+                register(adapter);
+            }
+        } catch (Throwable ignored) {
+            // Optional third-party adapters must never prevent the built-ins from loading.
+        }
+        try { JsonAdapters.refresh(); } catch (Throwable ignored) {}
+    }
+
+    static void removeByPrefix(String prefix) {
+        ADAPTERS.removeIf(a -> a.id().startsWith(prefix));
+    }
+
+    public static void register(WeaponAdapter adapter) {
+        if (adapter == null || adapter.id() == null) return;
+        ADAPTERS.removeIf(existing -> existing.id().equals(adapter.id()));
+        // Custom adapters registered later take priority over the generic fallback ones.
+        ADAPTERS.add(0, adapter);
+    }
+
+    public static ReloadResult reload(ServerLevel level, ServerPlayer player, ItemStack weapon,
+                                      ItemStack ammo) {
+        if (weapon.isEmpty()) return ReloadResult.no();
+        try { JsonAdapters.refresh(); } catch (Throwable ignored) {}
+        for (WeaponAdapter adapter : java.util.List.copyOf(ADAPTERS)) {
+            try {
+                if (!adapter.supports(weapon, ammo)) continue;
+                ReloadResult result = adapter.reload(level, player, weapon, ammo);
+                if (result != null && result.reloaded()) return result;
+            } catch (Throwable ignored) {}
+        }
+        return ReloadResult.no();
+    }
+
+    /** Semi-auto, burst and bolt/pump actions need a fresh trigger press rather than held fire. */
+    public static boolean requiresFreshClick(ItemStack weapon) {
+        if (weapon == null || weapon.isEmpty()) return false;
+        try {
+            Class<?> pbGun = PointBlankAdapter.gunClass(weapon);
+            if (pbGun != null) {
+                Object fm = PointBlankAdapter.fireMode(pbGun, weapon);
+                if (fm != null) {
+                    Object type = fm.getClass().getMethod("getType").invoke(fm);
+                    return !"AUTOMATIC".equals(String.valueOf(type));
+                }
+            }
+        } catch (Throwable ignored) {}
+        try {
+            if (SuperbWarfareAdapter.isSuperbGun(weapon)) {
+                Object data = SuperbWarfareAdapter.gunData(weapon);
+                int bolt = SuperbWarfareAdapter.propInt(data, "BOLT_ACTION_TIME");
+                Object info = data.getClass().getMethod("selectedFireModeInfo").invoke(data);
+                Object mode;
+                try {
+                    mode = info.getClass().getField("mode").get(info);
+                } catch (Throwable ignored) {
+                    mode = info.getClass().getMethod("getMode").invoke(info);
+                }
+                return bolt > 0 || !"AUTO".equals(String.valueOf(mode));
+            }
+        } catch (Throwable ignored) {}
+        try {
+            Class<?> igunClass = Class.forName("com.tacz.guns.api.item.IGun");
+            Object gun = weapon.getItem();
+            if (igunClass.isInstance(gun)) {
+                Object mode = igunClass.getMethod("getFireMode", ItemStack.class).invoke(gun, weapon);
+                double bolt = 0.0;
+                Object gunData = ReflectiveModAdapter.taczGunData(weapon);
+                if (gunData != null) {
+                    try {
+                        Object b = gunData.getClass().getMethod("getBoltActionTime").invoke(gunData);
+                        if (b instanceof Number n) bolt = n.doubleValue();
+                    } catch (Throwable ignored) {}
+                }
+                return bolt > 0.0 || !"AUTO".equals(String.valueOf(mode));
+            }
+        } catch (Throwable ignored) {}
+        return false;
+    }
+
+    public static FireResult fire(ServerLevel level, ServerPlayer player, ItemStack weapon,
+                                  ItemStack ammo, Vec3 origin, Vec3 dir) {
+        if (weapon.isEmpty()) return FireResult.no();
+        try { JsonAdapters.refresh(); } catch (Throwable ignored) {}
+        Vec3 oldPos = player.position();
+        float oldYaw = player.getYRot(), oldPitch = player.getXRot();
+        float oldYawO = player.yRotO, oldPitchO = player.xRotO;
+        double oldXo = player.xo, oldYo = player.yo, oldZo = player.zo;
+        double eyeOffset = player.getEyeY() - player.getY();
+        try {
+            double len = Math.sqrt(dir.x * dir.x + dir.y * dir.y + dir.z * dir.z);
+            Vec3 nd = len > 1.0e-6 ? dir.scale(1.0 / len) : new Vec3(0, 0, 1);
+            float yaw = (float) Math.toDegrees(Math.atan2(-nd.x, nd.z));
+            float pitch = (float) Math.toDegrees(-Math.asin(net.minecraft.util.Mth.clamp(nd.y, -1.0, 1.0)));
+            player.setYRot(yaw);
+            player.setXRot(pitch);
+            player.yRotO = yaw;
+            player.xRotO = pitch;
+            double nx = origin.x, ny = origin.y - eyeOffset, nz = origin.z;
+            player.setPos(nx, ny, nz);
+            player.xo = nx;
+            player.yo = ny;
+            player.zo = nz;
+            for (WeaponAdapter adapter : java.util.List.copyOf(ADAPTERS)) {
+                try {
+                    if (!adapter.supports(weapon, ammo)) continue;
+                    FireResult result = adapter.fire(level, player, weapon, ammo, origin, dir);
+                    if (result != null && result.fired()) return result;
+                } catch (Throwable t) {
+                    LOG.warn("[FPV-WEAPON] adapter {} fire error: {}", adapter.id(), describe(t));
+                }
+            }
+            return FireResult.no();
+        } finally {
+            player.setYRot(oldYaw);
+            player.setXRot(oldPitch);
+            player.yRotO = oldYawO;
+            player.xRotO = oldPitchO;
+            player.setPos(oldPos.x, oldPos.y, oldPos.z);
+            player.xo = oldXo;
+            player.yo = oldYo;
+            player.zo = oldZo;
+        }
+    }
+
+    private static final class VanillaProjectileAdapter implements WeaponAdapter {
+        @Override public String id() { return "fpv:vanilla_projectile"; }
+
+        @Override public boolean supports(ItemStack weapon, ItemStack ammo) {
+            return weapon.getItem() instanceof BowItem || weapon.getItem() instanceof CrossbowItem;
+        }
+
+        @Override public FireResult fire(ServerLevel level, ServerPlayer player, ItemStack weapon,
+                                         ItemStack ammo, Vec3 origin, Vec3 dir) {
+            if (ammo.isEmpty() || !(ammo.getItem() instanceof ArrowItem)) return FireResult.no();
+            float speed = weapon.getItem() instanceof CrossbowItem ? 3.15f : 3.0f;
+            net.minecraft.world.entity.projectile.arrow.Arrow arrow =
+                new net.minecraft.world.entity.projectile.arrow.Arrow(
+                    level, origin.x, origin.y, origin.z, ammo.copy(), weapon.copy());
+            arrow.setOwner(player);
+            arrow.setBaseDamage(weapon.getItem() instanceof CrossbowItem ? 2.5 : 2.0);
+            arrow.shoot(dir.x, dir.y, dir.z, speed, 0.35f);
+            level.addFreshEntity(arrow);
+            return FireResult.fired(7, true);
+        }
+    }
+
+
+    /** Vic's Point Blank: its state machine runs on the client, so call the server-side fire/reload handlers directly. */
+    private static final class PointBlankAdapter implements WeaponAdapter {
+        private static final String GUN_CLASS = "com.vicmatskiv.pointblank.item.GunItem";
+
+        private static Class<?> gunClass(ItemStack weapon) {
+            if (weapon == null || weapon.isEmpty()) return null;
+            Class<?> c = weapon.getItem().getClass();
+            while (c != null) {
+                if (c.getName().equals(GUN_CLASS)) return c;
+                c = c.getSuperclass();
+            }
+            return null;
+        }
+
+        private static int selectedSlot(ServerPlayer player) {
+            Object inv = player.getInventory();
+            try {
+                Object value = inv.getClass().getMethod("getSelectedSlot").invoke(inv);
+                if (value instanceof Integer slot) return slot;
+            } catch (Throwable ignored) {}
+            try {
+                return inv.getClass().getField("selected").getInt(inv);
+            } catch (Throwable ignored) {}
+            return 0;
+        }
+
+        private static void ensureStack(Class<?> gun, ItemStack stack, ServerLevel level, ServerPlayer player) throws Exception {
+            int slot = selectedSlot(player);
+            java.lang.reflect.Method m = gun.getMethod("inventoryTick", ItemStack.class,
+                net.minecraft.world.level.Level.class, net.minecraft.world.entity.Entity.class, int.class, boolean.class);
+            m.invoke(stack.getItem(), stack, level, player, slot, false);
+        }
+
+        private static boolean hasProjectile(Class<?> gun, ItemStack stack, Object fireMode) throws Exception {
+            boolean defaultPool = (boolean) fireMode.getClass().getMethod("isUsingDefaultAmmoPool").invoke(fireMode);
+            if (defaultPool) {
+                Object list = gun.getMethod("getCompatibleAmmo").invoke(stack.getItem());
+                if (list instanceof Iterable<?> it) {
+                    for (Object ammoItem : it) {
+                        if (ammoItem != null && (boolean) ammoItem.getClass().getMethod("isHasProjectile").invoke(ammoItem)) {
+                            return true;
+                        }
+                    }
+                }
+                return false;
+            }
+            Object ammoItem = fireMode.getClass().getMethod("getAmmo").invoke(fireMode);
+            return ammoItem != null && (boolean) ammoItem.getClass().getMethod("isHasProjectile").invoke(ammoItem);
+        }
+
+        private static Object fireMode(Class<?> gun, ItemStack stack) throws Exception {
+            return gun.getMethod("getFireModeInstance", ItemStack.class).invoke(null, stack);
+        }
+
+        private static int ammo(Class<?> gun, ItemStack stack, Object fireMode) throws Exception {
+            return (int) gun.getMethod("getAmmo", ItemStack.class, fireMode.getClass()).invoke(null, stack, fireMode);
+        }
+
+        private static int maxAmmo(Class<?> gun, ItemStack stack, Object fireMode) throws Exception {
+            return (int) gun.getMethod("getMaxAmmoCapacity", ItemStack.class, fireMode.getClass())
+                .invoke(stack.getItem(), stack, fireMode);
+        }
+
+        private static void reloadGun(Class<?> gun, ItemStack stack, ServerPlayer player, Object fireMode) throws Exception {
+            java.lang.reflect.Method m = gun.getDeclaredMethod("reloadGun", ItemStack.class,
+                net.minecraft.world.entity.player.Player.class, fireMode.getClass());
+            m.setAccessible(true);
+            m.invoke(stack.getItem(), stack, player, fireMode);
+        }
+
+        @Override public String id() { return "fpv:pointblank"; }
+
+        @Override public boolean supports(ItemStack weapon, ItemStack ammo) {
+            return gunClass(weapon) != null;
+        }
+
+        @Override public FireResult fire(ServerLevel level, ServerPlayer player, ItemStack weapon,
+                                         ItemStack ammo, Vec3 origin, Vec3 dir) {
+            Class<?> gun = gunClass(weapon);
+            if (gun == null) return FireResult.no();
+            ItemStack original = player.getMainHandItem().copy();
+            ItemStack useStack = weapon.copy();
+            int slot = selectedSlot(player);
+            float oldYaw = player.getYRot();
+            float oldPitch = player.getXRot();
+            ItemStack after = ItemStack.EMPTY;
+            double cooldown = 2.0;
+            boolean fired = false;
+            try {
+                player.setItemInHand(InteractionHand.MAIN_HAND, useStack);
+                ensureStack(gun, useStack, level, player);
+                Object fm = fireMode(gun, useStack);
+                if (fm == null) return FireResult.no();
+                int beforeAmmo = ammo(gun, useStack, fm);
+                if (beforeAmmo <= 0 && player.isCreative()) {
+                    reloadGun(gun, useStack, player, fm);
+                    beforeAmmo = ammo(gun, useStack, fm);
+                }
+                if (beforeAmmo <= 0) return FireResult.no();
+                Object stackId = gun.getMethod("getItemStackId", ItemStack.class).invoke(null, useStack);
+                boolean projectile = hasProjectile(gun, useStack, fm);
+                double len = Math.sqrt(dir.x * dir.x + dir.y * dir.y + dir.z * dir.z);
+                Vec3 nd = len > 1.0e-6 ? dir.scale(1.0 / len) : new Vec3(0, 0, 1);
+                float yaw = (float) Math.toDegrees(Math.atan2(-nd.x, nd.z));
+                float pitch = (float) Math.toDegrees(-Math.asin(net.minecraft.util.Mth.clamp(nd.y, -1.0, 1.0)));
+                player.setYRot(yaw);
+                player.setXRot(pitch);
+                long seed = new java.util.Random().nextLong();
+                if (projectile) {
+                    java.lang.reflect.Method h = gun.getMethod("handleClientProjectileFireRequest",
+                        ServerPlayer.class, fm.getClass(), java.util.UUID.class, int.class, int.class, boolean.class,
+                        double.class, double.class, double.class, double.class, double.class, double.class,
+                        int.class, long.class);
+                    h.invoke(useStack.getItem(), player, fm, stackId, slot, 0, true,
+                        origin.x, origin.y, origin.z, nd.x, nd.y, nd.z, -1, seed);
+                } else {
+                    java.lang.reflect.Method h = gun.getMethod("handleClientHitScanFireRequest",
+                        ServerPlayer.class, fm.getClass(), java.util.UUID.class, int.class, int.class,
+                        boolean.class, boolean.class, long.class);
+                    h.invoke(useStack.getItem(), player, fm, stackId, slot, 0, true, false, seed);
+                }
+                after = player.getMainHandItem().copy();
+                int afterAmmo = ammo(gun, after, fm);
+                int cap = maxAmmo(gun, after, fm);
+                fired = afterAmmo < beforeAmmo || (cap == Integer.MAX_VALUE && afterAmmo > 0);
+                int rpm = (int) fm.getClass().getMethod("getRpm").invoke(fm);
+                if (rpm > 0) cooldown = Math.max(1.0, 1200.0 / rpm);
+            } catch (Throwable ignored) {
+                fired = false;
+            } finally {
+                player.setYRot(oldYaw);
+                player.setXRot(oldPitch);
+                player.setItemInHand(InteractionHand.MAIN_HAND, original);
+            }
+            if (!fired) return FireResult.no();
+            ItemStack updated = java.util.Objects.equals(after, weapon) ? null : after;
+            return new FireResult(true, cooldown, false, updated);
+        }
+
+        @Override public ReloadResult reload(ServerLevel level, ServerPlayer player, ItemStack weapon,
+                                              ItemStack ammo) {
+            Class<?> gun = gunClass(weapon);
+            if (gun == null) return ReloadResult.no();
+            ItemStack original = player.getMainHandItem().copy();
+            ItemStack originalOff = player.getOffhandItem().copy();
+            ItemStack useStack = weapon.copy();
+            ItemStack after = ItemStack.EMPTY;
+            int consumed = 0;
+            boolean ok = false;
+            try {
+                player.setItemInHand(InteractionHand.MAIN_HAND, useStack);
+                ensureStack(gun, useStack, level, player);
+                Object fm = fireMode(gun, useStack);
+                if (fm == null) return ReloadResult.no();
+                int before = ammo(gun, useStack, fm);
+                int cap = maxAmmo(gun, useStack, fm);
+                if (cap == Integer.MAX_VALUE || before >= cap) return ReloadResult.no();
+                int offBefore = 0;
+                if (!ammo.isEmpty()) {
+                    player.setItemInHand(InteractionHand.OFF_HAND, ammo.copy());
+                    offBefore = player.getOffhandItem().getCount();
+                }
+                reloadGun(gun, useStack, player, fm);
+                int afterAmmo = ammo(gun, useStack, fm);
+                if (afterAmmo > before) {
+                    ok = true;
+                    if (!ammo.isEmpty() && !player.isCreative()) {
+                        ItemStack offNow = player.getOffhandItem();
+                        int offAfter = offNow.isEmpty() ? 0 : offNow.getCount();
+                        consumed = Math.max(0, offBefore - offAfter);
+                    }
+                    after = player.getMainHandItem().copy();
+                }
+            } catch (Throwable ignored) {
+                ok = false;
+            } finally {
+                player.setItemInHand(InteractionHand.MAIN_HAND, original);
+                player.setItemInHand(InteractionHand.OFF_HAND, originalOff);
+            }
+            if (!ok) return ReloadResult.no();
+            ItemStack updated = java.util.Objects.equals(after, weapon) ? null : after;
+            return new ReloadResult(true, 20, consumed, updated);
+        }
+    }
+
+    /** Superb Warfare: GunItem.shoot(GunData, Entity, double, boolean, UUID). */
+    /** Superb Warfare: GunItem.shoot(GunData, Entity, double, boolean, UUID). */
+    private static final class SuperbWarfareAdapter implements WeaponAdapter {
+        @Override public String id() { return "fpv:superbwarfare"; }
+
+        static boolean isSuperbGun(ItemStack weapon) {
+            if (weapon == null || weapon.isEmpty()) return false;
+            Class<?> c = weapon.getItem().getClass();
+            while (c != null) {
+                if (c.getName().equals("com.atsuishio.superbwarfare.item.gun.GunItem")) return true;
+                c = c.getSuperclass();
+            }
+            return false;
+        }
+
+        @Override public boolean supports(ItemStack weapon, ItemStack ammo) {
+            return isSuperbGun(weapon);
+        }
+
+        private static Class<?> gunDataClass() throws Exception {
+            return Class.forName("com.atsuishio.superbwarfare.data.gun.GunData");
+        }
+
+        private static Object gunData(ItemStack stack) throws Exception {
+            Class<?> c = gunDataClass();
+            Object companion = c.getField("Companion").get(null);
+            return companion.getClass().getMethod("from", ItemStack.class).invoke(companion, stack);
+        }
+
+        private static int magazine(Object data) {
+            return propInt(data, "MAGAZINE");
+        }
+
+        static int propInt(Object data, String name) {
+            try {
+                Class<?> prop = Class.forName("com.atsuishio.superbwarfare.data.gun.GunProp");
+                Object key = prop.getField(name).get(null);
+                Object value = data.getClass().getMethod("get", prop).invoke(data, key);
+                return value instanceof Number n ? n.intValue() : 0;
+            } catch (Throwable ignored) {
+                return 0;
+            }
+        }
+
+        private static Object value(Object data, String field) throws Exception {
+            return data.getClass().getField(field).get(data);
+        }
+
+        private static int intOf(Object holder) throws Exception {
+            return (int) holder.getClass().getMethod("get").invoke(holder);
+        }
+
+        private static double doubleOf(Object holder) throws Exception {
+            return (double) holder.getClass().getMethod("get").invoke(holder);
+        }
+
+        private static boolean boolOf(Object holder) throws Exception {
+            return (boolean) holder.getClass().getMethod("get").invoke(holder);
+        }
+
+        private static void setInt(Object holder, int value) throws Exception {
+            holder.getClass().getMethod("set", int.class).invoke(holder, value);
+        }
+
+        private static void setDouble(Object holder, double value) throws Exception {
+            holder.getClass().getMethod("set", double.class).invoke(holder, value);
+        }
+
+        private static void setBool(Object holder, boolean value) throws Exception {
+            holder.getClass().getMethod("set", boolean.class).invoke(holder, value);
+        }
+
+        /** Put the weapon into a ready-to-shoot state for the rover mount. */
+        private static void prepare(ServerPlayer player, Object data) throws Exception {
+            Object ammo = value(data, "ammo");
+            int mag = magazine(data);
+            if (player.isCreative() && mag > 0 && intOf(ammo) < mag) {
+                setInt(ammo, mag);
+            }
+            Object overHeat = value(data, "overHeat");
+            if (boolOf(overHeat)) setBool(overHeat, false);
+            Object heat = value(data, "heat");
+            if (doubleOf(heat) > 0.0) setDouble(heat, 0.0);
+            Object bolt = value(data, "bolt");
+            Object needed = bolt.getClass().getField("needed").get(bolt);
+            if (boolOf(needed)) setBool(needed, false);
+            Object reload = value(data, "reload");
+            Object reloadState = reload.getClass().getMethod("state").invoke(reload);
+            if (reloadState == null || !"NOT_RELOADING".equals(reloadState.toString())) {
+                Class<?> rs = Class.forName("com.atsuishio.superbwarfare.data.gun.value.ReloadState");
+                Object notReloading = Enum.valueOf(rs.asSubclass(Enum.class), "NOT_RELOADING");
+                reload.getClass().getMethod("setState", rs).invoke(reload, notReloading);
+            }
+            Object charge = value(data, "charge");
+            try {
+                Object chargeTime = charge.getClass().getMethod("time").invoke(charge);
+                if (chargeTime instanceof Integer i && i > 0) {
+                    charge.getClass().getMethod("setTime", int.class).invoke(charge, 0);
+                }
+            } catch (Throwable ignored) {}
+            Object shootTimer = value(data, "shootTimer");
+            if (intOf(shootTimer) != 0) setInt(shootTimer, 0);
+            data.getClass().getMethod("save").invoke(data);
+        }
+
+        @Override public FireResult fire(ServerLevel level, ServerPlayer player, ItemStack weapon,
+                                         ItemStack ammo, Vec3 origin, Vec3 dir) {
+            ItemStack original = player.getMainHandItem().copy();
+            ItemStack originalOff = player.getOffhandItem().copy();
+            ItemStack useStack = weapon.copy();
+            player.setItemInHand(InteractionHand.MAIN_HAND, useStack);
+            boolean fired = false;
+            double cooldown = 4.0;
+            try {
+                Object data = gunData(useStack);
+                int rpm = propInt(data, "RPM");
+                if (rpm <= 0) rpm = 600;
+                cooldown = 1200.0 / rpm;
+                int bolt = propInt(data, "BOLT_ACTION_TIME");
+                if (bolt > 0) cooldown = Math.max(cooldown, bolt + 5.0);
+                prepare(player, data);
+                boolean can = (boolean) data.getClass().getMethod("canShoot", net.minecraft.world.entity.Entity.class)
+                    .invoke(data, player);
+                if (can) {
+                    Object ammoVal = value(data, "ammo");
+                    Object heatVal = value(data, "heat");
+                    Object timerVal = value(data, "shootTimer");
+                    int ammoBefore = intOf(ammoVal);
+                    double heatBefore = doubleOf(heatVal);
+                    int timerBefore = intOf(timerVal);
+                    Object item = useStack.getItem();
+                    java.lang.reflect.Method m = item.getClass().getMethod("shoot",
+                        gunDataClass(), net.minecraft.world.entity.Entity.class,
+                        double.class, boolean.class, java.util.UUID.class);
+                    m.invoke(item, data, player, 0.0, false, new java.util.UUID(0L, 0L));
+                    int ammoAfter = intOf(ammoVal);
+                    double heatAfter = doubleOf(heatVal);
+                    int timerAfter = intOf(timerVal);
+                    fired = ammoAfter != ammoBefore || heatAfter != heatBefore || timerAfter != timerBefore;
+                    LOG.info("[FPV-WEAPON] superb can=true fired={} ammo={}->{} heat={}->{} timer={}->{}",
+                        fired, ammoBefore, ammoAfter, heatBefore, heatAfter, timerBefore, timerAfter);
+                } else {
+                    LOG.info("[FPV-WEAPON] superb canShoot=false ammo={} mag={} heat={} reload={} boltNeeded={}",
+                        intOf(value(data, "ammo")), magazine(data), value(data, "heat"),
+                        value(data, "reload").toString(), value(data, "bolt"));
+                }
+            } catch (Throwable t) {
+                fired = false;
+                LOG.warn("[FPV-WEAPON] superb fire error: {}", describe(t));
+            }
+            ItemStack after = player.getMainHandItem().copy();
+            player.setItemInHand(InteractionHand.MAIN_HAND, original);
+            player.setItemInHand(InteractionHand.OFF_HAND, originalOff);
+            if (!fired) return FireResult.no();
+            ItemStack updated = java.util.Objects.equals(after, weapon) ? null : after;
+            return new FireResult(true, cooldown, false, updated);
+        }
+
+        @Override public ReloadResult reload(ServerLevel level, ServerPlayer player, ItemStack weapon,
+                                              ItemStack ammo) {
+            ItemStack original = player.getMainHandItem().copy();
+            ItemStack originalOff = player.getOffhandItem().copy();
+            ItemStack useStack = weapon.copy();
+            player.setItemInHand(InteractionHand.MAIN_HAND, useStack);
+            ItemStack after = ItemStack.EMPTY;
+            int consumed = 0;
+            boolean ok = false;
+            try {
+                Object data = gunData(useStack);
+                int mag = magazine(data);
+                Object ammoVal = value(data, "ammo");
+                int cur = intOf(ammoVal);
+                if (mag > 0 && cur < mag) {
+                    if (player.isCreative()) {
+                        setInt(ammoVal, mag);
+                        data.getClass().getMethod("save").invoke(data);
+                        ok = true;
+                    } else if (!ammo.isEmpty()) {
+                        player.setItemInHand(InteractionHand.OFF_HAND, ammo.copy());
+                        int offBefore = player.getOffhandItem().getCount();
+                        data.getClass().getMethod("reloadAmmo", net.minecraft.world.entity.Entity.class, boolean.class)
+                            .invoke(data, player, true);
+                        int curAfter = intOf(ammoVal);
+                        int offAfter = player.getOffhandItem().isEmpty() ? 0 : player.getOffhandItem().getCount();
+                        consumed = Math.max(0, offBefore - offAfter);
+                        ok = curAfter > cur && consumed > 0;
+                        if (curAfter > cur && consumed == 0) {
+                            consumed = Math.min(offBefore, curAfter - cur);
+                            ok = true;
+                        }
+                    }
+                }
+                after = player.getMainHandItem().copy();
+                LOG.info("[FPV-WEAPON] superb reload cur={} mag={} consumed={} ok={}",
+                    cur, mag, consumed, ok);
+            } catch (Throwable t) {
+                LOG.warn("[FPV-WEAPON] superb reload error: {}", describe(t));
+                ok = false;
+            }
+            player.setItemInHand(InteractionHand.MAIN_HAND, original);
+            player.setItemInHand(InteractionHand.OFF_HAND, originalOff);
+            if (!ok) return ReloadResult.no();
+            ItemStack updated = java.util.Objects.equals(after, weapon) ? null : after;
+            return new ReloadResult(true, 10, consumed, updated);
+        }
+    }
+
+    private static final class AmmoFallbackAdapter implements WeaponAdapter {
+        @Override public String id() { return "fpv:ammo_fallback"; }
+        @Override public boolean supports(ItemStack weapon, ItemStack ammo) {
+            return !weapon.isEmpty() && !ammo.isEmpty() && ammo.getItem() instanceof ArrowItem;
+        }
+        @Override public FireResult fire(ServerLevel level, ServerPlayer player, ItemStack weapon,
+                                         ItemStack ammo, Vec3 origin, Vec3 dir) {
+            net.minecraft.world.entity.projectile.arrow.Arrow arrow = new net.minecraft.world.entity.projectile.arrow.Arrow(level, origin.x, origin.y, origin.z, ammo.copy(), weapon.copy());
+            arrow.setOwner(player);
+            arrow.setBaseDamage(2.0);
+            arrow.shoot(dir.x, dir.y, dir.z, 3.0f, 0.6f);
+            level.addFreshEntity(arrow);
+            return FireResult.fired(6, true);
+        }
+    }
+
+    /**
+     * Best-effort adapter for popular gun mods without a compile-time dependency.
+     * It swaps the weapon into the main hand and calls known server-side fire hooks
+     * through reflection. If a mod exposes a different API, ship a dedicated
+     * {@link WeaponAdapter} via {@link #register} or ServiceLoader instead.
+     */
+    private static final class ReflectiveModAdapter implements WeaponAdapter {
+        private final String id;
+        private final String[] tokens;
+        private final boolean taczOperator;
+        private final String[] methods;
+
+        ReflectiveModAdapter(String id, String[] tokens, boolean taczOperator, String[] methods) {
+            this.id = id;
+            this.tokens = tokens;
+            this.taczOperator = taczOperator;
+            this.methods = methods;
+        }
+
+        @Override public String id() { return id; }
+
+        @Override public boolean supports(ItemStack weapon, ItemStack ammo) {
+            if (weapon.isEmpty()) return false;
+            String cls = weapon.getItem().getClass().getName().toLowerCase(java.util.Locale.ROOT);
+            String reg = net.minecraft.core.registries.BuiltInRegistries.ITEM
+                .getKey(weapon.getItem()).toString().toLowerCase(java.util.Locale.ROOT);
+            for (String token : tokens) {
+                if (cls.contains(token) || reg.contains(token)) return true;
+            }
+            return false;
+        }
+
+        @Override public FireResult fire(ServerLevel level, ServerPlayer player, ItemStack weapon,
+                                         ItemStack ammo, Vec3 origin, Vec3 dir) {
+            ItemStack original = player.getMainHandItem().copy();
+            ItemStack originalOff = player.getOffhandItem().copy();
+            ItemStack useStack = weapon.copy();
+            player.setItemInHand(InteractionHand.MAIN_HAND, useStack);
+            boolean fired = false;
+            boolean consumedFromSlot = false;
+            try {
+                if (taczOperator) {
+                    try {
+                        consumedFromSlot = prepareTaczAmmo(player, ammo, useStack);
+                        fired = tryTaczOperator(player);
+                    } catch (Throwable t) {
+                        LOG.warn("[FPV-WEAPON] tacz fire error: {}", describe(t));
+                        fired = false;
+                    }
+                }
+                if (!fired) fired = tryItemMethods(level, player, useStack, origin, dir);
+            } catch (Throwable t) {
+                LOG.warn("[FPV-WEAPON] {} fire error: {}", id, describe(t));
+                fired = false;
+            }
+            ItemStack after = player.getMainHandItem().copy();
+            player.setItemInHand(InteractionHand.MAIN_HAND, original);
+            player.setItemInHand(InteractionHand.OFF_HAND, originalOff);
+            if (!fired) {
+                LOG.info("[FPV-WEAPON] {} fire failed", id);
+                return FireResult.no();
+            }
+            ItemStack updated = java.util.Objects.equals(after, weapon) ? null : after;
+            double cooldown = taczOperator ? taczCooldown(weapon) : 4.0;
+            return new FireResult(true, cooldown, taczOperator ? consumedFromSlot : !ammo.isEmpty(), updated);
+        }
+
+        @Override public ReloadResult reload(ServerLevel level, ServerPlayer player, ItemStack weapon,
+                                              ItemStack ammo) {
+            if (!taczOperator || !supports(weapon, ammo)) return ReloadResult.no();
+            ItemStack original = player.getMainHandItem().copy();
+            ItemStack originalOff = player.getOffhandItem().copy();
+            ItemStack useStack = weapon.copy();
+            player.setItemInHand(InteractionHand.MAIN_HAND, useStack);
+            ItemStack after = ItemStack.EMPTY;
+            int consumed = 0;
+            boolean ok = false;
+            try {
+                Class<?> igunClass = Class.forName("com.tacz.guns.api.item.IGun");
+                Object gun = useStack.getItem();
+                if (igunClass.isInstance(gun)) {
+                    int cur = (int) igunClass.getMethod("getCurrentAmmoCount", ItemStack.class).invoke(gun, useStack);
+                    int max = taczMaxAmmo(useStack);
+                    if (cur < max) {
+                        if (player.isCreative()) {
+                            setTaczAmmo(igunClass, gun, useStack, max);
+                            ok = true;
+                        } else if (!ammo.isEmpty()) {
+                            Class<?> iammoClass = Class.forName("com.tacz.guns.api.item.IAmmo");
+                            Object iammo = iammoClass.getMethod("getIAmmoOrNull", ItemStack.class).invoke(null, ammo);
+                            if (iammo != null && (boolean) iammoClass.getMethod("isAmmoOfGun",
+                                    ItemStack.class, ItemStack.class).invoke(iammo, ammo, useStack)) {
+                                int load = Math.min(max - cur, ammo.getCount());
+                                if (load > 0) {
+                                    setTaczAmmo(igunClass, gun, useStack, cur + load);
+                                    consumed = load;
+                                    ok = true;
+                                }
+                            }
+                        }
+                    }
+                    after = player.getMainHandItem().copy();
+                    LOG.info("[FPV-WEAPON] tacz reload cur={} max={} consumed={} ok={}", cur, max, consumed, ok);
+                }
+            } catch (Throwable t) {
+                LOG.warn("[FPV-WEAPON] tacz reload error: {}", describe(t));
+                ok = false;
+            }
+            player.setItemInHand(InteractionHand.MAIN_HAND, original);
+            player.setItemInHand(InteractionHand.OFF_HAND, originalOff);
+            if (!ok) return ReloadResult.no();
+            ItemStack updated = java.util.Objects.equals(after, weapon) ? null : after;
+            return new ReloadResult(true, 10, consumed, updated);
+        }
+
+        /** Load the rifle before a shot; returns true when one item should be taken from the rover ammo slot. */
+        private static boolean prepareTaczAmmo(ServerPlayer player, ItemStack ammo, ItemStack stack) throws Exception {
+            Class<?> igunClass = Class.forName("com.tacz.guns.api.item.IGun");
+            Object gun = stack.getItem();
+            if (!igunClass.isInstance(gun)) return false;
+            int cur = (int) igunClass.getMethod("getCurrentAmmoCount", ItemStack.class).invoke(gun, stack);
+            boolean barrel = (boolean) igunClass.getMethod("hasBulletInBarrel", ItemStack.class).invoke(gun, stack);
+            if (player.isCreative()) {
+                int max = taczMaxAmmo(stack);
+                if (cur < max || !barrel) {
+                    setTaczAmmo(igunClass, gun, stack, Math.max(1, max));
+                }
+                return false;
+            }
+            if (cur <= 0 && !barrel) {
+                if (ammo.isEmpty()) return false;
+                Class<?> iammoClass = Class.forName("com.tacz.guns.api.item.IAmmo");
+                Object iammo = iammoClass.getMethod("getIAmmoOrNull", ItemStack.class).invoke(null, ammo);
+                if (iammo == null) return false;
+                boolean compat = (boolean) iammoClass.getMethod("isAmmoOfGun", ItemStack.class, ItemStack.class)
+                    .invoke(iammo, ammo, stack);
+                if (!compat) return false;
+                String bolt = taczBoltName(stack);
+                boolean manual = bolt.contains("MANUAL_ACTION");
+                boolean openBolt = bolt.contains("OPEN_BOLT");
+                setTaczAmmo(igunClass, gun, stack, manual ? 0 : 1, manual || openBolt);
+                return true;
+            }
+            return false;
+        }
+
+        private static void setTaczAmmo(Class<?> igunClass, Object gun, ItemStack stack, int amount) throws Exception {
+            setTaczAmmo(igunClass, gun, stack, amount, true);
+        }
+
+        private static void setTaczAmmo(Class<?> igunClass, Object gun, ItemStack stack, int amount,
+                                        boolean bulletInBarrel) throws Exception {
+            igunClass.getMethod("setCurrentAmmoCount", ItemStack.class, int.class).invoke(gun, stack, amount);
+            try {
+                igunClass.getMethod("setBulletInBarrel", ItemStack.class, boolean.class).invoke(gun, stack, bulletInBarrel);
+            } catch (Throwable ignored) {}
+        }
+
+        private static double taczCooldown(ItemStack stack) {
+            double cooldown = 4.0;
+            try {
+                Class<?> igunClass = Class.forName("com.tacz.guns.api.item.IGun");
+                ItemStack probe = stack.copy();
+                Object gun = probe.getItem();
+                if (igunClass.isInstance(gun)) {
+                    try {
+                        igunClass.getMethod("setHeatAmount", ItemStack.class, float.class)
+                            .invoke(gun, probe, 0.0f);
+                    } catch (Throwable ignored) {}
+                    Object rpm = igunClass.getMethod("getRPM", ItemStack.class).invoke(gun, probe);
+                    if (rpm instanceof Integer i && i > 0) {
+                        cooldown = 1200.0 / i;
+                    }
+                }
+                Object gunData = taczGunData(stack);
+                if (gunData != null) {
+                    try {
+                        Object bolt = gunData.getClass().getMethod("getBoltActionTime").invoke(gunData);
+                        if (bolt instanceof Number n && n.doubleValue() > 0.0) {
+                            cooldown = Math.max(cooldown, Math.ceil(n.doubleValue() * 20.0) + 2.0);
+                        }
+                    } catch (Throwable ignored) {}
+                }
+            } catch (Throwable ignored) {}
+            return Math.max(1.0, cooldown);
+        }
+
+        private static Object taczGunData(ItemStack stack) {
+            try {
+                Class<?> igunClass = Class.forName("com.tacz.guns.api.item.IGun");
+                Object gun = stack.getItem();
+                if (!igunClass.isInstance(gun)) return null;
+                Object id = igunClass.getMethod("getGunId", ItemStack.class).invoke(gun, stack);
+                if (id == null) return null;
+                Class<?> api = Class.forName("com.tacz.guns.api.TimelessAPI");
+                Object indexOpt = api.getMethod("getCommonGunIndex", id.getClass()).invoke(null, id);
+                if (indexOpt instanceof java.util.Optional<?> o && o.isPresent()) {
+                    return o.get().getClass().getMethod("getGunData").invoke(o.get());
+                }
+            } catch (Throwable ignored) {}
+            return null;
+        }
+
+        private static String taczBoltName(ItemStack stack) {
+            try {
+                Object gunData = taczGunData(stack);
+                if (gunData != null) {
+                    return String.valueOf(gunData.getClass().getMethod("getBolt").invoke(gunData));
+                }
+            } catch (Throwable ignored) {}
+            return "";
+        }
+
+        private static int taczMaxAmmo(ItemStack stack) {
+            try {
+                Object gunData = taczGunData(stack);
+                if (gunData != null) {
+                    Class<?> att = Class.forName("com.tacz.guns.util.AttachmentDataUtils");
+                    for (java.lang.reflect.Method m : att.getMethods()) {
+                        if (m.getName().equals("getAmmoCountWithAttachment") && m.getParameterCount() == 2) {
+                            Object value = m.invoke(null, stack, gunData);
+                            if (value instanceof Integer i && i > 0) return i;
+                        }
+                    }
+                }
+            } catch (Throwable ignored) {}
+            return 30;
+        }
+
+        private static void tightenTaczAccuracy(Object cp) {
+            try {
+                Class<?> propClass = Class.forName("com.tacz.guns.api.GunProperty");
+                Object key = Class.forName("com.tacz.guns.api.GunProperties").getField("INACCURACY").get(null);
+                Object mapObj = cp.getClass().getMethod("getCache", propClass).invoke(cp, key);
+                if (!(mapObj instanceof java.util.Map<?, ?> map) || map.isEmpty()) return;
+                float aim = Float.MAX_VALUE;
+                for (Object k : map.keySet()) {
+                    if ("AIM".equals(String.valueOf(k)) && map.get(k) instanceof Number n) {
+                        aim = n.floatValue();
+                    }
+                }
+                if (aim == Float.MAX_VALUE) {
+                    for (Object v : map.values()) {
+                        if (v instanceof Number n) aim = Math.min(aim, n.floatValue());
+                    }
+                }
+                if (aim == Float.MAX_VALUE) return;
+                aim = Math.max(0.0f, aim);
+                java.util.Map<Object, Float> tight = new java.util.HashMap<>();
+                for (Object k : map.keySet()) tight.put(k, aim);
+                cp.getClass().getMethod("setCache", propClass, Object.class).invoke(cp, key, tight);
+            } catch (Throwable t) {
+                LOG.warn("[FPV-WEAPON] tacz accuracy error: {}", describe(t));
+            }
+        }
+
+        private static void ensureTaczCache(Object operator, Object holder, ItemStack stack) {
+            try {
+                Object cache = holder.getClass().getField("cacheProperty").get(holder);
+                if (cache != null) {
+                    tightenTaczAccuracy(cache);
+                    return;
+                }
+                Object gunData = taczGunData(stack);
+                if (gunData == null) return;
+                Class<?> cpClass = Class.forName("com.tacz.guns.resource.modifier.AttachmentCacheProperty");
+                Object cp = cpClass.getConstructor().newInstance();
+                cpClass.getMethod("eval", ItemStack.class, gunData.getClass()).invoke(cp, stack, gunData);
+                tightenTaczAccuracy(cp);
+                holder.getClass().getField("cacheProperty").set(holder, cp);
+                LOG.info("[FPV-WEAPON] tacz cache rebuilt");
+            } catch (Throwable t) {
+                LOG.warn("[FPV-WEAPON] tacz cache error: {}", describe(t));
+            }
+        }
+
+        static boolean tryTaczOperator(ServerPlayer player) throws Exception {
+            Class<?> opClass = Class.forName("com.tacz.guns.api.entity.IGunOperator");
+            Object operator = opClass.getMethod("fromLivingEntity", net.minecraft.world.entity.LivingEntity.class)
+                .invoke(null, player);
+            if (operator == null) return false;
+            ItemStack stack = player.getMainHandItem();
+            try {
+                Class<?> igunClass = Class.forName("com.tacz.guns.api.item.IGun");
+                Object gun = stack.getItem();
+                if (igunClass.isInstance(gun)) {
+                    igunClass.getMethod("setHeatAmount", ItemStack.class, float.class).invoke(gun, stack, 0.0f);
+                    igunClass.getMethod("setOverheatLocked", ItemStack.class, boolean.class).invoke(gun, stack, false);
+                }
+            } catch (Throwable ignored) {}
+            java.util.function.Supplier<ItemStack> gunSupplier = () -> player.getMainHandItem();
+            Throwable drawError = null;
+            try {
+                opClass.getMethod("draw", java.util.function.Supplier.class).invoke(operator, gunSupplier);
+            } catch (Throwable t) {
+                drawError = t;
+            }
+            Object holder = opClass.getMethod("getDataHolder").invoke(operator);
+            Object cache = null;
+            if (holder != null) {
+                try {
+                    holder.getClass().getMethod("setCurrentGunItem", java.util.function.Supplier.class)
+                        .invoke(holder, gunSupplier);
+                } catch (Throwable ignored) {}
+                try { holder.getClass().getField("drawTimestamp").setLong(holder, 0L); } catch (Throwable ignored) {}
+                try { holder.getClass().getField("shootTimestamp").setLong(holder, -1L); } catch (Throwable ignored) {}
+                try { holder.getClass().getField("lastShootTimestamp").setLong(holder, -1L); } catch (Throwable ignored) {}
+                try { holder.getClass().getField("reloadTimestamp").setLong(holder, -1L); } catch (Throwable ignored) {}
+                try { holder.getClass().getField("boltTimestamp").setLong(holder, -1L); } catch (Throwable ignored) {}
+                try {
+                    Class<?> st = Class.forName("com.tacz.guns.api.entity.ReloadState$StateType");
+                    Object notReloading = Enum.valueOf(st.asSubclass(Enum.class), "NOT_RELOADING");
+                    holder.getClass().getField("reloadStateType").set(holder, notReloading);
+                } catch (Throwable ignored) {}
+                try { holder.getClass().getField("isBolting").setBoolean(holder, false); } catch (Throwable ignored) {}
+                try { holder.getClass().getField("sprintTimeS").setFloat(holder, 0f); } catch (Throwable ignored) {}
+                try { holder.getClass().getField("sprintTimestamp").setLong(holder, -1L); } catch (Throwable ignored) {}
+                try { holder.getClass().getField("gunScriptFailed").setBoolean(holder, false); } catch (Throwable ignored) {}
+                ensureTaczCache(operator, holder, stack);
+                try { cache = holder.getClass().getField("cacheProperty").get(holder); } catch (Throwable ignored) {}
+            }
+            java.util.function.Supplier<Float> pitchSupplier = player::getXRot;
+            java.util.function.Supplier<Float> yawSupplier = player::getYRot;
+            java.lang.reflect.Method shoot = opClass.getMethod("shoot",
+                java.util.function.Supplier.class, java.util.function.Supplier.class);
+            double sx = player.getX(), sy = player.getY(), sz = player.getZ();
+            Object result;
+            try {
+                player.setPos(sx, sy + 0.1, sz);
+                result = shoot.invoke(operator, pitchSupplier, yawSupplier);
+            } finally {
+                player.setPos(sx, sy, sz);
+            }
+            boolean success = result != null && "SUCCESS".equals(result.toString());
+            LOG.info("[FPV-WEAPON] tacz result={} drawErr={} cache={} item={}",
+                result, drawError == null ? "ok" : describe(drawError), cache != null,
+                net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(stack.getItem()));
+            return success;
+        }
+
+        private boolean tryItemMethods(ServerLevel level, ServerPlayer player, ItemStack stack,
+                                       Vec3 origin, Vec3 dir) throws Exception {
+            Class<?> cls = stack.getItem().getClass();
+            Object[] pool = new Object[]{player, level, stack, InteractionHand.MAIN_HAND, origin, dir};
+            for (String name : methods) {
+                for (java.lang.reflect.Method m : cls.getMethods()) {
+                    if (!m.getName().equals(name) || m.getParameterCount() > 4) continue;
+                    Object[] args = buildArgs(m.getParameterTypes(), pool);
+                    if (args == null) continue;
+                    Object result;
+                    try {
+                        m.setAccessible(true);
+                        result = m.invoke(stack.getItem(), args);
+                    } catch (Throwable ignored) {
+                        continue;
+                    }
+                    if (result instanceof Boolean b) {
+                        if (b) return true;
+                    } else if (result instanceof InteractionResult ir) {
+                        if (ir.consumesAction()) return true;
+                    } else {
+                        return true;
+                    }
+                }
+            }
+            return false;
+        }
+
+        private static Object[] buildArgs(Class<?>[] types, Object[] pool) {
+            Object[] args = new Object[types.length];
+            for (int i = 0; i < types.length; i++) {
+                Object found = null;
+                for (Object candidate : pool) {
+                    if (candidate != null && types[i].isInstance(candidate)) {
+                        found = candidate;
+                        break;
+                    }
+                }
+                if (found == null) return null;
+                args[i] = found;
+            }
+            return args;
+        }
+    }
+
+    private static final class GenericItemUseAdapter implements WeaponAdapter {
+        @Override public String id() { return "fpv:generic_item_use"; }
+        @Override public boolean supports(ItemStack weapon, ItemStack ammo) { return true; }
+
+        @Override public FireResult fire(ServerLevel level, ServerPlayer player, ItemStack weapon,
+                                         ItemStack ammo, Vec3 origin, Vec3 dir) {
+            ItemStack original = player.getMainHandItem().copy();
+            ItemStack useStack = weapon.copy();
+            InteractionResult result;
+            player.setItemInHand(InteractionHand.MAIN_HAND, useStack);
+            try {
+                result = useStack.use(level, player, InteractionHand.MAIN_HAND);
+            } catch (Throwable ignored) {
+                result = InteractionResult.PASS;
+            }
+            ItemStack after = player.getMainHandItem().copy();
+            player.setItemInHand(InteractionHand.MAIN_HAND, original);
+            if (result != null && result.consumesAction()) {
+                ItemStack updated = java.util.Objects.equals(after, weapon) ? null : after;
+                return new FireResult(true, 4, !ammo.isEmpty(), updated);
+            }
+            return FireResult.no();
+        }
+    }
+
+    /** Data-driven adapters loaded from config/fpv-weapon-adapters.json. */
+    private static final class JsonAdapters {
+        private static final java.nio.file.Path FILE =
+            net.neoforged.fml.loading.FMLPaths.CONFIGDIR.get().resolve("fpv-weapon-adapters.json");
+        private static long loadedMtime = -1L;
+        private static boolean loadedOnce;
+
+        static synchronized void refresh() {
+            try {
+                if (!java.nio.file.Files.exists(FILE)) writeDefault();
+                long mtime = java.nio.file.Files.getLastModifiedTime(FILE).toMillis();
+                if (loadedOnce && mtime == loadedMtime) return;
+                loadedOnce = true;
+                loadedMtime = mtime;
+                String text = java.nio.file.Files.readString(FILE);
+                var root = com.google.gson.JsonParser.parseString(text).getAsJsonObject();
+                var arr = root.getAsJsonArray("adapters");
+                java.util.List<WeaponAdapter> loaded = new java.util.ArrayList<>();
+                if (arr != null) {
+                    for (var el : arr) {
+                        try {
+                            var obj = el.getAsJsonObject();
+                            if (obj.has("enabled") && !obj.get("enabled").getAsBoolean()) continue;
+                            WeaponAdapter ad = parse(obj);
+                            if (ad != null) loaded.add(ad);
+                        } catch (Throwable ignored) {}
+                    }
+                }
+                WeaponSupport.removeByPrefix("json:");
+                for (int i = loaded.size() - 1; i >= 0; i--) WeaponSupport.register(loaded.get(i));
+            } catch (Throwable ignored) {}
+        }
+
+        private static void writeDefault() {
+            try {
+                java.nio.file.Files.createDirectories(FILE.getParent());
+                String sample = "{\n  \"adapters\": [\n    {\n      \"enabled\": false,\n      \"id\": \"example:my_gun\",\n      \"match\": {\n        \"items\": [\"mymod:rifle\"],\n        \"namespaces\": [\"mymod\"],\n        \"path_contains\": [\"gun\", \"rifle\"],\n        \"class_contains\": [\"GunItem\"]\n      },\n      \"handler\": \"reflect\",\n      \"class\": \"com.example.MyGunApi\",\n      \"method\": \"fire\",\n      \"args\": [\"player\", \"level\", \"weapon\", \"ammo\", \"origin\", \"dir\"],\n      \"cooldown_ticks\": 4,\n      \"consume_ammo\": true,\n      \"requires_ammo\": false,\n      \"reload_method\": \"reload\",\n      \"reload_args\": [\"player\", \"weapon\", \"ammo\"],\n      \"reload_cooldown_ticks\": 10,\n      \"reload_ammo_cost\": 1\n    }\n  ]\n}\n";
+                java.nio.file.Files.writeString(FILE, sample);
+            } catch (Throwable ignored) {}
+        }
+
+        private static java.util.List<String> strings(com.google.gson.JsonObject o, String key) {
+            java.util.List<String> out = new java.util.ArrayList<>();
+            if (o == null || !o.has(key) || !o.get(key).isJsonArray()) return out;
+            for (var e : o.getAsJsonArray(key)) if (e.isJsonPrimitive()) out.add(e.getAsString());
+            return out;
+        }
+
+        private static WeaponAdapter parse(com.google.gson.JsonObject obj) {
+            String id = obj.has("id") ? obj.get("id").getAsString() : "json:adapter";
+            if (!id.startsWith("json:")) id = "json:" + id;
+            com.google.gson.JsonObject match = obj.has("match") && obj.get("match").isJsonObject()
+                ? obj.getAsJsonObject("match") : new com.google.gson.JsonObject();
+            java.util.List<String> items = strings(match, "items");
+            java.util.List<String> namespaces = strings(match, "namespaces");
+            java.util.List<String> paths = strings(match, "path_contains");
+            java.util.List<String> classes = strings(match, "class_contains");
+            if (items.isEmpty() && namespaces.isEmpty() && paths.isEmpty() && classes.isEmpty()) return null;
+            String handler = obj.has("handler") ? obj.get("handler").getAsString() : "reflect";
+            String className = obj.has("class") ? obj.get("class").getAsString() : null;
+            String methodName = obj.has("method") ? obj.get("method").getAsString() : "shoot";
+            java.util.List<String> args = obj.has("args") ? strings(obj, "args") : java.util.List.of();
+            int cooldown = obj.has("cooldown_ticks") ? obj.get("cooldown_ticks").getAsInt() : 4;
+            boolean consume = !obj.has("consume_ammo") || obj.get("consume_ammo").getAsBoolean();
+            boolean requiresAmmo = obj.has("requires_ammo") && obj.get("requires_ammo").getAsBoolean();
+            String reloadMethod = obj.has("reload_method") ? obj.get("reload_method").getAsString() : null;
+            java.util.List<String> reloadArgs = obj.has("reload_args") ? strings(obj, "reload_args") : java.util.List.of();
+            int reloadCooldown = obj.has("reload_cooldown_ticks") ? obj.get("reload_cooldown_ticks").getAsInt() : 10;
+            int reloadAmmoCost = obj.has("reload_ammo_cost") ? obj.get("reload_ammo_cost").getAsInt() : 1;
+            final String finalId = id;
+            return new WeaponAdapter() {
+                @Override public String id() { return finalId; }
+                @Override public boolean supports(ItemStack weapon, ItemStack ammo) {
+                    if (weapon.isEmpty()) return false;
+                    var key = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(weapon.getItem());
+                    String full = key.toString();
+                    if (items.contains(full)) return true;
+                    if (namespaces.contains(key.getNamespace())) return true;
+                    String path = key.getPath().toLowerCase(java.util.Locale.ROOT);
+                    for (String needle : paths) if (path.contains(needle.toLowerCase(java.util.Locale.ROOT))) return true;
+                    String cls = weapon.getItem().getClass().getName().toLowerCase(java.util.Locale.ROOT);
+                    for (String needle : classes) if (cls.contains(needle.toLowerCase(java.util.Locale.ROOT))) return true;
+                    return false;
+                }
+                @Override public FireResult fire(ServerLevel level, ServerPlayer player, ItemStack weapon,
+                                                 ItemStack ammo, Vec3 origin, Vec3 dir) {
+                    if (requiresAmmo && ammo.isEmpty()) return FireResult.no();
+                    if ("use".equalsIgnoreCase(handler)) {
+                        FireResult base = new GenericItemUseAdapter().fire(level, player, weapon, ammo, origin, dir);
+                        if (!base.fired()) return FireResult.no();
+                        return new FireResult(true, cooldown, consume && !ammo.isEmpty(), base.updatedWeapon());
+                    }
+                    ItemStack original = player.getMainHandItem().copy();
+                    ItemStack useStack = weapon.copy();
+                    player.setItemInHand(InteractionHand.MAIN_HAND, useStack);
+                    boolean fired = false;
+                    try {
+                        if ("tacz_operator".equalsIgnoreCase(handler)) {
+                            fired = ReflectiveModAdapter.tryTaczOperator(player);
+                        } else {
+                            fired = invoke(level, player, useStack, ammo, origin, dir, className, methodName, args);
+                        }
+                    } catch (Throwable ignored) { fired = false; }
+                    ItemStack after = player.getMainHandItem().copy();
+                    player.setItemInHand(InteractionHand.MAIN_HAND, original);
+                    if (!fired) return FireResult.no();
+                    ItemStack updated = java.util.Objects.equals(after, weapon) ? null : after;
+                    return new FireResult(true, cooldown, consume && !ammo.isEmpty(), updated);
+                }
+
+                @Override public ReloadResult reload(ServerLevel level, ServerPlayer player, ItemStack weapon,
+                                                      ItemStack ammo) {
+                    if (reloadMethod == null || reloadMethod.isBlank() || !supports(weapon, ammo)) return ReloadResult.no();
+                    ItemStack original = player.getMainHandItem().copy();
+                    ItemStack originalOff = player.getOffhandItem().copy();
+                    ItemStack useStack = weapon.copy();
+                    player.setItemInHand(InteractionHand.MAIN_HAND, useStack);
+                    if (!ammo.isEmpty()) player.setItemInHand(InteractionHand.OFF_HAND, ammo.copy());
+                    boolean ok = false;
+                    try {
+                        ok = invoke(level, player, useStack, ammo, Vec3.ZERO, Vec3.ZERO,
+                            className, reloadMethod, reloadArgs);
+                    } catch (Throwable ignored) { ok = false; }
+                    ItemStack after = player.getMainHandItem().copy();
+                    player.setItemInHand(InteractionHand.MAIN_HAND, original);
+                    player.setItemInHand(InteractionHand.OFF_HAND, originalOff);
+                    if (!ok) return ReloadResult.no();
+                    ItemStack updated = java.util.Objects.equals(after, weapon) ? null : after;
+                    return new ReloadResult(true, reloadCooldown, ammo.isEmpty() ? 0 : reloadAmmoCost, updated);
+                }
+            };
+        }
+
+        private static boolean invoke(ServerLevel level, ServerPlayer player, ItemStack weapon, ItemStack ammo,
+                                      Vec3 origin, Vec3 dir, String className, String methodName,
+                                      java.util.List<String> argNames) throws Exception {
+            Class<?> cls;
+            Object target;
+            if (className != null && !className.isBlank()) {
+                cls = Class.forName(className);
+                target = null;
+            } else {
+                cls = weapon.getItem().getClass();
+                target = weapon.getItem();
+            }
+            Object[] values = new Object[argNames.size()];
+            for (int i = 0; i < argNames.size(); i++) {
+                values[i] = switch (argNames.get(i).toLowerCase(java.util.Locale.ROOT)) {
+                    case "player" -> player;
+                    case "level" -> level;
+                    case "weapon" -> weapon;
+                    case "ammo" -> ammo;
+                    case "origin" -> origin;
+                    case "dir" -> dir;
+                    case "hand" -> InteractionHand.MAIN_HAND;
+                    default -> null;
+                };
+            }
+            for (java.lang.reflect.Method m : cls.getMethods()) {
+                if (!m.getName().equals(methodName) || m.getParameterCount() != values.length) continue;
+                Class<?>[] types = m.getParameterTypes();
+                boolean ok = true;
+                for (int i = 0; i < types.length; i++) {
+                    if (values[i] == null || !types[i].isAssignableFrom(values[i].getClass())) { ok = false; break; }
+                }
+                if (!ok) continue;
+                try {
+                    m.setAccessible(true);
+                    Object result = m.invoke(target, values);
+                    if (result instanceof Boolean b) return b;
+                    if (result instanceof InteractionResult ir) return ir.consumesAction();
+                    if (result != null && result.getClass().getName().endsWith("InteractionResultHolder")) {
+                        Object inner = result.getClass().getMethod("getResult").invoke(result);
+                        return inner instanceof InteractionResult ir && ir.consumesAction();
+                    }
+                    return true;
+                } catch (Throwable ignored) {}
+            }
+            return false;
+        }
+    }
+}

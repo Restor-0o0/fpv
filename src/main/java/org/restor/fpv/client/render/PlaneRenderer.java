@@ -72,7 +72,7 @@ public class PlaneRenderer extends EntityRenderer<PlaneEntity, PlaneRenderer.Sta
         boolean fpvSelf = mc.getCameraEntity() != null
             && (mc.getCameraEntity() == entity || mc.getCameraEntity().getVehicle() == entity)
             && mc.options.getCameraType() == CameraType.FIRST_PERSON;
-        if (fpvSelf && !Config.FPV_PROPS_IN_VIEW.get()) return;
+        if (fpvSelf && !Config.FPV_PROPS_IN_VIEW.get() && !org.restor.fpv.assembly.CameraViewState.isExternal()) return;
         PlaneProfiles.Profile profile = PlaneProfiles.of(entity);
         FrameSpec spec = profile.frame();
         if (spec == null) return;
@@ -81,7 +81,9 @@ public class PlaneRenderer extends EntityRenderer<PlaneEntity, PlaneRenderer.Sta
         if (fpvSelf) {
             float modelScale = MODEL_SCALE * entity.getModelScale()
                 * Config.FPV_PROPS_SCALE.get().floatValue();
-            MountPoint viewMount = DroneRenderer.fpvViewMount(spec);
+            MountPoint viewMount = org.restor.fpv.assembly.CameraViewState.isExternal()
+                ? DroneRenderer.externalViewMount(entity, true, modelScale)
+                : DroneRenderer.fpvViewMount(spec);
             poseStack.pushPose();
             DroneRenderer.applyFpvModelViewPose(poseStack, entity, partialTick, q, modelScale, viewMount);
             buffer.item(modelStack(entity), poseStack, packedLight);

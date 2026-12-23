@@ -34,8 +34,12 @@ public class ModComponents {
         ComponentCatalog.FRAME_7INCH, FrameItem::new);
     public static final DeferredHolder<Item, Item> FRAME_TINY_WHOOP = component("frame_tiny_whoop",
         ComponentCatalog.FRAME_TINY_WHOOP, FrameItem::new);
+    public static final DeferredHolder<Item, Item> FRAME_WHOOP_75 = component("frame_whoop_75",
+        ComponentCatalog.FRAME_WHOOP_75, FrameItem::new);
     public static final DeferredHolder<Item, Item> FRAME_CINEWHOOP = component("frame_cinewhoop",
         ComponentCatalog.FRAME_CINEWHOOP, FrameItem::new);
+    public static final DeferredHolder<Item, Item> FRAME_TOOTHPICK = component("frame_toothpick",
+        ComponentCatalog.FRAME_TOOTHPICK, FrameItem::new);
     public static final DeferredHolder<Item, Item> FRAME_INTERCEPTOR = component("frame_interceptor",
         ComponentCatalog.FRAME_INTERCEPTOR, FrameItem::new);
     public static final DeferredHolder<Item, Item> FRAME_HEXA_6INCH = component("frame_hexa_6inch",
@@ -108,6 +112,8 @@ public class ModComponents {
         ComponentCatalog.PROP_3X2X3, PropellerItem::new);
     public static final DeferredHolder<Item, Item> PROP_65MM = component("prop_65mm",
         ComponentCatalog.PROP_65MM, PropellerItem::new);
+    public static final DeferredHolder<Item, Item> PROP_2INCH = component("prop_2inch",
+        ComponentCatalog.PROP_2INCH, PropellerItem::new);
 
     // Plane propellers: big two-blade folders, high pitch speed.
     public static final DeferredHolder<Item, Item> PROP_8X6 = component("prop_8x6",

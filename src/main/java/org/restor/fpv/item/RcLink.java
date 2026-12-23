@@ -41,9 +41,20 @@ public final class RcLink {
         return ItemStack.EMPTY;
     }
 
+    /** Handheld transmitter, or one docked in the rover's module slot. */
+    public static ItemStack activeTransmitter(Player player) {
+        ItemStack held = heldTransmitter(player);
+        if (!held.isEmpty()) return held;
+        if (player.getVehicle() instanceof org.restor.fpv.entity.RoverEntity rover) {
+            ItemStack docked = rover.getSlotItem(0);
+            if (isTransmitter(docked)) return docked;
+        }
+        return ItemStack.EMPTY;
+    }
+
     public static boolean hasTransmitter(Player player) {
         if (!ServerRule.REQUIRE_TRANSMITTER.on()) return true;
-        return !heldTransmitter(player).isEmpty();
+        return !activeTransmitter(player).isEmpty();
     }
 
     public static boolean hasGoggles(Player player) {

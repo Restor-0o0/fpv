@@ -44,6 +44,20 @@
           "type": "minecraft:model",
           "model": "fpv:item/assembled_drone_interceptor"
         }
+      },
+      {
+        "threshold": 7,
+        "model": {
+          "type": "minecraft:model",
+          "model": "fpv:item/assembled_drone_toothpick"
+        }
+      },
+      {
+        "threshold": 8,
+        "model": {
+          "type": "minecraft:model",
+          "model": "fpv:item/assembled_drone_whoop75"
+        }
       }
     ],
     "fallback": {

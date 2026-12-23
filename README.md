@@ -225,6 +225,83 @@ Warhead values are further scaled by the global `explosionPower`, `blockBreak`, 
 
 ---
 
+## Adding weapon-mod support
+
+The rover combat module fires a weapon from its weapon slot and consumes one item from the ammo slot. Support for other mods is provided by small server-side adapters in `org.restor.fpv.combat.WeaponSupport`:
+
+| Adapter | Covers |
+|---|---|
+| `fpv:vanilla_projectile` | Bows and crossbows (arrows from the ammo slot) |
+| `fpv:generic_item_use` | Any item that shoots through the normal right-click `Item.use` |
+| `fpv:tacz` | Timeless and Classics Zero (`IGunOperator.fromLivingEntity(player).shoot(...)`) |
+| `fpv:pointblank` | Vic's Point Blank (`GunItem.tryFire(player, stack, null)`) |
+| `fpv:superbwarfare` | Superb Warfare (`GunItem.shoot(GunData, ...)`) |
+| `fpv:mrcrayfish_guns` | MrCrayfish's Gun Mod (reflective fallback) |
+| `fpv:reflective_gun` | Other gun/rifle/pistol/shotgun classes exposing `shoot`, `fire`, `fireWeapon` or `tryShoot` |
+
+To add a reliable adapter for a mod, implement `WeaponSupport.WeaponAdapter`, register it from your mod constructor, or ship it with `META-INF/services/org.restor.fpv.combat.WeaponAdapter`:
+
+```java
+public final class MyGunAdapter implements WeaponSupport.WeaponAdapter {
+    @Override public String id() { return "my_mod:rifle"; }
+
+    @Override public boolean supports(ItemStack weapon, ItemStack ammo) {
+        return weapon.is(MyItems.RIFLE.get());
+    }
+
+    @Override public WeaponSupport.FireResult fire(ServerLevel level, ServerPlayer player,
+            ItemStack weapon, ItemStack ammo, Vec3 origin, Vec3 dir) {
+        boolean ok = MyGunApi.fireServer(level, player, weapon, origin, dir);
+        if (!ok) return WeaponSupport.FireResult.no();
+        // Refresh the weapon stack if durability/count changed: pass it as updatedWeapon,
+        // or null to leave the slot unchanged. consumeAmmo removes one ammo item.
+        return WeaponSupport.FireResult.fired(4, true);
+    }
+}
+
+// In your mod constructor:
+WeaponSupport.register(new MyGunAdapter());
+```
+
+### JSON adapters (no support mod needed)
+
+For most mods you can add an adapter by editing `config/fpv-weapon-adapters.json` — the file is created automatically on first launch and reloads when its modification time changes:
+
+```json
+{
+  "adapters": [
+    {
+      "enabled": true,
+      "id": "mymod:rifle",
+      "match": {
+        "items": ["mymod:rifle", "mymod:smg"],
+        "namespaces": ["mymod"],
+        "path_contains": ["gun", "rifle"],
+        "class_contains": ["GunItem"]
+      },
+      "handler": "reflect",
+      "class": "com.example.MyGunApi",
+      "method": "fire",
+      "args": ["player", "level", "weapon", "ammo", "origin", "dir"],
+      "cooldown_ticks": 4,
+      "consume_ammo": true,
+      "requires_ammo": false
+    }
+  ]
+}
+```
+
+- `match`: any listed `items` (exact IDs), `namespaces`, `path_contains` or `class_contains` matches the weapon item.
+- `handler`: `reflect` (default, calls a method with the weapon temporarily in the main hand), `use` (normal right-click `Item.use`), or `tacz_operator` (TaCZ `IGunOperator` API).
+- `class`: optional fully-qualified class for a static method; omit to call a method on the item instance itself.
+- `method`: method name for `reflect`; `args` are passed in order and can use `player`, `level`, `weapon`, `ammo`, `origin`, `dir`, `hand`.
+- `cooldown_ticks`, `consume_ammo`, `requires_ammo` control the ammo-slot behaviour. Return `true` / successful `InteractionResult` from the called method to count as a shot.
+- Optional reload: `"reload_method": "reload"`, `"reload_args": ["player", "weapon", "ammo"]`, `"reload_cooldown_ticks": 10`, `"reload_ammo_cost": 1`. Press **R** while driving the rover to call the adapter reload; custom adapters can override `WeaponAdapter.reload(...)`. Built-in reload is implemented for TaCZ (`IGunOperator.reload()`) and Vic's Point Blank (`GunItem.tryReload`).
+
+A `META-INF/services/org.restor.fpv.combat.WeaponAdapter` file containing the fully-qualified class name works as well; adapters are loaded with `ServiceLoader` and take priority over the built-in fallbacks. If a mod has a client-only gun API (custom input/animation state), run its server-side fire hook while the weapon is temporarily in the player's main hand, like the built-in reflective adapters do.
+
+---
+
 ## Building from source
 
 ```powershell

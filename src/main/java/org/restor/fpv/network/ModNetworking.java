@@ -27,6 +27,9 @@ public class ModNetworking {
         registrar.playToServer(FireWeaponPacket.TYPE, FireWeaponPacket.STREAM_CODEC, FireWeaponPacket::handle);
         registrar.playToServer(DronePosePacket.TYPE, DronePosePacket.STREAM_CODEC, DronePosePacket::handle);
         registrar.playToServer(DroneDismountPacket.TYPE, DroneDismountPacket.STREAM_CODEC, DroneDismountPacket::handle);
+        registrar.playToServer(RoverRemotePacket.TYPE, RoverRemotePacket.STREAM_CODEC, RoverRemotePacket::handle);
+        registrar.playToServer(RoverReloadPacket.TYPE, RoverReloadPacket.STREAM_CODEC, RoverReloadPacket::handle);
+        registrar.playToServer(RoverCargoPacket.TYPE, RoverCargoPacket.STREAM_CODEC, RoverCargoPacket::handle);
         registrar.playToServer(SetServerRulesPacket.TYPE, SetServerRulesPacket.STREAM_CODEC, SetServerRulesPacket::handle);
         registrar.playToServer(AssemblySlotPacket.TYPE, AssemblySlotPacket.STREAM_CODEC, AssemblySlotPacket::handle);
 
@@ -35,5 +38,6 @@ public class ModNetworking {
         registrar.playToClient(ExplosionParticlesPacket.TYPE, ExplosionParticlesPacket.STREAM_CODEC, ExplosionParticlesPacket::handle);
         registrar.playToClient(LineOfSightPacket.TYPE, LineOfSightPacket.STREAM_CODEC, LineOfSightPacket::handle);
         registrar.playToClient(ServerRulesPacket.TYPE, ServerRulesPacket.STREAM_CODEC, ServerRulesPacket::handle);
+        registrar.playToClient(RoverShotEffectPacket.TYPE, RoverShotEffectPacket.STREAM_CODEC, RoverShotEffectPacket::handle);
     }
 }

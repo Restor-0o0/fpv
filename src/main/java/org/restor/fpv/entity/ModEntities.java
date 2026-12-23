@@ -125,6 +125,13 @@ public class ModEntities {
             .updateInterval(1)
             .build(key("plane_interceptor")));
 
+    public static final DeferredHolder<EntityType<?>, EntityType<RoverEntity>> ROVER = ENTITIES.register("rover",
+        () -> EntityType.Builder.<RoverEntity>of(RoverEntity::new, MobCategory.MISC)
+            .sized(1.45f, 1.18f)
+            .clientTrackingRange(64)
+            .updateInterval(1)
+            .build(key("rover")));
+
     // Hostile NPC drones (FPV_IDEAS §3) — real Mobs with simplified hover AI, not DroneEntity physics.
     public static final DeferredHolder<EntityType<?>, EntityType<HostileDroneEntity>> HOSTILE_DRONE = ENTITIES.register("hostile_drone",
         () -> EntityType.Builder.<HostileDroneEntity>of(HostileDroneEntity::new, MobCategory.MONSTER)

@@ -226,6 +226,7 @@ public class FpvSettingsScreen extends Screen {
             ModKeyBindings.OPEN_SETTINGS, ModKeyBindings.TOGGLE_HUD,
             ModKeyBindings.SAVE_REPLAY, ModKeyBindings.PLAY_REPLAY, ModKeyBindings.REPLAY_PAUSE,
             ModKeyBindings.REPLAY_SPEED, ModKeyBindings.REPLAY_BACK, ModKeyBindings.REPLAY_FORWARD,
+            ModKeyBindings.OPEN_MODEL_VIEWER,
             o.keyUp, o.keyDown, o.keyLeft, o.keyRight, o.keyJump, o.keySprint, o.keyShift));
 
         section("keys_flight");
@@ -268,6 +269,7 @@ public class FpvSettingsScreen extends Screen {
 
         section("keys_interface");
         modKey(ModKeyBindings.OPEN_SETTINGS);
+        modKey(ModKeyBindings.OPEN_MODEL_VIEWER);
 
         rows.add(new SettingRow.Action(tr("reset_keys"), hint("reset_keys"), tr("reset"), true, () -> {
             for (KeyMapping key : keyPeers) {

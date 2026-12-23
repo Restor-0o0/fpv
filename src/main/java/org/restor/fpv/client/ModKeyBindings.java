@@ -133,6 +133,16 @@ public class ModKeyBindings {
         "key.fpv.replay_back", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_LEFT_BRACKET, CATEGORY);
     public static final KeyMapping REPLAY_FORWARD = new KeyMapping(
         "key.fpv.replay_forward", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_RIGHT_BRACKET, CATEGORY);
+    // Dev stub: opens the model stand for inspecting every item/part/build in 3D.
+    public static final KeyMapping OPEN_MODEL_VIEWER = new KeyMapping(
+        "key.fpv.open_model_viewer", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_F10, CATEGORY);
+
+    // Cycles mounted recording camera views: FPV, side arms / wings, chase.
+    public static final KeyMapping CYCLE_CAMERA = new KeyMapping(
+        "key.fpv.cycle_camera", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_N, CATEGORY);
+
+    public static final KeyMapping RELOAD_WEAPON = new KeyMapping(
+        "key.fpv.reload_weapon", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_R, CATEGORY);
 
     @SubscribeEvent
     public static void onRegisterKeyMappings(RegisterKeyMappingsEvent event) {
@@ -157,5 +167,8 @@ public class ModKeyBindings {
         event.register(REPLAY_SPEED);
         event.register(REPLAY_BACK);
         event.register(REPLAY_FORWARD);
+        event.register(OPEN_MODEL_VIEWER);
+        event.register(CYCLE_CAMERA);
+        event.register(RELOAD_WEAPON);
     }
 }

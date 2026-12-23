@@ -15,3 +15,6 @@
 /rc_transmitter_spec.md
 /FPV_Drone_Physics_Spec*.md
 /logs/
+
+# local model backups
+/backup/

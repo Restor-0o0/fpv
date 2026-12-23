@@ -12,6 +12,7 @@ import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
@@ -25,6 +26,7 @@ import org.joml.Quaternionf;
 import org.joml.Vector3f;
 import org.slf4j.Logger;
 import org.restor.fpv.rules.ServerRule;
+import org.restor.fpv.assembly.CameraViewState;
 
 // Simple fixed-wing FPV plane: thrust + airspeed-driven lift/drag, banked-turn yaw
 // coordination. Riding-only (no remote-control station like the drones have).
@@ -453,7 +455,19 @@ public class PlaneEntity extends Entity
         return up;
     }
 
+    private boolean restingOnGround() {
+        if (!onGround()) return false;
+        if (!level().noCollision(this, getBoundingBox().move(0.0, -0.03, 0.0))) return true;
+        setOnGround(false);
+        return false;
+    }
+
     protected void applyGravity() {
+        if (restingOnGround() && getDeltaMovement().y <= 0) {
+            Vec3 v = getDeltaMovement();
+            if (v.y < 0) setDeltaMovement(v.x, 0, v.z);
+            return;
+        }
         setDeltaMovement(getDeltaMovement().add(0, -GRAVITY * MS2_TO_BT, 0));
         Vec3 vel = getDeltaMovement();
         double max = maxSpeedBt;
@@ -464,6 +478,7 @@ public class PlaneEntity extends Entity
 
     private void applyMovement() {
         Vec3 vel = getDeltaMovement();
+        boolean grounded = restingOnGround();
         if (onGround()) {
             // Only clip the sink rate so the plane doesn't dig into the ground each tick —
             // killing horizontal speed too (as a prior version did) capped ground-roll speed
@@ -478,6 +493,7 @@ public class PlaneEntity extends Entity
             }
             vel = new Vec3(vx, vy, vz);
             setDeltaMovement(vel);
+            if (grounded && vel.lengthSqr() < 1.0e-7) return;
         }
         move(MoverType.SELF, vel);
     }
@@ -985,6 +1001,11 @@ public class PlaneEntity extends Entity
     @Override
     protected void positionRider(Entity passenger, Entity.MoveFunction moveFunction) {
         if (hasPassenger(passenger)) {
+            if (level().isClientSide() && CameraViewState.isExternal()) {
+                Vec3 eye = externalCameraPosition(false, 1f);
+                moveFunction.accept(passenger, eye.x, eye.y - passenger.getEyeHeight(), eye.z);
+                return;
+            }
             // Belly-mounted camera: below and slightly forward of center. Pitch/roll/yaw
             // orientation is applied by the FPV overlay — only position here.
             double yaw = Math.toRadians(getYRot());
@@ -994,6 +1015,26 @@ public class PlaneEntity extends Entity
             double cameraY = getY() + getBbHeight() * 0.15 - passenger.getEyeHeight();
             moveFunction.accept(passenger, x, cameraY, z);
         }
+    }
+
+
+    // ---- recording camera views (client visual only) ----
+    private Vec3 externalCameraPosition(boolean partial, float pt) {
+        CameraViewState.View view = CameraViewState.get();
+        float yaw = partial ? Mth.rotLerp(pt, yRotO, getYRot()) : getYRot();
+        float pitch = partial ? Mth.lerp(pt, xRotO, getXRot()) : getXRot();
+        float roll = partial ? Mth.lerp(pt, getPrevRoll(), getRoll()) : getRoll();
+        double cx = partial ? Mth.lerp(pt, xOld, getX()) : getX();
+        double cy = (partial ? Mth.lerp(pt, yOld, getY()) : getY()) + getBbHeight() * 0.5;
+        double cz = partial ? Mth.lerp(pt, zOld, getZ()) : getZ();
+        double span = 1.95 * getModelScale();
+        double[] off = CameraViewState.localOffset(view, true, span, getBbHeight());
+        double[] w = CameraViewState.rotateOffset(off, yaw, pitch, roll);
+        return new Vec3(cx + w[0], cy + w[1], cz + w[2]);
+    }
+
+    public Vec3 recordingCameraPosition(float partialTicks) {
+        return externalCameraPosition(true, partialTicks);
     }
 
     @Override
@@ -1103,14 +1144,15 @@ public class PlaneEntity extends Entity
     // Belly-camera gimbal limits: full 360° pan (yaw wraps freely) and unrestricted look-down
     // (to nearly straight down). Only the up direction is capped — that's the belly-mount
     // limit (the camera can't look up through the aircraft body).
-    public static final float GIMBAL_PITCH_MIN = -180f; // full lower hemisphere, including straight down/behind
-    public static final float GIMBAL_PITCH_MAX = 20f;   // limited upward look above the horizon
+    public static final float GIMBAL_YAW_LIMIT = 105f;  // nose canopy camera pan limit
+    public static final float GIMBAL_PITCH_MIN = -70f;  // limited down tilt so the nose hull never fills the view
+    public static final float GIMBAL_PITCH_MAX = 30f;   // limited upward look above the horizon
 
     public float getGimbalYaw()   { return gimbalYaw; }
     public float getGimbalPitch() { return gimbalPitch; }
     public boolean isStabilizedGimbalView() { return stabilizedGimbalView; }
     public void setGimbal(float yaw, float pitch) {
-        gimbalYaw = wrapDegrees(yaw);
+        gimbalYaw = clamp(wrapDegrees(yaw), -GIMBAL_YAW_LIMIT, GIMBAL_YAW_LIMIT);
         gimbalPitch = clamp(pitch, GIMBAL_PITCH_MIN, GIMBAL_PITCH_MAX);
     }
     public void setStabilizedGimbalView(boolean stabilized) { stabilizedGimbalView = stabilized; }

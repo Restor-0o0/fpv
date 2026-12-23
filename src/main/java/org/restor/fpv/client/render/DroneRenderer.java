@@ -79,10 +79,11 @@ public class DroneRenderer extends EntityRenderer<DroneEntity, DroneRenderer.Sta
             && (mc.getCameraEntity() == entity || mc.getCameraEntity().getVehicle() == entity)
             && mc.options.getCameraType() == net.minecraft.client.CameraType.FIRST_PERSON;
         if (fpvSelf) {
-            if (!Config.FPV_PROPS_IN_VIEW.get()) return;
+            if (!Config.FPV_PROPS_IN_VIEW.get() && !org.restor.fpv.assembly.CameraViewState.isExternal()) return;
             DefaultBuild sb = defaultBuild(entity);
             float modelScale = sb.visual().scale() * Config.FPV_PROPS_SCALE.get().floatValue();
-            MountPoint viewMount = fpvViewMount(sb.spec);
+            MountPoint viewMount = org.restor.fpv.assembly.CameraViewState.isExternal()
+                ? externalViewMount(entity, false, modelScale) : fpvViewMount(sb.spec);
             poseStack.pushPose();
             applyFpvModelViewPose(poseStack, entity, partialTick,
                 modelOrientation(entity, partialTick), modelScale, viewMount);
@@ -149,17 +150,29 @@ public class DroneRenderer extends EntityRenderer<DroneEntity, DroneRenderer.Sta
         ps.scale(modelScale, modelScale, modelScale);
     }
 
+
+    /** Model-space anchor for the current external recording camera view. */
+    public static MountPoint externalViewMount(net.minecraft.world.entity.Entity e, boolean plane, float modelScale) {
+        double span = plane && e instanceof org.restor.fpv.entity.PlaneEntity p
+            ? 1.95 * p.getModelScale() : e.getBbWidth();
+        double[] off = org.restor.fpv.assembly.CameraViewState.localOffset(
+            org.restor.fpv.assembly.CameraViewState.get(), plane, span, e.getBbHeight());
+        return new MountPoint((float) (off[0] / modelScale), (float) (off[1] / modelScale),
+            (float) (off[2] / modelScale));
+    }
+
     /** Camera anchor per frame/model, in model-local, calibrated pixel coordinates. */
     public static MountPoint fpvViewMount(org.restor.fpv.assembly.FrameSpec spec) {
         MountPoint m = spec.cameraMount();
         if (spec.isFixedWing()) {
-            if (spec == org.restor.fpv.assembly.FrameSpecs.PLANE_GLIDER) {
-                return new MountPoint(m.x(), m.y() - 0.03f, m.z());
-            }
-            return m;
+            // Put the FPV eye ahead of the nose cowl and lens so hull geometry never
+            // crosses the near clip plane.
+            float y = spec == org.restor.fpv.assembly.FrameSpecs.PLANE_GLIDER ? m.y() - 0.03f : m.y();
+            return new MountPoint(m.x(), y, m.z() - 0.17f);
         }
         if (spec.isHeavyLift()) {
-            return new MountPoint(m.x(), m.y() - 0.1125f, m.z());
+            // Hexa/octo carry an underslung camera pod; eye sits just ahead of it.
+            return new MountPoint(m.x(), m.y() - 0.02f, m.z() - 0.18f);
         }
         if (spec.isTailsitter()) {
             return m;
@@ -286,7 +299,7 @@ public class DroneRenderer extends EntityRenderer<DroneEntity, DroneRenderer.Sta
                                       int packedLight, float partialTick, boolean selfView) {
         DefaultBuild build = defaultBuild(entity);
         FrameModels.render(build.frame, poseStack, buffer, packedLight, build.visual().frameScale());
-        if (!selfView) {
+        if (!selfView || org.restor.fpv.assembly.CameraViewState.isExternal()) {
             renderPart(build.flightController, poseStack, buffer, packedLight,
                 0, 0.03f, -0.01f, 0, build.visual().electronicsScale());
             renderPart(build.videoTransmitter, poseStack, buffer, packedLight,
@@ -309,10 +322,11 @@ public class DroneRenderer extends EntityRenderer<DroneEntity, DroneRenderer.Sta
             float propSpin = propSpinDegrees(entity, i, partialTick, rpm);
             if ((i & 1) != 0) propSpin = 360.0f - propSpin;
             if (axial) {
-                renderRotorPart(build.motor, poseStack, buffer, packedLight, x, m.y(), z, 0,
+                float y = m.y() * build.visual().armSpread();
+                renderRotorPart(build.motor, poseStack, buffer, packedLight, x, y, z, 0,
                     build.visual().motorScale());
                 renderRotorPart(build.prop, poseStack, buffer, packedLight,
-                    x, m.y(), z + build.visual().propLift(), propSpin, build.visual().propScale());
+                    x, y, z - build.visual().propLift(), propSpin, build.visual().propScale());
                 continue;
             }
             renderPart(build.motor, poseStack, buffer, packedLight, x, m.y(), z, 0, build.visual().motorScale());
@@ -342,7 +356,7 @@ public class DroneRenderer extends EntityRenderer<DroneEntity, DroneRenderer.Sta
                                  int light, float x, float y, float z, float spinDeg, float scale) {
         poseStack.pushPose();
         poseStack.translate(x, y, z);
-        poseStack.mulPose(Axis.XP.rotationDegrees(90));
+        poseStack.mulPose(Axis.XP.rotationDegrees(-90));
         poseStack.scale(scale, scale, scale);
         if (spinDeg != 0) poseStack.mulPose(Axis.YP.rotationDegrees(spinDeg));
         buffer.item(stack, poseStack, light);

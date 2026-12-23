@@ -6,6 +6,7 @@ import org.restor.fpv.client.LineOfSightSession;
 import org.restor.fpv.client.PilotView;
 import org.restor.fpv.entity.DroneEntity;
 import org.restor.fpv.entity.PlaneEntity;
+import org.restor.fpv.entity.RoverEntity;
 
 public final class FpvHud {
     private static boolean visible = true;
@@ -46,6 +47,11 @@ public final class FpvHud {
         PlaneEntity plane = PilotView.currentPlane();
         if (plane != null) {
             PlaneOsd.render(graphics, width, height, plane, partialTick);
+            return;
+        }
+        RoverEntity rover = PilotView.currentRover();
+        if (rover != null) {
+            RoverOsd.render(graphics, width, height, rover, partialTick);
         }
     }
 }

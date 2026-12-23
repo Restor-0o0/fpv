@@ -4,6 +4,7 @@ import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
 import org.restor.fpv.entity.DroneEntity;
 import org.restor.fpv.entity.PlaneEntity;
+import org.restor.fpv.entity.RoverEntity;
 
 public final class PilotView {
     private static final Minecraft MC = Minecraft.getInstance();
@@ -25,8 +26,14 @@ public final class PilotView {
         return null;
     }
 
+    public static RoverEntity currentRover() {
+        if (MC.player == null) return null;
+        if (MC.player.getVehicle() instanceof RoverEntity r) return r;
+        return null;
+    }
+
     public static boolean isFpvActive() {
-        return (currentDrone() != null || currentPlane() != null)
+        return (currentDrone() != null || currentPlane() != null || currentRover() != null)
             && MC.options.getCameraType() == CameraType.FIRST_PERSON;
     }
 }
