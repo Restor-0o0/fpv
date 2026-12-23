@@ -36,6 +36,18 @@
         "fpv:frame": 6
       },
       "model": "fpv:item/assembled_drone_interceptor"
+    },
+    {
+      "predicate": {
+        "fpv:frame": 7
+      },
+      "model": "fpv:item/assembled_drone_toothpick"
+    },
+    {
+      "predicate": {
+        "fpv:frame": 8
+      },
+      "model": "fpv:item/assembled_drone_whoop75"
     }
   ]
 }

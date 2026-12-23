@@ -52,7 +52,7 @@ public class PlaneRenderer extends EntityRenderer<PlaneEntity> {
         boolean fpvSelf = mc.getCameraEntity() != null
             && (mc.getCameraEntity() == entity || mc.getCameraEntity().getVehicle() == entity)
             && mc.options.getCameraType() == CameraType.FIRST_PERSON;
-        if (fpvSelf && !Config.FPV_PROPS_IN_VIEW.get()) return;
+        if (fpvSelf && !Config.FPV_PROPS_IN_VIEW.get() && !org.restor.fpv.assembly.CameraViewState.isExternal()) return;
 
         super.render(entity, yaw, partialTick, poseStack, buffer, packedLight);
         PlaneProfiles.Profile profile = PlaneProfiles.of(entity);
@@ -63,11 +63,13 @@ public class PlaneRenderer extends EntityRenderer<PlaneEntity> {
         if (fpvSelf) {
             float modelScale = MODEL_SCALE * entity.getModelScale()
                 * Config.FPV_PROPS_SCALE.get().floatValue();
-            MountPoint viewMount = DroneRenderer.fpvViewMount(spec);
+            MountPoint viewMount = org.restor.fpv.assembly.CameraViewState.isExternal()
+                ? DroneRenderer.externalViewMount(entity, true, modelScale)
+                : DroneRenderer.fpvViewMount(spec);
             poseStack.pushPose();
             DroneRenderer.applyFpvModelViewPose(poseStack, entity, partialTick, q, modelScale, viewMount);
-            MultiBufferSource clipped = DroneRenderer.nearClipSource(buffer, poseStack,
-                viewMount, 0.020f, modelScale);
+            MultiBufferSource clipped = org.restor.fpv.assembly.CameraViewState.isExternal()
+                ? buffer : DroneRenderer.nearClipSource(buffer, poseStack, viewMount, 0.020f, modelScale);
             mc.getItemRenderer().renderStatic(modelStack(entity), ItemDisplayContext.NONE,
                 packedLight, OverlayTexture.NO_OVERLAY, poseStack, clipped, null, 0);
             renderExtras(entity, partialTick, poseStack, clipped, packedLight, true);

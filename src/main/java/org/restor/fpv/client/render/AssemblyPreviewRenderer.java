@@ -185,10 +185,17 @@ public final class AssemblyPreviewRenderer {
             renderItemAt(a.module, ps, buffer, m.x(), m.y(), m.z(), 0, v.moduleScale());
         }
         if (!a.fc.isEmpty()) {
-            renderItemAt(a.fc, ps, buffer, 0f, 0.03f, -0.01f, 0, v.electronicsScale());
+            MountPoint m = DronePartMounts.FC;
+            renderItemAt(a.fc, ps, buffer, m.x(), m.y(), m.z(), 0, DronePartMounts.fcScale(v));
         }
         if (!a.vtx.isEmpty()) {
-            renderItemAt(a.vtx, ps, buffer, 0f, 0.04f, 0.12f, 0, v.electronicsScale() * 0.9f);
+            MountPoint m = DronePartMounts.VTX;
+            renderItemAt(a.vtx, ps, buffer, m.x(), m.y(), m.z(), 0, DronePartMounts.vtxScale(v));
+        }
+        if (!a.firmware.isEmpty()) {
+            MountPoint m = DronePartMounts.FIRMWARE;
+            renderItemAt(a.firmware, ps, buffer, m.x(), m.y(), m.z(), 0,
+                DronePartMounts.firmwareScale(v));
         }
 
         boolean axial = spec.role() == FrameRole.INTERCEPTOR;
@@ -197,8 +204,9 @@ public final class AssemblyPreviewRenderer {
             float x = m.x() * v.armSpread();
             float z = m.z() * v.armSpread();
             if (axial) {
-                renderRotorAt(a.motors[i], ps, buffer, x, m.y(), z, 0, v.motorScale());
-                renderRotorAt(a.props[i], ps, buffer, x, m.y(), z + v.propLift(), 0, v.propScale());
+                float y = m.y() * v.armSpread();
+                renderRotorAt(a.motors[i], ps, buffer, x, y, z, 0, v.motorScale());
+                renderRotorAt(a.props[i], ps, buffer, x, y, z - v.propLift(), 0, v.propScale());
             } else {
                 renderItemAt(a.motors[i], ps, buffer, x, m.y(), z, 0, v.motorScale());
                 renderItemAt(a.props[i], ps, buffer, x, m.y() + v.propLift(), z, 0, v.propScale());
@@ -210,11 +218,6 @@ public final class AssemblyPreviewRenderer {
                                     PoseStack ps, MultiBufferSource buffer) {
         if (!a.frame.isEmpty()) {
             renderItem(a.frame, ps, buffer);
-        }
-        if (a.battery != null && !a.battery.isEmpty()) {
-            MountPoint m = spec.batteryMount();
-            // The pack sits inside the fuselage; the hull occludes it from outside.
-            renderItemAt(a.battery, ps, buffer, m.x(), m.y(), m.z(), 0, v.batteryScale());
         }
         if (a.camera != null && !a.camera.isEmpty()) {
             MountPoint m = spec.cameraMount();
@@ -253,7 +256,7 @@ public final class AssemblyPreviewRenderer {
         if (stack.isEmpty()) return;
         ps.pushPose();
         ps.translate(x, y, z);
-        ps.mulPose(Axis.XP.rotationDegrees(90f));
+        ps.mulPose(Axis.XP.rotationDegrees(-90f));
         ps.scale(scale, scale, scale);
         if (spinDeg != 0f) ps.mulPose(Axis.YP.rotationDegrees(spinDeg));
         renderItem(stack, ps, buffer);
@@ -295,21 +298,29 @@ public final class AssemblyPreviewRenderer {
                                              int motorIndex) {
         DroneVisual v = DroneVisual.of(spec);
         boolean wing = spec.isFixedWing();
+        boolean axial = spec.role() == FrameRole.INTERCEPTOR;
         if (type == ComponentType.MOTOR) {
             MountPoint m = spec.motorMounts().get(Math.max(0, Math.min(motorIndex, spec.motorCount() - 1)));
-            return wing ? m : new MountPoint(m.x() * v.armSpread(), m.y(), m.z() * v.armSpread());
+            if (wing) return m;
+            return new MountPoint(m.x() * v.armSpread(), axial ? m.y() * v.armSpread() : m.y(),
+                m.z() * v.armSpread());
         }
         if (type == ComponentType.PROPELLER) {
             MountPoint m = spec.motorMounts().get(Math.max(0, Math.min(motorIndex, spec.motorCount() - 1)));
             if (wing) return m;
-            return new MountPoint(m.x() * v.armSpread(), m.y() + v.propLift(), m.z() * v.armSpread());
+            float px = m.x() * v.armSpread();
+            float py = axial ? m.y() * v.armSpread() : m.y();
+            float pz = m.z() * v.armSpread();
+            if (axial) return new MountPoint(px, py, pz - v.propLift());
+            return new MountPoint(px, py + v.propLift(), pz);
         }
         return switch (type) {
             case BATTERY -> spec.batteryMount();
             case CAMERA -> spec.cameraMount();
             case MODULE -> spec.moduleMount();
-            case FLIGHT_CONTROLLER -> new MountPoint(0f, 0.03f, -0.01f);
-            case VTX -> new MountPoint(0f, 0.04f, 0.12f);
+            case FLIGHT_CONTROLLER -> DronePartMounts.FC;
+            case VTX -> DronePartMounts.VTX;
+            case FIRMWARE -> DronePartMounts.FIRMWARE;
             default -> new MountPoint(0f, 0f, 0f);
         };
     }

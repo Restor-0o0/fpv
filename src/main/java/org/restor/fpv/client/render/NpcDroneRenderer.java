@@ -49,19 +49,35 @@ public class NpcDroneRenderer extends EntityRenderer<NpcDroneEntity> {
         if (spec != null) {
             part(assembly.battery, pose, buffer, packedLight,
                 spec.batteryMount().x(), spec.batteryMount().y(), spec.batteryMount().z(), 0, v.batteryScale());
-            part(assembly.camera, pose, buffer, packedLight,
-                spec.cameraMount().x(), spec.cameraMount().y(), spec.cameraMount().z(), 0, v.cameraScale());
+            cameraPart(assembly.camera, pose, buffer, packedLight,
+                spec.cameraMount().x(), spec.cameraMount().y(), spec.cameraMount().z(), v.cameraScale());
             part(assembly.module, pose, buffer, packedLight,
                 spec.moduleMount().x(), spec.moduleMount().y(), spec.moduleMount().z(), 0, v.moduleScale());
+            MountPoint fc = DronePartMounts.FC;
+            part(assembly.fc, pose, buffer, packedLight, fc.x(), fc.y(), fc.z(), 0, DronePartMounts.fcScale(v));
+            MountPoint vtx = DronePartMounts.VTX;
+            part(assembly.vtx, pose, buffer, packedLight, vtx.x(), vtx.y(), vtx.z(), 0, DronePartMounts.vtxScale(v));
+            MountPoint fw = DronePartMounts.FIRMWARE;
+            part(assembly.firmware, pose, buffer, packedLight, fw.x(), fw.y(), fw.z(), 0,
+                DronePartMounts.firmwareScale(v));
 
+            boolean axial = spec.role() == org.restor.fpv.assembly.FrameRole.INTERCEPTOR;
             float spin = (e.tickCount + partialTick) * 45f;
             for (int i = 0; i < spec.motorCount(); i++) {
                 MountPoint m = spec.motorMounts().get(i);
                 float x = m.x() * v.armSpread();
                 float z = m.z() * v.armSpread();
+                float propSpin = i % 2 == 0 ? spin : -spin;
+                if (axial) {
+                    float y = m.y() * v.armSpread();
+                    rotorPart(assembly.motors[i], pose, buffer, packedLight, x, y, z, 0, v.motorScale());
+                    rotorPart(assembly.props[i], pose, buffer, packedLight,
+                        x, y, z - v.propLift(), propSpin, v.propScale());
+                    continue;
+                }
                 part(assembly.motors[i], pose, buffer, packedLight, x, m.y(), z, 0, v.motorScale());
                 part(assembly.props[i], pose, buffer, packedLight,
-                    x, m.y() + v.propLift(), z, i % 2 == 0 ? spin : -spin, v.propScale());
+                    x, m.y() + v.propLift(), z, propSpin, v.propScale());
             }
         }
         pose.popPose();
@@ -72,6 +88,31 @@ public class NpcDroneRenderer extends EntityRenderer<NpcDroneEntity> {
         if (stack.isEmpty()) return;
         pose.pushPose();
         pose.translate(x, y, z);
+        pose.scale(scale, scale, scale);
+        if (spinDeg != 0) pose.mulPose(Axis.YP.rotationDegrees(spinDeg));
+        Minecraft.getInstance().getItemRenderer().renderStatic(stack, ItemDisplayContext.NONE,
+            light, OverlayTexture.NO_OVERLAY, pose, buffer, null, 0);
+        pose.popPose();
+    }
+
+    private void cameraPart(ItemStack stack, PoseStack pose, MultiBufferSource buffer,
+                            int light, float x, float y, float z, float scale) {
+        if (stack.isEmpty()) return;
+        pose.pushPose();
+        pose.translate(x, y, z);
+        pose.mulPose(Axis.XP.rotationDegrees(22.5f));
+        pose.scale(scale, scale, scale);
+        Minecraft.getInstance().getItemRenderer().renderStatic(stack, ItemDisplayContext.NONE,
+            light, OverlayTexture.NO_OVERLAY, pose, buffer, null, 0);
+        pose.popPose();
+    }
+
+    private void rotorPart(ItemStack stack, PoseStack pose, MultiBufferSource buffer,
+                           int light, float x, float y, float z, float spinDeg, float scale) {
+        if (stack.isEmpty()) return;
+        pose.pushPose();
+        pose.translate(x, y, z);
+        pose.mulPose(Axis.XP.rotationDegrees(-90f));
         pose.scale(scale, scale, scale);
         if (spinDeg != 0) pose.mulPose(Axis.YP.rotationDegrees(spinDeg));
         Minecraft.getInstance().getItemRenderer().renderStatic(stack, ItemDisplayContext.NONE,

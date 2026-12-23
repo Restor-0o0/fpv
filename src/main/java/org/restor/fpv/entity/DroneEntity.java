@@ -25,6 +25,7 @@ import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import org.restor.fpv.CommonConfig;
+import org.restor.fpv.assembly.CameraViewState;
 import org.restor.fpv.antidrone.AntiDronePolicy;
 import org.restor.fpv.antidrone.RadioInterferenceReceiver;
 import org.restor.fpv.data.Battery;
@@ -707,6 +708,13 @@ public class DroneEntity extends Entity implements Pilotable, RadioInterferenceR
         return level().isClientSide ? displayRoll : entityData.get(DATA_ROLL);
     }
 
+    /** Client-side: push the final predicted pose, then stop local prediction before dismounting. */
+    public void prepareClientDismount() {
+        if (level() == null || !level().isClientSide()) return;
+        if (predAge <= 5 && clientPhysics()) sendClientPose();
+        predAge = 100;
+    }
+
     private void sendClientPose() {
         Vec3 pos = position();
         Vec3 vel = getDeltaMovement();
@@ -860,11 +868,22 @@ public class DroneEntity extends Entity implements Pilotable, RadioInterferenceR
         return CommonConfig.SPEC.isLoaded() ? CommonConfig.PHYSICS_SUBSTEPS.get() : 4;
     }
 
+    private boolean restingOnGround() {
+        if (!onGround()) return false;
+        if (!level().noCollision(this, getBoundingBox().move(0.0, -0.03, 0.0))) return true;
+        setOnGround(false);
+        return false;
+    }
+
     private void applyMovement(float dt) {
         Vec3 vel = getDeltaMovement();
-        if (onGround() && vel.y < 0) {
+        if (restingOnGround() && vel.y <= 0) {
             double keep = Math.exp(-GROUND_FRICTION_RATE * dt);
             vel = new Vec3(vel.x * keep, 0, vel.z * keep);
+            if (Math.abs(vel.x) < 1.0e-4 && Math.abs(vel.z) < 1.0e-4) {
+                setDeltaMovement(Vec3.ZERO);
+                return;
+            }
             setDeltaMovement(vel);
         }
         moveWithBlockCollisionDamping(vel, dt);
@@ -1194,6 +1213,11 @@ public class DroneEntity extends Entity implements Pilotable, RadioInterferenceR
     }
 
     private void applyGravity(float dt) {
+        if (restingOnGround() && getDeltaMovement().y <= 0) {
+            Vec3 v = getDeltaMovement();
+            if (v.y < 0) setDeltaMovement(v.x, 0, v.z);
+            return;
+        }
         // Constant g: every mass falls at the same acceleration. Heavier drones fall FASTER in
         // practice because thrust (÷mass) can't hold them and drag (÷mass) brakes them less —
         // that emerges from the thrust/drag terms, not from scaling g.
@@ -1224,14 +1248,14 @@ public class DroneEntity extends Entity implements Pilotable, RadioInterferenceR
                 return InteractionResult.sidedSuccess(level().isClientSide);
             }
             if (held.isEmpty()) {
-                if (!level().isClientSide && !unloadOrdnance(player)) cycleMode(player);
+                if (!level().isClientSide() && !unloadOrdnance(player)) cycleMode(player);
                 return InteractionResult.sidedSuccess(level().isClientSide);
             }
             return InteractionResult.PASS;
         }
         // While flying itself, right-click talks to the firmware (trades, cargo box) instead of riding.
         if (autoMode.isAutonomous()) {
-            if (!level().isClientSide && !autonomousInteract(player)) openStorage(player);
+            if (!level().isClientSide() && !autonomousInteract(player)) openStorage(player);
             return InteractionResult.sidedSuccess(level().isClientSide);
         }
         if (!level().isClientSide) {
@@ -1283,7 +1307,7 @@ public class DroneEntity extends Entity implements Pilotable, RadioInterferenceR
     @Override
     protected void removePassenger(Entity passenger) {
         super.removePassenger(passenger);
-        if (!level().isClientSide && passenger instanceof ServerPlayer sp) {
+        if (!level().isClientSide() && passenger instanceof ServerPlayer sp) {
             PilotReturn home = pilotHome(mountReturn, sp);
             PilotSessions.close(sp);
             sp.setInvisible(false);
@@ -1308,6 +1332,11 @@ public class DroneEntity extends Entity implements Pilotable, RadioInterferenceR
     @Override
     protected void positionRider(Entity passenger, Entity.MoveFunction moveFunction) {
         if (hasPassenger(passenger)) {
+            if (level().isClientSide() && CameraViewState.isExternal()) {
+                Vec3 eye = externalCameraPosition(false, 1f);
+                moveFunction.accept(passenger, eye.x, eye.y - passenger.getEyeHeight(), eye.z);
+                return;
+            }
             // Camera position: forward from center along the drone's heading (yaw only).
             // Pitch/roll orientation is applied by FpvCamera — don't rotate position here.
             // FPV camera sits at the drone camera area (yaw-only placement; pitch/roll and
@@ -1321,6 +1350,25 @@ public class DroneEntity extends Entity implements Pilotable, RadioInterferenceR
             double cameraY = getY() + getBbHeight() * camFrac - passenger.getEyeHeight();
             moveFunction.accept(passenger, x, cameraY, z);
         }
+    }
+
+
+    // ---- recording camera views (client visual only) ----
+    private Vec3 externalCameraPosition(boolean partial, float pt) {
+        CameraViewState.View view = CameraViewState.get();
+        float yaw = partial ? Mth.rotLerp(pt, yRotO, getYRot()) : getYRot();
+        float pitch = partial ? Mth.lerp(pt, xRotO, getXRot()) : getXRot();
+        float roll = partial ? Mth.lerp(pt, getPrevRoll(), getRoll()) : getRoll();
+        double cx = partial ? Mth.lerp(pt, xOld, getX()) : getX();
+        double cy = (partial ? Mth.lerp(pt, yOld, getY()) : getY()) + getBbHeight() * 0.5;
+        double cz = partial ? Mth.lerp(pt, zOld, getZ()) : getZ();
+        double[] off = CameraViewState.localOffset(view, false, getBbWidth(), getBbHeight());
+        double[] w = CameraViewState.rotateOffset(off, yaw, pitch, roll);
+        return new Vec3(cx + w[0], cy + w[1], cz + w[2]);
+    }
+
+    public Vec3 recordingCameraPosition(float partialTicks) {
+        return externalCameraPosition(true, partialTicks);
     }
 
     @Override
@@ -1624,7 +1672,7 @@ public class DroneEntity extends Entity implements Pilotable, RadioInterferenceR
     }
 
     public void claimOwner(Player player) {
-        if (!level().isClientSide && companionOwnerId == null) companionOwnerId = player.getUUID();
+        if (!level().isClientSide() && companionOwnerId == null) companionOwnerId = player.getUUID();
     }
 
     protected boolean isAuthorizedPlayerDamage(net.minecraft.world.damagesource.DamageSource source) {
@@ -2015,7 +2063,7 @@ public class DroneEntity extends Entity implements Pilotable, RadioInterferenceR
         // While this client predicts its own drone it sends pose packets and the server
         // skips its own physics step, so the synced DATA_VISUAL_THR stays stale/zero.
         // Use the locally predicted motorSpool in that case (smooth, throttle-accurate).
-        if (level() != null && level().isClientSide && predAge <= 5
+        if (level() != null && level().isClientSide() && predAge <= 5
             && !entityData.get(DATA_POSE_LOCK) && clientPhysics()) {
             return clamp(motorSpool, 0f, 1f);
         }
@@ -2183,8 +2231,8 @@ public class DroneEntity extends Entity implements Pilotable, RadioInterferenceR
 
     // Belly-camera gimbal of the heavy rigs, in the camera's own frame: yaw pans, pitch is an
     // uptilt. Client-only — it steers the view, never the physics.
-    public static final float GIMBAL_YAW_LIMIT = 180f;  // pans the full circle, yaw wraps
-    public static final float GIMBAL_PITCH_MIN = -90f;
+    public static final float GIMBAL_YAW_LIMIT = 95f;   // belly turret pan, keeps the pod out of the arms
+    public static final float GIMBAL_PITCH_MIN = -88f;
     public static final float GIMBAL_PITCH_MAX = 0f;
 
     private float gimbalYaw, gimbalPitch;
@@ -2193,7 +2241,7 @@ public class DroneEntity extends Entity implements Pilotable, RadioInterferenceR
     public float getGimbalPitch() { return gimbalPitch; }
 
     public void setGimbal(float yaw, float pitch) {
-        gimbalYaw = Mth.wrapDegrees(yaw);
+        gimbalYaw = clamp(Mth.wrapDegrees(yaw), -GIMBAL_YAW_LIMIT, GIMBAL_YAW_LIMIT);
         gimbalPitch = clamp(pitch, GIMBAL_PITCH_MIN, GIMBAL_PITCH_MAX);
     }
 
@@ -2226,7 +2274,7 @@ public class DroneEntity extends Entity implements Pilotable, RadioInterferenceR
         lastControlSeq = seq;
         if (!Float.isFinite(throttle) || !Float.isFinite(pitch)
             || !Float.isFinite(roll) || !Float.isFinite(yaw)) return;
-        if (!level().isClientSide && isRadioReceptionBlocked()) return;
+        if (!level().isClientSide() && isRadioReceptionBlocked()) return;
         useController   = true;
         ctrlThrottle    = clamp(throttle, 0, 1);
         ctrlPitch       = clamp(pitch, -1, 1);
@@ -2323,7 +2371,8 @@ public class DroneEntity extends Entity implements Pilotable, RadioInterferenceR
             return null;
         }
         if (!remoteFpv) {
-            double range = org.restor.fpv.item.RcLink.range(org.restor.fpv.item.RcLink.heldTransmitter(p));
+            var activeTx = org.restor.fpv.item.RcLink.activeTransmitter(p);
+            double range = org.restor.fpv.item.RcLink.range(activeTx);
             if (!org.restor.fpv.item.RcLink.hasTransmitter(p) || p.level() != level() || distanceTo(p) > range) {
                 endRemoteControl();
                 return null;
@@ -2565,7 +2614,7 @@ public class DroneEntity extends Entity implements Pilotable, RadioInterferenceR
     // them over the local simulation was the visible stutter.
     @Override
     public void lerpMotion(double x, double y, double z) {
-        if (level().isClientSide && predAge <= 5 && clientPhysics()) return;
+        if (level().isClientSide() && predAge <= 5 && clientPhysics()) return;
         super.lerpMotion(x, y, z);
     }
 
@@ -2578,7 +2627,7 @@ public class DroneEntity extends Entity implements Pilotable, RadioInterferenceR
 
     @Override
     public void lerpTo(double x, double y, double z, float yRot, float xRot, int steps) {
-        if (level().isClientSide && (predAge <= 5 || entityData.get(DATA_POSE_LOCK))) {
+        if (level().isClientSide() && (predAge <= 5 || entityData.get(DATA_POSE_LOCK))) {
             serverSyncPos = new Vec3(x, y, z);
             return;
         }

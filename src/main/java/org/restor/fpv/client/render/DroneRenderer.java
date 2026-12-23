@@ -59,19 +59,20 @@ public class DroneRenderer extends EntityRenderer<DroneEntity> {
         boolean fpvSelf = mc.getCameraEntity() != null
             && (mc.getCameraEntity() == entity || mc.getCameraEntity().getVehicle() == entity)
             && mc.options.getCameraType() == net.minecraft.client.CameraType.FIRST_PERSON;
-        if (fpvSelf && !Config.FPV_PROPS_IN_VIEW.get()) return;
+        if (fpvSelf && !Config.FPV_PROPS_IN_VIEW.get() && !org.restor.fpv.assembly.CameraViewState.isExternal()) return;
         float scale = getScale(entity);
         if (fpvSelf) {
             DefaultBuild sb = defaultBuild(entity);
             DroneVisual sv = sb.visual();
             float modelScale = sv.scale() * Config.FPV_PROPS_SCALE.get().floatValue();
-            MountPoint viewMount = fpvViewMount(sb.spec);
+            MountPoint viewMount = org.restor.fpv.assembly.CameraViewState.isExternal()
+                ? externalViewMount(entity, false, modelScale) : fpvViewMount(sb.spec);
             float nearRadius = sb.spec.isHeavyLift() ? 0.06f : sb.spec.isTailsitter() ? 0.015f : 0.11f;
             poseStack.pushPose();
             applyFpvModelViewPose(poseStack, entity, partialTick,
                 modelOrientation(entity, partialTick), modelScale, viewMount);
-            MultiBufferSource clipped = nearClipSource(buffer, poseStack, viewMount,
-                nearRadius, modelScale);
+            MultiBufferSource clipped = org.restor.fpv.assembly.CameraViewState.isExternal()
+                ? buffer : nearClipSource(buffer, poseStack, viewMount, nearRadius, modelScale);
             renderAssembledDrone(entity, poseStack, clipped, packedLight, partialTick, true);
             poseStack.popPose();
             return;
@@ -142,22 +143,29 @@ public class DroneRenderer extends EntityRenderer<DroneEntity> {
         ps.scale(modelScale, modelScale, modelScale);
     }
 
+
+    /** Model-space anchor for the current external recording camera view. */
+    public static MountPoint externalViewMount(net.minecraft.world.entity.Entity e, boolean plane, float modelScale) {
+        double span = plane && e instanceof org.restor.fpv.entity.PlaneEntity p
+            ? 1.95 * p.getModelScale() : e.getBbWidth();
+        double[] off = org.restor.fpv.assembly.CameraViewState.localOffset(
+            org.restor.fpv.assembly.CameraViewState.get(), plane, span, e.getBbHeight());
+        return new MountPoint((float) (off[0] / modelScale), (float) (off[1] / modelScale),
+            (float) (off[2] / modelScale));
+    }
+
     /** Camera anchor per frame/model, in model-local, calibrated pixel coordinates. */
     public static MountPoint fpvViewMount(org.restor.fpv.assembly.FrameSpec spec) {
         MountPoint m = spec.cameraMount();
         if (spec.isFixedWing()) {
-            if (spec == org.restor.fpv.assembly.FrameSpecs.PLANE_GLIDER) {
-                // Recon glider: camera stays belly-mounted underneath the fuselage.
-                return new MountPoint(m.x(), m.y() - 0.03f, m.z());
-            }
-            // Racing wing / interceptor plane: eye fixed inside the glass cockpit canopy.
-            // Pusher planes: camera pod inside the glass nose dome.
-            return m;
+            // Put the FPV eye ahead of the rounded nose cowl and lens so hull geometry
+            // never crosses the near clip plane.
+            float y = spec == org.restor.fpv.assembly.FrameSpecs.PLANE_GLIDER ? m.y() - 0.03f : m.y();
+            return new MountPoint(m.x(), y, m.z() - 0.17f);
         }
         if (spec.isHeavyLift()) {
-            // Heavy-lift belly gimbal under the centre of the frame (visual mount lives
-            // closer to the belly; eye is a bit lower so the underside does not block it).
-            return new MountPoint(m.x(), m.y() - 0.1125f, m.z());
+            // Hexa/octo carry an underslung camera turret; eye sits just ahead of it.
+            return new MountPoint(m.x(), m.y() - 0.02f, m.z() - 0.18f);
         }
         if (spec.isTailsitter()) {
             return m;
@@ -338,7 +346,7 @@ public class DroneRenderer extends EntityRenderer<DroneEntity> {
                                       int packedLight, float partialTick, boolean selfView) {
         DefaultBuild build = defaultBuild(entity);
         FrameModels.render(build.frame, poseStack, buffer, packedLight, build.visual().frameScale());
-        if (!selfView) {
+        if (!selfView || org.restor.fpv.assembly.CameraViewState.isExternal()) {
             renderPart(build.flightController, poseStack, buffer, packedLight,
                 0, 0.03f, -0.01f, 0, build.visual().electronicsScale());
             renderPart(build.videoTransmitter, poseStack, buffer, packedLight,
@@ -363,10 +371,11 @@ public class DroneRenderer extends EntityRenderer<DroneEntity> {
             float spin = propSpinDegrees(entity, i, partialTick, rpm);
             if ((i & 1) != 0) spin = 360.0f - spin; // opposite rotor direction (props-out)
             if (axial) {
-                renderRotorPart(build.motor, poseStack, buffer, packedLight, x, m.y(), z, 0,
+                float y = m.y() * build.visual().armSpread();
+                renderRotorPart(build.motor, poseStack, buffer, packedLight, x, y, z, 0,
                     build.visual().motorScale());
                 renderRotorPart(build.prop, poseStack, buffer, packedLight,
-                    x, m.y(), z + build.visual().propLift(), spin,
+                    x, y, z + build.visual().propLift(), spin,
                     build.visual().propScale());
                 continue;
             }
@@ -402,7 +411,7 @@ public class DroneRenderer extends EntityRenderer<DroneEntity> {
         if (stack.isEmpty()) return;
         poseStack.pushPose();
         poseStack.translate(x, y, z);
-        poseStack.mulPose(Axis.XP.rotationDegrees(90));
+        poseStack.mulPose(Axis.XP.rotationDegrees(-90));
         poseStack.scale(scale, scale, scale);
         if (spinDeg != 0) poseStack.mulPose(Axis.YP.rotationDegrees(spinDeg));
         net.minecraft.client.Minecraft.getInstance().getItemRenderer().renderStatic(stack, ItemDisplayContext.NONE,

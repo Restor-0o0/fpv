@@ -1,0 +1,83 @@
+package org.restor.fpv.client;
+
+import com.mojang.blaze3d.platform.InputConstants;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Minecraft;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.InputEvent;
+import org.restor.fpv.Fpv;
+import org.restor.fpv.entity.RoverEntity;
+
+@EventBusSubscriber(modid = Fpv.MODID, value = Dist.CLIENT)
+public final class RoverInputGuard {
+    private static boolean attackDown;
+    private static boolean attackClick;
+
+    private RoverInputGuard() {}
+
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    public static void onMouseButton(InputEvent.MouseButton.Pre event) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null || mc.screen != null) return;
+        if (!(mc.player.getVehicle() instanceof RoverEntity)) return;
+        if (event.getButton() == 0) {
+            if (event.getAction() == org.lwjgl.glfw.GLFW.GLFW_PRESS) {
+                attackDown = true;
+                attackClick = true;
+            } else if (event.getAction() == org.lwjgl.glfw.GLFW.GLFW_RELEASE) {
+                attackDown = false;
+            }
+        }
+        // Swallow game mouse buttons while driving so installed gun mods do not fire the held item.
+        event.setCanceled(true);
+    }
+
+    @SubscribeEvent
+    public static void onInteractionKey(InputEvent.InteractionKeyMappingTriggered event) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player != null && mc.player.getVehicle() instanceof RoverEntity
+            && (event.isAttack() || event.isUseItem())) {
+            event.setCanceled(true);
+            event.setSwingHand(false);
+        }
+    }
+
+    public static boolean isAttackDown() { return attackDown; }
+
+    public static boolean consumeAttackClick() {
+        boolean clicked = attackClick;
+        attackClick = false;
+        return clicked;
+    }
+
+    /** Keeps vanilla/mod mouse key mappings released while the rover owns the mouse. */
+    public static void tickMouse() {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null) return;
+        if (mc.screen != null || !(mc.player.getVehicle() instanceof RoverEntity)) {
+            attackDown = false;
+            attackClick = false;
+            return;
+        }
+        for (int button = 0; button < 8; button++) {
+            KeyMapping.set(InputConstants.Type.MOUSE.getOrCreate(button), false);
+        }
+        try {
+            if (!superbFireFieldResolved) {
+                superbFireFieldResolved = true;
+                Class<?> ceh = Class.forName("com.atsuishio.superbwarfare.event.ClientEventHandler");
+                superbHoldingFire = ceh.getField("holdingFireKey");
+                superbHoldFireVehicle = ceh.getField("holdFireVehicle");
+            }
+            if (superbHoldingFire != null) superbHoldingFire.setBoolean(null, false);
+            if (superbHoldFireVehicle != null) superbHoldFireVehicle.setBoolean(null, false);
+        } catch (Throwable ignored) {}
+    }
+
+    private static boolean superbFireFieldResolved;
+    private static java.lang.reflect.Field superbHoldingFire;
+    private static java.lang.reflect.Field superbHoldFireVehicle;
+}

@@ -16,6 +16,9 @@ public class ModMenus {
     public static final DeferredHolder<MenuType<?>, MenuType<CargoBayMenu>> CARGO_BAY = MENUS.register("cargo_bay",
         () -> IMenuTypeExtension.create(CargoBayMenu::new));
 
+    public static final DeferredHolder<MenuType<?>, MenuType<RoverCargoMenu>> ROVER_CARGO = MENUS.register("rover_cargo",
+        () -> IMenuTypeExtension.create(RoverCargoMenu::new));
+
     public static final DeferredHolder<MenuType<?>, MenuType<ChargingStationMenu>> CHARGING_STATION = MENUS.register("charging_station",
         () -> IMenuTypeExtension.create(ChargingStationMenu::new));
 

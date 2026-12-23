@@ -27,6 +27,7 @@ public class ModRenderers {
         event.registerEntityRenderer(ModEntities.KAMIKAZE.get(), DroneRenderer::new);
         event.registerEntityRenderer(ModEntities.OPERATOR_DUMMY.get(), OperatorDummyRenderer::new);
         event.registerEntityRenderer(ModEntities.MODULAR.get(), ModularDroneRenderer::new);
+        event.registerEntityRenderer(ModEntities.ROVER.get(), RoverRenderer::new);
         event.registerEntityRenderer(ModEntities.PLANE.get(), PlaneRenderer::new);
         event.registerEntityRenderer(ModEntities.MODULAR_PLANE.get(), ModularPlaneRenderer::new);
         event.registerEntityRenderer(ModEntities.PLANE_SCOUT.get(), PlaneRenderer::new);
