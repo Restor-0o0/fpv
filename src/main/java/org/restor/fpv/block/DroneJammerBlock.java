@@ -64,7 +64,7 @@ public class DroneJammerBlock extends BaseEntityBlock {
             return net.minecraft.world.InteractionResult.PASS;
         }
         int channel = jammer.cycleChannel();
-        player.sendOverlayMessage(net.minecraft.network.chat.Component.translatable(
+        player.sendSystemMessage(net.minecraft.network.chat.Component.translatable(
             "block.fpv.drone_jammer.channel", org.restor.fpv.component.RadioChannel.name(channel)));
         level.playSound(null, pos, net.minecraft.sounds.SoundEvents.LEVER_CLICK,
             net.minecraft.sounds.SoundSource.BLOCKS, 0.6f, channel == 0 ? 0.8f : 1.2f);

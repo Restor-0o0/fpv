@@ -6,8 +6,12 @@
     "SIS"
   ],
   "key": {
-    "S": "minecraft:leather",
-    "I": "minecraft:iron_nugget"
+    "S": {
+      "item": "minecraft:leather"
+    },
+    "I": {
+      "item": "minecraft:iron_nugget"
+    }
   },
   "result": {
     "id": "fpv:frame_tiny_whoop"

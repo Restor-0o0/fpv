@@ -62,7 +62,7 @@ public class DroneCodeScreen extends Screen {
     @Override
     public boolean keyPressed(net.minecraft.client.input.KeyEvent event) {
         int keyCode = event.key();
-        if (keyCode == com.mojang.blaze3d.platform.InputConstants.KEY_RETURN || keyCode == com.mojang.blaze3d.platform.InputConstants.KEY_NUMPADENTER) {
+        if (keyCode == 257 || keyCode == 335) { // Enter / numpad Enter
             save(false);
             return true;
         }

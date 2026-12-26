@@ -6,8 +6,12 @@
     " C "
   ],
   "key": {
-    "C": "minecraft:copper_ingot",
-    "I": "minecraft:iron_ingot"
+    "C": {
+      "item": "minecraft:copper_ingot"
+    },
+    "I": {
+      "item": "minecraft:iron_ingot"
+    }
   },
   "result": {
     "count": 2,

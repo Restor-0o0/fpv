@@ -32,6 +32,7 @@ public class Config {
     public static final ModConfigSpec.BooleanValue RC_TX_DEFAULTS_V2;
     public static final ModConfigSpec.BooleanValue RC_TX_DEFAULTS_V3;
     public static final ModConfigSpec.BooleanValue RC_TX_DEFAULTS_V4;
+    public static final ModConfigSpec.IntValue CONTROLLER_PROFILE;
     public static final ModConfigSpec.BooleanValue REALISTIC_BATTERY = CommonConfig.REALISTIC_BATTERY;
     public static final ModConfigSpec.BooleanValue REALISTIC_RADIO = CommonConfig.REALISTIC_RADIO;
 
@@ -126,6 +127,8 @@ public class Config {
             .define("rcTxDefaultsV3", false);
         RC_TX_DEFAULTS_V4 = BUILDER.comment("Internal flag: v4 migration that raises chunkRadius to 8 for chunk streaming.")
             .define("rcTxDefaultsV4", false);
+        CONTROLLER_PROFILE = BUILDER.comment("Controller profile: 0 = auto detect, 1 = force RC transmitter, 2 = force standard gamepad.")
+            .defineInRange("profile", 0, 0, 2);
         BUILDER.pop();
 
         BUILDER.push("dev");

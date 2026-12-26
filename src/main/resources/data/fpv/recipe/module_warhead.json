@@ -6,10 +6,18 @@
     "IRI"
   ],
   "key": {
-    "I": "minecraft:iron_ingot",
-    "T": "minecraft:tnt",
-    "N": "minecraft:copper_ingot",
-    "R": "minecraft:redstone_torch"
+    "I": {
+      "item": "minecraft:iron_ingot"
+    },
+    "T": {
+      "item": "minecraft:tnt"
+    },
+    "N": {
+      "item": "minecraft:copper_ingot"
+    },
+    "R": {
+      "item": "minecraft:redstone_torch"
+    }
   },
   "result": {
     "id": "fpv:module_warhead"

@@ -241,11 +241,13 @@ public class ModularPlaneEntity extends PlaneEntity {
 
     @Override
     public InteractionResult interact(Player player, InteractionHand hand, net.minecraft.world.phys.Vec3 location) {
+        if (org.restor.fpv.entity.CargoCarry.tryPickupCraft(player, hand, this)) return net.minecraft.world.InteractionResult.SUCCESS;
+        if (org.restor.fpv.item.RcLink.tryBindCraft(player, hand, this)) return net.minecraft.world.InteractionResult.SUCCESS;
         ItemStack held = player.getItemInHand(hand);
         if (org.restor.fpv.warhead.WarheadLoading.isWarhead(held)) {
             if (!level().isClientSide()) {
                 if (!hasWarhead()) {
-                    player.sendOverlayMessage(net.minecraft.network.chat.Component.translatable(
+                    player.sendSystemMessage(net.minecraft.network.chat.Component.translatable(
                         "msg.fpv.warhead_no_module"));
                 } else {
                     org.restor.fpv.warhead.WarheadLoading.swap(player, held, warhead,
@@ -273,7 +275,7 @@ sp.openMenu(new net.minecraft.world.SimpleMenuProvider(
         }
         if (!flightReady) {
             if (!level().isClientSide()) {
-                player.sendOverlayMessage(net.minecraft.network.chat.Component.translatable(
+                player.sendSystemMessage(net.minecraft.network.chat.Component.translatable(
                     "msg.fpv.airframe_incomplete"));
             }
             return InteractionResult.SUCCESS;
@@ -301,7 +303,7 @@ sp.openMenu(new net.minecraft.world.SimpleMenuProvider(
         assembly.bay[slot] = held.copyWithCount(1);
         if (!player.getAbilities().instabuild) held.shrink(1);
         setAssembly(assembly);
-        player.sendOverlayMessage(net.minecraft.network.chat.Component.translatable(
+        player.sendSystemMessage(net.minecraft.network.chat.Component.translatable(
             "msg.fpv.bay_loaded", assembly.bayCount(), DroneAssembly.BAY_SIZE));
     }
 
@@ -318,12 +320,12 @@ sp.openMenu(new net.minecraft.world.SimpleMenuProvider(
         assembly.bay[slot] = ItemStack.EMPTY;
         setAssembly(assembly);
         org.restor.fpv.util.CraftPickup.giveTo(player, card);
-        player.sendOverlayMessage(net.minecraft.network.chat.Component.translatable(
+        player.sendSystemMessage(net.minecraft.network.chat.Component.translatable(
             "msg.fpv.bay_loaded", assembly.bayCount(), DroneAssembly.BAY_SIZE));
     }
 
     private static void msg(Player player, String key) {
-        player.sendOverlayMessage(net.minecraft.network.chat.Component.translatable(key));
+        player.sendSystemMessage(net.minecraft.network.chat.Component.translatable(key));
     }
 
     @Override

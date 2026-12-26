@@ -5,9 +5,11 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
 import net.neoforged.neoforge.common.ModConfigSpec;
+import org.lwjgl.glfw.GLFW;
 import org.restor.fpv.Config;
 import org.restor.fpv.controller.RCController;
 
+import java.nio.FloatBuffer;
 import java.util.function.Consumer;
 
 final class AxisRow extends SettingRow {
@@ -31,7 +33,11 @@ final class AxisRow extends SettingRow {
         if (!RCController.isConnected()) return null;
         int joystick = RCController.getCurrentJoystick();
         if (joystick < 0) return null;
-        return org.restor.fpv.controller.Joysticks.axes(joystick);
+        FloatBuffer buffer = GLFW.glfwGetJoystickAxes(joystick);
+        if (buffer == null) return null;
+        float[] values = new float[buffer.remaining()];
+        buffer.get(values);
+        return values;
     }
 
     @Override

@@ -6,9 +6,15 @@
     "SIS"
   ],
   "key": {
-    "S": "minecraft:stick",
-    "I": "minecraft:iron_ingot",
-    "C": "minecraft:copper_ingot"
+    "S": {
+      "item": "minecraft:stick"
+    },
+    "I": {
+      "item": "minecraft:iron_ingot"
+    },
+    "C": {
+      "item": "minecraft:copper_ingot"
+    }
   },
   "result": {
     "id": "fpv:plane_frame_kamikaze"

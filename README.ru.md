@@ -2,7 +2,7 @@
 
 **Настоящие FPV-квадрокоптеры и самолёты в Minecraft.** Соберите дрон из деталей, привяжите пульт, наденьте очки и летайте в полном акро: с реальной RC-аппаратурой или на мыши и клавиатуре. Гоняйте через ворота, выполняйте ударные вылеты, защищайте базу глушилками или поставьте дрону прошивку компаньона, чтобы он летал за вами.
 
-> Minecraft **26.2** · NeoForge **26.2+** · Java 25 · ставится **и на клиент, и на сервер**
+> Minecraft **1.21.11** · NeoForge **21.11+** · Java 21 · ставится **и на клиент, и на сервер**
 
 [English version](README.md)
 
@@ -222,6 +222,83 @@
 | `saves/<мир>/serverconfig/fpv-track-generation.toml` | мир | Генерация природных гоночных трасс |
 
 `clientSidePhysics` в common-конфиге считает физику дрона на клиенте пилота, чтобы управление оставалось плавным на лагающем сервере. Отключите, если нужна строгая серверная авторитетность.
+
+---
+
+## Поддержка оружейных модов
+
+Боевой модуль НРТК стреляет оружием из слота оружия и расходует по одному предмету из слота боезапаса. Поддержка других модов сделана через адаптеры в `org.restor.fpv.combat.WeaponSupport`:
+
+| Адаптер | Что покрывает |
+|---|---|
+| `fpv:vanilla_projectile` | Луки и арбалеты (стрелы из слота боезапаса) |
+| `fpv:generic_item_use` | Любой предмет, стреляющий через обычный `Item.use` по правому клику |
+| `fpv:tacz` | Timeless and Classics Zero (`IGunOperator.fromLivingEntity(player).shoot(...)`) |
+| `fpv:pointblank` | Vic's Point Blank (`GunItem.tryFire(player, stack, null)`) |
+| `fpv:superbwarfare` | Superb Warfare (`GunItem.shoot(GunData, ...)`) |
+| `fpv:mrcrayfish_guns` | MrCrayfish's Gun Mod (через рефлексию) |
+| `fpv:reflective_gun` | Прочие классы gun/rifle/pistol/shotgun с методами `shoot`, `fire`, `fireWeapon` или `tryShoot` |
+
+Надёжный адаптер под мод пишется как реализация `WeaponSupport.WeaponAdapter`. Его можно зарегистрировать из конструктора мода или положить через `META-INF/services/org.restor.fpv.combat.WeaponAdapter`:
+
+```java
+public final class MyGunAdapter implements WeaponSupport.WeaponAdapter {
+    @Override public String id() { return "my_mod:rifle"; }
+
+    @Override public boolean supports(ItemStack weapon, ItemStack ammo) {
+        return weapon.is(MyItems.RIFLE.get());
+    }
+
+    @Override public WeaponSupport.FireResult fire(ServerLevel level, ServerPlayer player,
+            ItemStack weapon, ItemStack ammo, Vec3 origin, Vec3 dir) {
+        boolean ok = MyGunApi.fireServer(level, player, weapon, origin, dir);
+        if (!ok) return WeaponSupport.FireResult.no();
+        // Если изменилась прочность/количество оружия, верните новый стек как updatedWeapon,
+        // либо null, чтобы не менять слот. consumeAmmo расходует один предмет боезапаса.
+        return WeaponSupport.FireResult.fired(4, true);
+    }
+}
+
+// В конструкторе мода:
+WeaponSupport.register(new MyGunAdapter());
+```
+
+### JSON-адаптеры (без своего мода поддержки)
+
+Для большинства модов адаптер можно добавить правкой `config/fpv-weapon-adapters.json` — файл создаётся автоматически при первом запуске и перечитывается при изменении времени модификации:
+
+```json
+{
+  "adapters": [
+    {
+      "enabled": true,
+      "id": "mymod:rifle",
+      "match": {
+        "items": ["mymod:rifle", "mymod:smg"],
+        "namespaces": ["mymod"],
+        "path_contains": ["gun", "rifle"],
+        "class_contains": ["GunItem"]
+      },
+      "handler": "reflect",
+      "class": "com.example.MyGunApi",
+      "method": "fire",
+      "args": ["player", "level", "weapon", "ammo", "origin", "dir"],
+      "cooldown_ticks": 4,
+      "consume_ammo": true,
+      "requires_ammo": false
+    }
+  ]
+}
+```
+
+- `match`: оружие подходит по любому из полей — точные ID в `items`, `namespaces`, подстрока в `path_contains` или `class_contains`.
+- `handler`: `reflect` (по умолчанию — вызов метода с временной подстановкой оружия в основную руку), `use` (обычный `Item.use` по правому клику) или `tacz_operator` (API `IGunOperator` у TaCZ).
+- `class`: необязательный полный класс для статического метода; без него метод вызывается у предмета-оружия.
+- `method`: имя метода для `reflect`; `args` передаются по порядку, доступны `player`, `level`, `weapon`, `ammo`, `origin`, `dir`, `hand`.
+- `cooldown_ticks`, `consume_ammo`, `requires_ammo` задают кулдаун и расход боезапаса. Выстрелом считается `true` или успешный `InteractionResult` от вызванного метода.
+- Перезарядка (необязательно): `"reload_method": "reload"`, `"reload_args": ["player", "weapon", "ammo"]`, `"reload_cooldown_ticks": 10`, `"reload_ammo_cost": 1`. Клавиша **R** за рулём НРТК вызывает перезарядку адаптера; свой адаптер может переопределить `WeaponAdapter.reload(...)`. Встроенная перезарядка есть для TaCZ (`IGunOperator.reload()`) и Vic's Point Blank (`GunItem.tryReload`).
+
+Также достаточно файла `META-INF/services/org.restor.fpv.combat.WeaponAdapter` с полным именем класса — адаптеры подхватываются через `ServiceLoader` и имеют приоритет над встроенными fallback-адаптерами. Если у мода стрельба завязана на клиентскую логику, временно подставляйте оружие в основную руку игрока и вызывайте серверный хук стрельбы — так устроены встроенные рефлексивные адаптеры.
 
 ---
 

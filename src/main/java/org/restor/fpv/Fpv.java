@@ -58,9 +58,22 @@ public class Fpv {
                 output.accept(ModItems.RC_TRANSMITTER.get());
                 output.accept(ModItems.RC_TRANSMITTER_LR.get());
                 output.accept(ModItems.FPV_GOGGLES.get());
+                output.accept(ModItems.NO_GOGGLES_FLAG.get());
                 for (var preset : org.restor.fpv.assembly.DronePresets.all()) output.accept(preset);
                 for (var card : org.restor.fpv.assembly.DronePresets.cards()) output.accept(card);
+                output.accept(ModItems.ROVER_4X4.get());
+                output.accept(ModItems.ROVER_TRACKED.get());
+                output.accept(ModItems.DRONE_BOAT.get());
+                output.accept(ModItems.ROVER_CHASSIS.get());
+                output.accept(ModItems.ROVER_WHEEL.get());
+                output.accept(ModItems.ROVER_CAMERA.get());
+                output.accept(ModItems.ROVER_MAST.get());
+                output.accept(ModItems.MODULE_COMBAT.get());
+                output.accept(ModItems.MODULE_MINE_LAYER.get());
+                output.accept(ModItems.MINE_AP.get());
+                output.accept(ModItems.MINE_AT.get());
                 output.accept(ModItems.DROP_CHARGE.get());
+                output.accept(ModItems.LOITER_MUNITION.get());
                 output.accept(ModItems.MINI_ROCKET.get());
                 for (var holder : ModItems.WARHEADS.values()) output.accept(holder.get());
                 output.accept(ModItems.HOSTILE_DRONE_SPAWN_EGG.get());
@@ -74,7 +87,9 @@ public class Fpv {
                 output.accept(ModComponents.FRAME_5INCH.get());
                 output.accept(ModComponents.FRAME_7INCH.get());
                 output.accept(ModComponents.FRAME_TINY_WHOOP.get());
+                output.accept(ModComponents.FRAME_WHOOP_75.get());
                 output.accept(ModComponents.FRAME_CINEWHOOP.get());
+                output.accept(ModComponents.FRAME_TOOTHPICK.get());
                 output.accept(ModComponents.FRAME_HEXA_6INCH.get());
                 output.accept(ModComponents.FRAME_OCTO_8INCH.get());
                 output.accept(ModComponents.FRAME_INTERCEPTOR.get());
@@ -106,6 +121,7 @@ public class Fpv {
                 output.accept(ModComponents.PROP_5X4X2.get());
                 output.accept(ModComponents.PROP_3X2X3.get());
                 output.accept(ModComponents.PROP_65MM.get());
+                output.accept(ModComponents.PROP_2INCH.get());
                 output.accept(ModComponents.PROP_8X6.get());
                 output.accept(ModComponents.PROP_10X5.get());
                 output.accept(ModComponents.PROP_12X6.get());
@@ -179,6 +195,7 @@ public class Fpv {
         @SubscribeEvent
         public static void onClientSetup(FMLClientSetupEvent event) {
             LOGGER.info("FPV Drones client setup!");
+            try { org.restor.fpv.client.RoverNativeEffects.registerClientGuards(); } catch (Throwable ignored) {}
         }
     }
 }

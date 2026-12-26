@@ -6,8 +6,12 @@
     " I "
   ],
   "key": {
-    "I": "minecraft:iron_nugget",
-    "S": "minecraft:feather"
+    "I": {
+      "item": "minecraft:iron_nugget"
+    },
+    "S": {
+      "item": "minecraft:feather"
+    }
   },
   "result": {
     "count": 4,

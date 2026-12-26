@@ -18,6 +18,7 @@ import org.restor.fpv.entity.PlaneEntity;
 
 
 public class RcTransmitterItem extends Item {
+    private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger("fpv-remote");
     private final boolean longRange;
 
     public RcTransmitterItem(Item.Properties props, boolean longRange) {
@@ -53,16 +54,15 @@ public class RcTransmitterItem extends Item {
         }
 
         boolean fpv = RcLink.hasGoggles(sp);
+        LOG.info("[FPV-REMOTE] transmitter use target={} fpv={} bound={}", target.getType(), fpv, RcLink.boundName(stack));
         if (target instanceof DroneEntity drone) {
-            // A drone flying itself is not something you take the sticks of; the bound
-            // transmitter switches its firmware mode instead, from any distance in range.
-            if (drone.isFollowing()) {
-                drone.cycleMode(sp);
-            } else if (drone.hasAnyPilot()) {
+            if (drone.hasAnyPilot()) {
                 say(sp, "msg.fpv.tx_busy");
+                LOG.info("[FPV-REMOTE] drone busy: {}", drone.getAutoMode());
             } else {
                 drone.beginRemoteControl(sp, fpv);
                 say(sp, fpv ? "msg.fpv.tx_link_fpv" : "msg.fpv.tx_link_los");
+                LOG.info("[FPV-REMOTE] drone begin remote fpv={} following={}", fpv, drone.isFollowing());
             }
         } else if (target instanceof PlaneEntity plane) {
             if (plane.hasAnyPilot()) {
@@ -72,8 +72,39 @@ public class RcTransmitterItem extends Item {
             } else {
                 say(sp, "msg.fpv.need_goggles");
             }
+        } else if (target instanceof org.restor.fpv.entity.RoverEntity rover) {
+            if (rover.isRemotePilot(sp)) {
+                rover.endRemoteControl();
+                say(sp, "msg.fpv.tx_link_closed");
+                LOG.info("[FPV-REMOTE] rover end remote by pilot");
+            } else if (rover.hasRemotePilot()) {
+                say(sp, "msg.fpv.tx_busy");
+                LOG.info("[FPV-REMOTE] rover busy");
+            } else {
+                rover.beginRemoteControl(sp);
+                say(sp, "msg.fpv.tx_link_los");
+                LOG.info("[FPV-REMOTE] rover begin remote");
+            }
+        } else if (target instanceof org.restor.fpv.entity.DroneBoatEntity boat) {
+            if (boat.isRemotePilot(sp)) {
+                boat.endRemoteControl();
+                say(sp, "msg.fpv.tx_link_closed");
+                LOG.info("[FPV-REMOTE] boat end remote by pilot");
+            } else if (boat.hasRemotePilot()) {
+                say(sp, "msg.fpv.tx_busy");
+                LOG.info("[FPV-REMOTE] boat busy");
+            } else {
+                boat.beginRemoteControl(sp);
+                say(sp, "msg.fpv.tx_link_los");
+                LOG.info("[FPV-REMOTE] boat begin remote");
+            }
         }
         return InteractionResult.SUCCESS;
+    }
+
+    @Override
+    public net.minecraft.world.InteractionResult useOn(net.minecraft.world.item.context.UseOnContext ctx) {
+        return org.restor.fpv.block.PartsPiles.placeOn(ctx);
     }
 
     @Override
@@ -97,9 +128,10 @@ public class RcTransmitterItem extends Item {
                                       : org.restor.fpv.CommonConfig.TX_RANGE.get()))
             .withStyle(ChatFormatting.GRAY));
         tooltip.accept(Component.translatable("tooltip.fpv.tx.usage").withStyle(ChatFormatting.DARK_GRAY));
+        tooltip.accept(Component.translatable("tooltip.fpv.tx.camera").withStyle(ChatFormatting.GOLD));
     }
 
     private static void say(ServerPlayer player, String key, Object... args) {
-        player.sendOverlayMessage(Component.translatable(key, args));
+        player.sendSystemMessage(Component.translatable(key, args));
     }
 }

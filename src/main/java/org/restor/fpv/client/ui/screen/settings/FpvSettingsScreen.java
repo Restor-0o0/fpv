@@ -1,6 +1,5 @@
 package org.restor.fpv.client.ui.screen.settings;
 
-import com.mojang.blaze3d.platform.InputConstants;
 import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
@@ -9,6 +8,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.neoforged.neoforge.common.ModConfigSpec;
+import org.lwjgl.glfw.GLFW;
 import org.restor.fpv.Config;
 import org.restor.fpv.client.LineOfSightSession;
 import org.restor.fpv.client.ModKeyBindings;
@@ -151,7 +151,7 @@ public class FpvSettingsScreen extends Screen {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null) return null;
         if (mc.player.getVehicle() instanceof DroneEntity d) return d;
-        if (mc.getCameraEntity() instanceof DroneEntity d) return d;
+        if (org.restor.fpv.client.FpvCameraAnchor.viewEntity(mc) instanceof DroneEntity d) return d;
         return LineOfSightSession.drone();
     }
 
@@ -173,6 +173,10 @@ public class FpvSettingsScreen extends Screen {
 
         section("radio", true);
         rows.add(new ControllerStatusRow());
+        rows.add(new ControllerProfileRow());
+        rows.add(new SettingRow.Action(tr("controller_test"), hint("controller_test"),
+            tr("controller_test_open"), false,
+            () -> Minecraft.getInstance().gui.setScreen(new org.restor.fpv.client.ui.screen.ControllerTestScreen(this))));
         axis("axis_throttle", Config.RC_AXIS_THROTTLE, Config.RC_INVERT_THROTTLE);
         axis("axis_yaw", Config.RC_AXIS_YAW, Config.RC_INVERT_YAW);
         axis("axis_pitch", Config.RC_AXIS_PITCH, Config.RC_INVERT_PITCH);
@@ -221,11 +225,13 @@ public class FpvSettingsScreen extends Screen {
             ModKeyBindings.ARM_SWITCH, ModKeyBindings.CYCLE_MODE, ModKeyBindings.MOUSE_MODE,
             ModKeyBindings.DRONE_YAW_LEFT, ModKeyBindings.DRONE_YAW_RIGHT,
             ModKeyBindings.CAMERA_UP, ModKeyBindings.CAMERA_DOWN, ModKeyBindings.PLANE_RESET_CAM,
-            ModKeyBindings.FIRE_WEAPON, ModKeyBindings.FIRE_PAYLOAD,
+            ModKeyBindings.FIRE_WEAPON, ModKeyBindings.FIRE_PAYLOAD, ModKeyBindings.DEPLOY_DRONE,
+            ModKeyBindings.DROP_MINE, ModKeyBindings.RELOAD_WEAPON,
             ModKeyBindings.PLANE_ORBIT, ModKeyBindings.PLANE_CALL_STRIKE,
             ModKeyBindings.OPEN_SETTINGS, ModKeyBindings.TOGGLE_HUD,
             ModKeyBindings.SAVE_REPLAY, ModKeyBindings.PLAY_REPLAY, ModKeyBindings.REPLAY_PAUSE,
             ModKeyBindings.REPLAY_SPEED, ModKeyBindings.REPLAY_BACK, ModKeyBindings.REPLAY_FORWARD,
+            ModKeyBindings.OPEN_MODEL_VIEWER,
             o.keyUp, o.keyDown, o.keyLeft, o.keyRight, o.keyJump, o.keySprint, o.keyShift));
 
         section("keys_flight");
@@ -253,6 +259,9 @@ public class FpvSettingsScreen extends Screen {
         section("keys_weapons");
         modKey(ModKeyBindings.FIRE_WEAPON);
         modKey(ModKeyBindings.FIRE_PAYLOAD);
+        modKey(ModKeyBindings.DEPLOY_DRONE);
+        modKey(ModKeyBindings.DROP_MINE);
+        modKey(ModKeyBindings.RELOAD_WEAPON);
 
         section("keys_plane");
         modKey(ModKeyBindings.PLANE_ORBIT);
@@ -268,6 +277,7 @@ public class FpvSettingsScreen extends Screen {
 
         section("keys_interface");
         modKey(ModKeyBindings.OPEN_SETTINGS);
+        modKey(ModKeyBindings.OPEN_MODEL_VIEWER);
 
         rows.add(new SettingRow.Action(tr("reset_keys"), hint("reset_keys"), tr("reset"), true, () -> {
             for (KeyMapping key : keyPeers) {
@@ -753,20 +763,20 @@ public class FpvSettingsScreen extends Screen {
 
     @Override
     public boolean keyPressed(net.minecraft.client.input.KeyEvent event) {
-        int keyCode = event.key(), scanCode = event.scancode();
+        int keyCode = event.key(), scanCode = event.scancode(), modifiers = event.modifiers();
         if (listening != null) {
             listening.keyPressed(keyCode, scanCode);
             return true;
         }
-        if (keyCode == InputConstants.KEY_TAB) {
+        if (keyCode == GLFW.GLFW_KEY_TAB) {
             List<Tab> tabs = visibleTabs();
-            int step = event.hasShiftDown() ? -1 : 1;
+            int step = (modifiers & GLFW.GLFW_MOD_SHIFT) != 0 ? -1 : 1;
             selectTab(tabs.get(Math.floorMod(tabs.indexOf(tab) + step, tabs.size())));
             return true;
         }
-        if (keyCode == InputConstants.KEY_PAGEDOWN || keyCode == InputConstants.KEY_PAGEUP) {
+        if (keyCode == GLFW.GLFW_KEY_PAGE_DOWN || keyCode == GLFW.GLFW_KEY_PAGE_UP) {
             int page = listBottom() - listTop() - 30;
-            scrollTarget = Math.max(0, Math.min(maxScroll(), scrollTarget + (keyCode == InputConstants.KEY_PAGEDOWN ? page : -page)));
+            scrollTarget = Math.max(0, Math.min(maxScroll(), scrollTarget + (keyCode == GLFW.GLFW_KEY_PAGE_DOWN ? page : -page)));
             return true;
         }
         if (ModKeyBindings.OPEN_SETTINGS.matches(event)) {
@@ -828,6 +838,47 @@ public class FpvSettingsScreen extends Screen {
 
         @Override
         void renderControl(GuiGraphicsExtractor g, net.minecraft.client.gui.Font font, int x, int y, int w, int mouseX, int mouseY, float delta) {}
+    }
+
+    private static final class ControllerProfileRow extends SettingRow {
+        private static final String[] KEYS = {
+            "settings.fpv.controller_profile.auto",
+            "settings.fpv.controller_profile.transmitter",
+            "settings.fpv.controller_profile.gamepad"
+        };
+
+        ControllerProfileRow() {
+            super(Component.translatable("settings.fpv.controller_profile"),
+                Component.translatable("settings.fpv.controller_profile.hint"));
+        }
+
+        @Override
+        void renderControl(GuiGraphicsExtractor g, net.minecraft.client.gui.Font font, int x, int y, int w,
+                           int mouseX, int mouseY, float delta) {
+            int profile = Math.floorMod(Config.CONTROLLER_PROFILE.get(), KEYS.length);
+            Component text = Component.translatable(KEYS[profile]);
+            int bw = Math.min(w, font.width(text) + 20);
+            int bx = x + w - bw;
+            int by = y + (height() - 16) / 2;
+            boolean hot = SettingsUi.inside(mouseX, mouseY, bx, by, bw, 16);
+            SettingsUi.rect(g, bx, by, bw, 16, hot ? SettingsUi.CHIP_HOVER : SettingsUi.CHIP);
+            SettingsUi.outline(g, bx, by, bw, 16, SettingsUi.WINDOW_EDGE);
+            g.text(font, text, bx + (bw - font.width(text)) / 2, by + 4, SettingsUi.TEXT, false);
+        }
+
+        @Override
+        boolean mouseClicked(double mx, double my, int button, int x, int y, int w) {
+            if (button != 0) return false;
+            int cw = controlWidth(w);
+            int bx = x + w - cw - 8;
+            if (mx < bx || mx > x + w - 8) return false;
+            if (my < y + (height() - 16) / 2 || my > y + (height() + 16) / 2) return false;
+            Config.CONTROLLER_PROFILE.set((Config.CONTROLLER_PROFILE.get() + 1) % KEYS.length);
+            Config.save();
+            RCController.scan();
+            click();
+            return true;
+        }
     }
 
     private static final class ControllerStatusRow extends SettingRow {

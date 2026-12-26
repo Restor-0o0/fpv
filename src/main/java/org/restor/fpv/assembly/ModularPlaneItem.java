@@ -38,6 +38,17 @@ public class ModularPlaneItem extends Item {
         return InteractionResult.SUCCESS;
     }
 
+    public static ModularPlaneEntity spawn(net.minecraft.server.level.ServerLevel level, ItemStack stack, Vec3 pos, float yRot) {
+        ModularPlaneEntity plane = ModEntities.MODULAR_PLANE.get().create(level, net.minecraft.world.entity.EntitySpawnReason.SPAWN_ITEM_USE);
+        if (plane == null) return null;
+        plane.setPos(pos);
+        plane.setYRot(yRot);
+        CustomData data = stack.get(DataComponents.CUSTOM_DATA);
+        if (data != null) plane.readFromItemTag(data.copyTag());
+        level.addFreshEntity(plane);
+        return plane;
+    }
+
     /** Positions an airframe on the clicked block; the caller fills it in and adds it. */
     public static ModularPlaneEntity spawn(UseOnContext context) {
         Level level = context.getLevel();

@@ -6,10 +6,18 @@
     "RER"
   ],
   "key": {
-    "R": "minecraft:redstone",
-    "E": "minecraft:emerald",
-    "B": "minecraft:book",
-    "F": "fpv:firmware_companion"
+    "R": {
+      "item": "minecraft:redstone"
+    },
+    "E": {
+      "item": "minecraft:emerald"
+    },
+    "B": {
+      "item": "minecraft:book"
+    },
+    "F": {
+      "item": "fpv:firmware_companion"
+    }
   },
   "result": {
     "id": "fpv:firmware_trader"

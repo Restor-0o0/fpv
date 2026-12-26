@@ -6,10 +6,18 @@
     "SCS"
   ],
   "key": {
-    "S": "minecraft:stick",
-    "C": "minecraft:copper_ingot",
-    "I": "minecraft:iron_ingot",
-    "Q": "minecraft:quartz"
+    "S": {
+      "item": "minecraft:stick"
+    },
+    "C": {
+      "item": "minecraft:copper_ingot"
+    },
+    "I": {
+      "item": "minecraft:iron_ingot"
+    },
+    "Q": {
+      "item": "minecraft:quartz"
+    }
   },
   "result": {
     "id": "fpv:plane_frame_loiter"

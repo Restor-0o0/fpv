@@ -6,8 +6,12 @@
     " S "
   ],
   "key": {
-    "S": "minecraft:stick",
-    "C": "minecraft:gold_ingot"
+    "S": {
+      "item": "minecraft:stick"
+    },
+    "C": {
+      "item": "minecraft:gold_ingot"
+    }
   },
   "result": {
     "id": "fpv:prop_12x6",

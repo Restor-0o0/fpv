@@ -23,7 +23,7 @@ public final class WarheadLoading {
         WarheadType type = WarheadItem.typeOf(held);
         if (type == null) return false;
         if (type.mass() > capacityKg) {
-            player.sendOverlayMessage(Component.translatable("msg.fpv.warhead_too_heavy",
+            player.sendSystemMessage(Component.translatable("msg.fpv.warhead_too_heavy",
                 Component.translatable("item.fpv." + type.itemName()),
                 String.format("%.1f", type.mass()), String.format("%.1f", capacityKg)));
             return true;
@@ -36,7 +36,7 @@ public final class WarheadLoading {
                 if (!player.addItem(removed)) player.drop(removed, false);
             }
         }
-        player.sendOverlayMessage(Component.translatable("msg.fpv.warhead_loaded",
+        player.sendSystemMessage(Component.translatable("msg.fpv.warhead_loaded",
             Component.translatable("item.fpv." + type.itemName())));
         return true;
     }
