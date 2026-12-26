@@ -8,6 +8,8 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.MoverType;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.level.Level;
 
 import java.util.UUID;
@@ -33,7 +35,6 @@ public class OperatorDummyEntity extends Entity {
 
     public OperatorDummyEntity(EntityType<?> type, Level level) {
         super(type, level);
-        setNoGravity(true);
     }
 
     public void bindTo(Entity vehicle, UUID pilot) {
@@ -67,8 +68,14 @@ public class OperatorDummyEntity extends Entity {
     @Override
     public void tick() {
         super.tick();
-        // Self-cleanup: only exists while its vehicle has a pilot (rider or remote).
-        if (!level().isClientSide && ++checkTimer >= 20) {
+        if (level().isClientSide) return;
+        Vec3 dm = getDeltaMovement();
+        if (!onGround()) dm = dm.add(0.0, -0.08, 0.0);
+        move(MoverType.SELF, dm);
+        double drag = onGround() ? 0.55 : 0.98;
+        setDeltaMovement(dm.x * drag, onGround() ? 0.0 : dm.y * 0.98, dm.z * drag);
+        if (onGround()) setDeltaMovement(getDeltaMovement().x, 0.0, getDeltaMovement().z);
+        if (++checkTimer >= 20) {
             checkTimer = 0;
             if (!(level() instanceof ServerLevel sl) || vehicleUuid == null
                 || !(sl.getEntity(vehicleUuid) instanceof Pilotable p) || !p.hasAnyPilot()
@@ -98,9 +105,33 @@ public class OperatorDummyEntity extends Entity {
     public boolean isPickable() { return true; }
 
     @Override
+    public boolean isPushable() { return true; }
+
+    @Override
     public boolean hurt(DamageSource source, float amount) {
-        if (!level().isClientSide) discard();
-        return true;
+        if (level().isClientSide) return false;
+        Vec3 src = source.getSourcePosition();
+        if (src != null) {
+            Vec3 away = position().subtract(src);
+            double len = Math.hypot(away.x, away.z);
+            if (len > 1.0e-4) {
+                double k = 0.35 * Math.min(1.0, amount / 4.0);
+                setDeltaMovement(getDeltaMovement().add(away.x / len * k, 0.18, away.z / len * k));
+            }
+        }
+        UUID id = getPilotId();
+        net.minecraft.server.level.ServerPlayer pilot = id == null || !(level() instanceof ServerLevel sl)
+            || sl.getServer() == null ? null : sl.getServer().getPlayerList().getPlayer(id);
+        if (pilot == null || !pilot.isAlive()) return false;
+        boolean wasInv = pilot.isInvulnerable();
+        pilot.setInvulnerable(false);
+        boolean ok;
+        try {
+            ok = pilot.hurt(source, amount);
+        } finally {
+            if (!pilot.isRemoved()) pilot.setInvulnerable(wasInv);
+        }
+        return ok;
     }
 
     @Override

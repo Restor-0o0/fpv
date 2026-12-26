@@ -18,6 +18,7 @@ public class ModScreens {
             MenuScreens.register(ModMenus.GUARD_STATION.get(), GuardStationScreen::new);
             MenuScreens.register(ModMenus.CARRIER.get(), CarrierScreen::new);
             MenuScreens.register(ModMenus.CARGO_BAY.get(), CargoBayScreen::new);
+            MenuScreens.register(ModMenus.ROVER_CARGO.get(), RoverCargoScreen::new);
         });
     }
 }

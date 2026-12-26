@@ -1,0 +1,30 @@
+package org.restor.fpv.network;
+
+import net.minecraft.network.FriendlyByteBuf;
+import org.restor.fpv.compat.StreamCodec;
+import org.restor.fpv.compat.CustomPacketPayload;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
+import org.restor.fpv.compat.IPayloadContext;
+import org.restor.fpv.Fpv;
+import org.restor.fpv.entity.RoverEntity;
+
+public record RoverMinePacket(int roverId) implements CustomPacketPayload {
+    public static final Type<RoverMinePacket> TYPE =
+        new Type<>(new ResourceLocation(Fpv.MODID, "rover_mine"));
+    public static final StreamCodec<FriendlyByteBuf, RoverMinePacket> STREAM_CODEC = StreamCodec.of(
+        (buf, pkt) -> buf.writeInt(pkt.roverId),
+        buf -> new RoverMinePacket(buf.readInt()));
+    @Override public Type<? extends CustomPacketPayload> type() { return TYPE; }
+    public static void handle(RoverMinePacket pkt, IPayloadContext context) {
+        context.enqueueWork(() -> {
+            if (!(context.player() instanceof ServerPlayer player)) return;
+            if (player.getVehicle() instanceof RoverEntity rover && rover.getId() == pkt.roverId()) {
+                rover.dropMine(player);
+            } else if (player.level().getEntity(pkt.roverId()) instanceof RoverEntity rover
+                && rover.isRemotePilot(player)) {
+                rover.dropMine(player);
+            }
+        });
+    }
+}

@@ -13,7 +13,9 @@ public final class ComponentCatalog {
     public static final ComponentStats FRAME_5INCH = ComponentStats.frame("5-inch Frame", 5, 0.8f, 30);
     public static final ComponentStats FRAME_7INCH = ComponentStats.frame("7-inch Frame", 7, 0.7f, 45);
     public static final ComponentStats FRAME_TINY_WHOOP = ComponentStats.frame("Tiny Whoop Frame", 1.5f, 0.4f, 8);
+    public static final ComponentStats FRAME_WHOOP_75 = ComponentStats.frame("75mm Whoop Frame", 2.0f, 0.38f, 10);
     public static final ComponentStats FRAME_CINEWHOOP = ComponentStats.frame("Cinewhoop Frame", 3.5f, 0.6f, 40);
+    public static final ComponentStats FRAME_TOOTHPICK = ComponentStats.frame("3-inch Toothpick Frame", 3.0f, 0.45f, 22);
     public static final ComponentStats FRAME_INTERCEPTOR = ComponentStats.frame("Interceptor Frame", 5, 0.65f, 34);
     public static final ComponentStats FRAME_HEXA_6INCH = ComponentStats.frame("6-inch Hexa Frame", 6, 0.75f, 70);
     public static final ComponentStats FRAME_OCTO_8INCH = ComponentStats.frame("8-inch Octo Frame", 8, 0.85f, 110);
@@ -53,6 +55,7 @@ public final class ComponentCatalog {
     public static final ComponentStats PROP_5X4X2 = ComponentStats.propeller("5x4x2", 5, 4, 2, 0.85f, 4);
     public static final ComponentStats PROP_3X2X3 = ComponentStats.propeller("3x2x3", 3, 2, 3, 0.9f, 2);
     public static final ComponentStats PROP_65MM = ComponentStats.propeller("65mm", 2.5f, 1.5f, 4, 0.6f, 1);
+    public static final ComponentStats PROP_2INCH = ComponentStats.propeller("2-inch", 2.0f, 1.6f, 4, 0.65f, 1.2f);
     public static final ComponentStats PROP_8X6 = ComponentStats.propeller("8x6", 8, 6, 2, 1.0f, 12);
     public static final ComponentStats PROP_10X5 = ComponentStats.propeller("10x5", 10, 5, 2, 1.05f, 20);
     public static final ComponentStats PROP_12X6 = ComponentStats.propeller("12x6", 12, 6, 2, 1.1f, 34);
@@ -85,7 +88,7 @@ public final class ComponentCatalog {
     public static final ComponentStats FIRMWARE_TRADER = ComponentStats.firmware("Trader Firmware", 10);
 
     public static final List<ComponentStats> FRAMES = List.of(
-        FRAME_5INCH, FRAME_7INCH, FRAME_TINY_WHOOP, FRAME_CINEWHOOP, FRAME_INTERCEPTOR,
+        FRAME_5INCH, FRAME_7INCH, FRAME_TINY_WHOOP, FRAME_WHOOP_75, FRAME_CINEWHOOP, FRAME_TOOTHPICK, FRAME_INTERCEPTOR,
         FRAME_HEXA_6INCH, FRAME_OCTO_8INCH, PLANE_FRAME_TRAINER, PLANE_FRAME_DELTA, PLANE_FRAME_GLIDER,
         PLANE_FRAME_STRIKE, PLANE_FRAME_CARGO, PLANE_FRAME_WING, PLANE_FRAME_SCOUT,
         PLANE_FRAME_KAMIKAZE, PLANE_FRAME_CARRIER, PLANE_FRAME_LOITER);
@@ -95,7 +98,7 @@ public final class ComponentCatalog {
         MOTOR_3115_900, MOTOR_2814_1100, MOTOR_3548_900, MOTOR_4250_650);
 
     public static final List<ComponentStats> PROPELLERS = List.of(
-        PROP_5X4X3, PROP_5X4X2, PROP_3X2X3, PROP_65MM, PROP_8X6, PROP_10X5, PROP_12X6);
+        PROP_5X4X3, PROP_5X4X2, PROP_3X2X3, PROP_65MM, PROP_2INCH, PROP_8X6, PROP_10X5, PROP_12X6);
 
     public static final List<ComponentStats> BATTERIES = List.of(
         BATTERY_1S_300, BATTERY_4S_1300, BATTERY_6S_1100, BATTERY_4S_650, BATTERY_6S_5000);

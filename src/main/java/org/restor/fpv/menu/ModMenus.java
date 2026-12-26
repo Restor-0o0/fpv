@@ -16,6 +16,9 @@ public class ModMenus {
     public static final RegistryObject<MenuType<CargoBayMenu>> CARGO_BAY = MENUS.register("cargo_bay",
         () -> IForgeMenuType.create(CargoBayMenu::new));
 
+    public static final RegistryObject<MenuType<RoverCargoMenu>> ROVER_CARGO = MENUS.register("rover_cargo",
+        () -> IForgeMenuType.create(RoverCargoMenu::new));
+
     public static final RegistryObject<MenuType<ChargingStationMenu>> CHARGING_STATION = MENUS.register("charging_station",
         () -> IForgeMenuType.create(ChargingStationMenu::new));
 

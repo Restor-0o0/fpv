@@ -1,0 +1,29 @@
+package org.restor.fpv.network;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.FriendlyByteBuf;
+import org.restor.fpv.compat.StreamCodec;
+import org.restor.fpv.compat.CustomPacketPayload;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
+import org.restor.fpv.compat.IPayloadContext;
+import org.restor.fpv.Fpv;
+import org.restor.fpv.entity.CargoCarry;
+
+/** Client asks the server to pick up a container block with a block entity snapshot. */
+public record PickupBlockCargoPacket(BlockPos pos) implements CustomPacketPayload {
+    public static final Type<PickupBlockCargoPacket> TYPE =
+        new Type<>(new ResourceLocation(Fpv.MODID, "pickup_block_cargo"));
+    public static final StreamCodec<FriendlyByteBuf, PickupBlockCargoPacket> STREAM_CODEC = StreamCodec.of(
+        (buf, pkt) -> buf.writeBlockPos(pkt.pos),
+        buf -> new PickupBlockCargoPacket(buf.readBlockPos())
+    );
+    @Override public Type<? extends CustomPacketPayload> type() { return TYPE; }
+    public static void handle(PickupBlockCargoPacket pkt, IPayloadContext context) {
+        context.enqueueWork(() -> {
+            if (!(context.player() instanceof ServerPlayer player)) return;
+            if (!(player.level() instanceof net.minecraft.server.level.ServerLevel sl)) return;
+            CargoCarry.takeBlockContainer(player, sl, pkt.pos());
+        });
+    }
+}

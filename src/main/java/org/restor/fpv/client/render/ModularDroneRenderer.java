@@ -44,16 +44,18 @@ public class ModularDroneRenderer extends EntityRenderer<ModularDroneEntity> {
         FrameSpec spec = assembly.frameSpec();
 
         if (fpvSelf) {
-            if (!Config.FPV_PROPS_IN_VIEW.get() || spec == null) return;
+            if ((!Config.FPV_PROPS_IN_VIEW.get() && !org.restor.fpv.assembly.CameraViewState.isExternal()) || spec == null) return;
             DroneVisual v = DroneVisual.of(spec);
             float modelScale = v.scale() * Config.FPV_PROPS_SCALE.get().floatValue();
-            MountPoint viewMount = DroneRenderer.fpvViewMount(spec);
+            MountPoint viewMount = org.restor.fpv.assembly.CameraViewState.isExternal()
+                ? DroneRenderer.externalViewMount(entity, false, modelScale)
+                : DroneRenderer.fpvViewMount(spec);
             float nearRadius = spec.isHeavyLift() ? 0.06f : spec.isTailsitter() ? 0.015f : 0.11f;
             poseStack.pushPose();
             DroneRenderer.applyFpvModelViewPose(poseStack, entity, partialTick,
                 DroneRenderer.modelOrientation(entity, partialTick), modelScale, viewMount);
-            MultiBufferSource clipped = DroneRenderer.nearClipSource(buffer, poseStack,
-                viewMount, nearRadius, modelScale);
+            MultiBufferSource clipped = org.restor.fpv.assembly.CameraViewState.isExternal()
+                ? buffer : DroneRenderer.nearClipSource(buffer, poseStack, viewMount, nearRadius, modelScale);
             renderAssembly(entity, assembly, spec, poseStack, clipped, packedLight, partialTick, true);
             poseStack.popPose();
             return;
@@ -82,18 +84,24 @@ public class ModularDroneRenderer extends EntityRenderer<ModularDroneEntity> {
         DroneVisual v = DroneVisual.of(spec);
         FrameModels.render(assembly.frame, poseStack, buffer, packedLight, v.frameScale());
         if (spec == null) return;
-        if (!selfView) {
+        if (!selfView || org.restor.fpv.assembly.CameraViewState.isExternal()) {
             renderPart(assembly.battery, poseStack, buffer, packedLight,
                 spec.batteryMount().x(), spec.batteryMount().y(), spec.batteryMount().z(), 0, v.batteryScale());
             renderCameraPart(assembly.camera, poseStack, buffer, packedLight,
                 spec.cameraMount().x(), spec.cameraMount().y(), spec.cameraMount().z(), v.cameraScale());
         }
-        if (!selfView) {
+        if (!selfView || org.restor.fpv.assembly.CameraViewState.isExternal()) {
             renderPart(assembly.module, poseStack, buffer, packedLight,
                 spec.moduleMount().x(), spec.moduleMount().y(), spec.moduleMount().z(), 0, v.moduleScale());
+            renderPart(assembly.fc, poseStack, buffer, packedLight,
+                DronePartMounts.FC.x(), DronePartMounts.FC.y(), DronePartMounts.FC.z(), 0,
+                DronePartMounts.fcScale(v));
+            renderPart(assembly.vtx, poseStack, buffer, packedLight,
+                DronePartMounts.VTX.x(), DronePartMounts.VTX.y(), DronePartMounts.VTX.z(), 0,
+                DronePartMounts.vtxScale(v));
             renderPart(assembly.firmware, poseStack, buffer, packedLight,
-                spec.moduleMount().x(), spec.moduleMount().y() + 0.06f, spec.moduleMount().z() - 0.09f, 0,
-                v.electronicsScale());
+                DronePartMounts.FIRMWARE.x(), DronePartMounts.FIRMWARE.y(), DronePartMounts.FIRMWARE.z(), 0,
+                DronePartMounts.firmwareScale(v));
         }
 
         boolean axial = spec.role() == org.restor.fpv.assembly.FrameRole.INTERCEPTOR;
@@ -105,10 +113,11 @@ public class ModularDroneRenderer extends EntityRenderer<ModularDroneEntity> {
             float spin = DroneRenderer.propSpinDegrees(entity, i, partialTick, rpm);
             if ((i & 1) != 0) spin = 360.0f - spin; // props-out: odd motors spin the other way
             if (axial) {
-                renderRotorPart(assembly.motors[i], poseStack, buffer, packedLight, x, m.y(), z, 0,
+                float y = m.y() * v.armSpread();
+                renderRotorPart(assembly.motors[i], poseStack, buffer, packedLight, x, y, z, 0,
                     v.motorScale());
                 renderRotorPart(assembly.props[i], poseStack, buffer, packedLight,
-                    x, m.y(), z + v.propLift(), spin, v.propScale());
+                    x, y, z - v.propLift(), spin, v.propScale());
                 continue;
             }
             renderPart(assembly.motors[i], poseStack, buffer, packedLight, x, m.y(), z, 0, v.motorScale());
@@ -137,7 +146,7 @@ public class ModularDroneRenderer extends EntityRenderer<ModularDroneEntity> {
         if (stack.isEmpty()) return;
         poseStack.pushPose();
         poseStack.translate(x, y, z);
-        poseStack.mulPose(com.mojang.math.Axis.XP.rotationDegrees(90));
+        poseStack.mulPose(com.mojang.math.Axis.XP.rotationDegrees(-90));
         poseStack.scale(scale, scale, scale);
         if (spinDeg != 0) poseStack.mulPose(com.mojang.math.Axis.YP.rotationDegrees(spinDeg));
         Minecraft.getInstance().getItemRenderer().renderStatic(stack, ItemDisplayContext.NONE,

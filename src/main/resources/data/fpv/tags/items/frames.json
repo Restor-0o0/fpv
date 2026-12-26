@@ -4,7 +4,9 @@
     "fpv:frame_5inch",
     "fpv:frame_7inch",
     "fpv:frame_tiny_whoop",
+    "fpv:frame_whoop_75",
     "fpv:frame_cinewhoop",
+    "fpv:frame_toothpick",
     "fpv:frame_hexa_6inch",
     "fpv:frame_octo_8inch"
   ]

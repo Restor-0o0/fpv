@@ -51,7 +51,17 @@ public class ModNetworking {
         add(FireWeaponPacket.class, FireWeaponPacket.STREAM_CODEC, FireWeaponPacket::handle);
         add(DronePosePacket.class, DronePosePacket.STREAM_CODEC, DronePosePacket::handle);
         add(DroneDismountPacket.class, DroneDismountPacket.STREAM_CODEC, DroneDismountPacket::handle);
+        add(RoverRemotePacket.class, RoverRemotePacket.STREAM_CODEC, RoverRemotePacket::handle);
+        add(RoverReloadPacket.class, RoverReloadPacket.STREAM_CODEC, RoverReloadPacket::handle);
+        add(RoverCargoPacket.class, RoverCargoPacket.STREAM_CODEC, RoverCargoPacket::handle);
+        add(RoverMinePacket.class, RoverMinePacket.STREAM_CODEC, RoverMinePacket::handle);
+        add(DeployDronePacket.class, DeployDronePacket.STREAM_CODEC, DeployDronePacket::handle);
+        add(ToggleRemoteCameraPacket.class, ToggleRemoteCameraPacket.STREAM_CODEC, ToggleRemoteCameraPacket::handle);
+        add(RoverDrivePacket.class, RoverDrivePacket.STREAM_CODEC, RoverDrivePacket::handle);
+        add(CargoCarryPacket.class, CargoCarryPacket.STREAM_CODEC, CargoCarryPacket::handle);
+        add(PickupBlockCargoPacket.class, PickupBlockCargoPacket.STREAM_CODEC, PickupBlockCargoPacket::handle);
         add(LineOfSightPacket.class, LineOfSightPacket.STREAM_CODEC, LineOfSightPacket::handle);
+        add(RoverShotEffectPacket.class, RoverShotEffectPacket.STREAM_CODEC, RoverShotEffectPacket::handle);
         add(ServerRulesPacket.class, ServerRulesPacket.STREAM_CODEC, ServerRulesPacket::handle);
         add(SetServerRulesPacket.class, SetServerRulesPacket.STREAM_CODEC, SetServerRulesPacket::handle);
         add(AssemblySlotPacket.class, AssemblySlotPacket.STREAM_CODEC, AssemblySlotPacket::handle);

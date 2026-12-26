@@ -19,6 +19,8 @@ public abstract class RemoteDroneEntity extends DroneEntity {
 
     @Override
     public InteractionResult interact(Player player, InteractionHand hand) {
+        if (org.restor.fpv.entity.CargoCarry.tryPickupCraft(player, hand, this)) return net.minecraft.world.InteractionResult.sidedSuccess(player.level().isClientSide);
+        if (org.restor.fpv.item.RcLink.tryBindCraft(player, hand, this)) return net.minecraft.world.InteractionResult.sidedSuccess(player.level().isClientSide);
         if (level().isClientSide && hand == InteractionHand.MAIN_HAND) {
             org.restor.fpv.client.ui.screen.ClientScreens.openSetCode(getId(), getLinkCode());
         }
