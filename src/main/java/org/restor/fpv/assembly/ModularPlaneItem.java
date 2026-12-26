@@ -21,6 +21,17 @@ public class ModularPlaneItem extends Item {
         super(new Item.Properties().stacksTo(16));
     }
 
+    public static ModularPlaneEntity spawn(ServerLevel level, ItemStack stack, Vec3 pos, float yRot) {
+        ModularPlaneEntity plane = ModEntities.MODULAR_PLANE.get().create(level);
+        if (plane == null) return null;
+        plane.setPos(pos);
+        plane.setYRot(yRot);
+        CustomData data = stack.get(DataComponents.CUSTOM_DATA);
+        if (data != null) plane.readFromItemTag(data.copyTag());
+        level.addFreshEntity(plane);
+        return plane;
+    }
+
     @Override
     public InteractionResult useOn(UseOnContext context) {
         Level level = context.getLevel();

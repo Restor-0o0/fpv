@@ -20,6 +20,15 @@ public class PlaneItem extends Item {
         this.type = type;
     }
 
+    public PlaneEntity spawn(ServerLevel level, Vec3 pos, float yRot) {
+        PlaneEntity plane = type.get().create(level);
+        if (plane == null) return null;
+        plane.setPos(pos);
+        plane.setYRot(yRot);
+        level.addFreshEntity(plane);
+        return plane;
+    }
+
     @Override
     public InteractionResult useOn(UseOnContext context) {
         Level level = context.getLevel();

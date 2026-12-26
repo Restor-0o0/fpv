@@ -30,7 +30,7 @@ import org.restor.fpv.warhead.WarheadType;
 
 // Big twin-boom mothership. Its hardpoints take either FPV strike drones or warheads, and
 // the same weight budget covers both: one heavy warhead, or several light strike drones.
-public class CarrierPlaneEntity extends PlaneEntity implements MenuProvider {
+public class CarrierPlaneEntity extends PlaneEntity implements MenuProvider, FpvDroneCarrier {
     public static final int HARDPOINTS = 6;
     public static final float MAX_PAYLOAD_MASS = 16f;
     private static final float DRONE_MASS = 2.4f;
@@ -78,6 +78,16 @@ public class CarrierPlaneEntity extends PlaneEntity implements MenuProvider {
 
     public SimpleContainer hardpoints() { return hardpoints; }
 
+    @Override
+    public net.minecraft.world.Container[] carrierContainers() {
+        return new net.minecraft.world.Container[]{hardpoints};
+    }
+
+    @Override
+    public boolean canDeployCraft(ServerPlayer player) {
+        return hasPassenger(player);
+    }
+
     public float loadedMass() {
         float sum = 0f;
         for (int i = 0; i < HARDPOINTS; i++) sum += massOf(hardpoints.getItem(i));
@@ -104,6 +114,8 @@ public class CarrierPlaneEntity extends PlaneEntity implements MenuProvider {
 
     @Override
     public net.minecraft.world.InteractionResult interact(Player player, net.minecraft.world.InteractionHand hand) {
+        if (org.restor.fpv.entity.CargoCarry.tryPickupCraft(player, hand, this)) return net.minecraft.world.InteractionResult.sidedSuccess(player.level().isClientSide);
+        if (org.restor.fpv.item.RcLink.tryBindCraft(player, hand, this)) return net.minecraft.world.InteractionResult.sidedSuccess(player.level().isClientSide);
         if (player.isSecondaryUseActive()) {
             if (!level().isClientSide && player instanceof ServerPlayer sp) openHardpoints(sp);
             return net.minecraft.world.InteractionResult.SUCCESS;

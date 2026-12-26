@@ -1,12 +1,11 @@
 package org.restor.fpv.entity;
 
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.Tag;
-
+import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.Containers;
@@ -14,10 +13,13 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.MenuProvider;
 import net.minecraft.world.SimpleContainer;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MoverType;
+import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -25,15 +27,20 @@ import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.ChestBlock;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
+
+import java.util.UUID;
 
 /**
  * 4x4 ground rover. Client-authoritative while the local player drives it (vanilla
  * ServerboundMoveVehiclePacket keeps the server in sync); the server brakes and
  * settles the rover when it is parked.
  */
-public class RoverEntity extends Entity implements Pilotable, MenuProvider {
+public class RoverEntity extends Entity implements Pilotable, MenuProvider, DroneCraft, RoverUnit,
+        FpvDroneCarrier, SmallPlaneCarrier, LargePlaneCarrier, RoverCarrier, BoatCarrier {
+    private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger("fpv-remote");
     private static final EntityDataAccessor<Float> DATA_SPEED =
         SynchedEntityData.defineId(RoverEntity.class, EntityDataSerializers.FLOAT);
     private static final EntityDataAccessor<Float> DATA_STEER =
@@ -54,6 +61,8 @@ public class RoverEntity extends Entity implements Pilotable, MenuProvider {
         SynchedEntityData.defineId(RoverEntity.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Boolean> DATA_HAS_COMBAT =
         SynchedEntityData.defineId(RoverEntity.class, EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Boolean> DATA_HAS_MINE =
+        SynchedEntityData.defineId(RoverEntity.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<ItemStack> DATA_SLOT_ITEM_0 =
         SynchedEntityData.defineId(RoverEntity.class, EntityDataSerializers.ITEM_STACK);
     private static final EntityDataAccessor<ItemStack> DATA_SLOT_ITEM_1 =
@@ -64,6 +73,20 @@ public class RoverEntity extends Entity implements Pilotable, MenuProvider {
         SynchedEntityData.defineId(RoverEntity.class, EntityDataSerializers.ITEM_STACK);
     private static final EntityDataAccessor<ItemStack> DATA_SLOT_ITEM_4 =
         SynchedEntityData.defineId(RoverEntity.class, EntityDataSerializers.ITEM_STACK);
+    private static final EntityDataAccessor<ItemStack> DATA_SLOT_ITEM_5 =
+        SynchedEntityData.defineId(RoverEntity.class, EntityDataSerializers.ITEM_STACK);
+    private static final EntityDataAccessor<ItemStack> DATA_SLOT_ITEM_6 =
+        SynchedEntityData.defineId(RoverEntity.class, EntityDataSerializers.ITEM_STACK);
+    private static final EntityDataAccessor<ItemStack> DATA_SLOT_ITEM_7 =
+        SynchedEntityData.defineId(RoverEntity.class, EntityDataSerializers.ITEM_STACK);
+    private static final EntityDataAccessor<ItemStack> DATA_SLOT_ITEM_8 =
+        SynchedEntityData.defineId(RoverEntity.class, EntityDataSerializers.ITEM_STACK);
+    private static final EntityDataAccessor<ItemStack> DATA_SLOT_ITEM_9 =
+        SynchedEntityData.defineId(RoverEntity.class, EntityDataSerializers.ITEM_STACK);
+    private static final EntityDataAccessor<ItemStack> DATA_SLOT_ITEM_10 =
+        SynchedEntityData.defineId(RoverEntity.class, EntityDataSerializers.ITEM_STACK);
+    private static final EntityDataAccessor<Integer> DATA_AUTO_MODE =
+        SynchedEntityData.defineId(RoverEntity.class, EntityDataSerializers.INT);
 
     private static final float GRAVITY = 9.81f;
     public static final float MAX_FORWARD = 8f;
@@ -73,48 +96,56 @@ public class RoverEntity extends Entity implements Pilotable, MenuProvider {
     private static final float DRAG = 3.5f;
     private static final float WHEEL_RADIUS_M = 0.216f;
     private static final float TANK_TURN_RATE = 85f;
-    public static final float MAX_AIM_YAW = 45f;
-    public static final float MAX_AIM_UP = 70f;
-    public static final float MAX_AIM_DOWN = 30f;
+    public static final float MAX_AIM_YAW = 180f;
+    public static final float MAX_AIM_UP = 85f;
+    public static final float MAX_AIM_DOWN = 60f;
     private static final float TRACK_HALF = 0.6f;
 
     // Camera sits on the tall front-right mast, looking forward over the hood.
     private static final float CAMERA_MODEL_X = 12.3f;
     private static final float CAMERA_MODEL_Y = 17.15f;
-    private static final float CAMERA_MODEL_Z = 13.3f;
+    private static final float CAMERA_MODEL_Z = 12.3f;
     private static final float CAMERA_SCALE = 1.65f;
     // Weapon mount pivot in the same chassis model space as the camera mast.
     private static final float WEAPON_PIVOT_X = 5.4f;
     private static final float WEAPON_PIVOT_Y = 11.55f;
     private static final float WEAPON_PIVOT_Z = 10.15f;
 
-    // Slot 0 is the module slot: it holds the cargo module, or a single openable
-    // container (chest/barrel/backpack) while no module is installed. The cargo module
-    // unlocks slots 1 and 2, which take any item; openable items get a 27-slot inventory.
+    // Slots 0 and 1 are module slots (cargo/combat/mine layer) or openable containers.
+    // The cargo module unlocks slots 2 and 3, the combat module unlocks weapon and ammo.
     public static final int SLOT_MODULE = 0;
-    public static final int SLOT_CARGO_0 = 1;
-    public static final int SLOT_CARGO_1 = 2;
-    public static final int SLOT_WEAPON = 3;
-    public static final int SLOT_AMMO = 4;
-    public static final int SLOT_COUNT = 5;
-    public static final int CONTAINER_SLOTS = 3;
+    public static final int SLOT_MODULE_AUX = 1;
+    public static final int SLOT_CARGO_0 = 2;
+    public static final int SLOT_CARGO_1 = 3;
+    public static final int SLOT_WEAPON = 4;
+    public static final int SLOT_AMMO = 5;
+    public static final int AMMO_SLOT_COUNT = 6;
+    public static final int SLOT_AMMO_END = SLOT_AMMO + AMMO_SLOT_COUNT - 1;
+    public static final int SLOT_COUNT = SLOT_AMMO + AMMO_SLOT_COUNT;
+    public static final int CONTAINER_SLOTS = 4;
     public static final int CHEST_INV_SIZE = 27;
-    private final SimpleContainer[] slotItems = {
-        new SimpleContainer(1), new SimpleContainer(1), new SimpleContainer(1),
-        new SimpleContainer(1), new SimpleContainer(1)
-    };
+    private final SimpleContainer[] slotItems = new SimpleContainer[SLOT_COUNT];
     private final SimpleContainer[] slotInventories = {
-        new SimpleContainer(CHEST_INV_SIZE), new SimpleContainer(CHEST_INV_SIZE), new SimpleContainer(CHEST_INV_SIZE)
+        new SimpleContainer(CHEST_INV_SIZE), new SimpleContainer(CHEST_INV_SIZE),
+        new SimpleContainer(CHEST_INV_SIZE), new SimpleContainer(CHEST_INV_SIZE)
     };
-    private final net.minecraft.world.item.Item[] lastSlotItems = {
-        net.minecraft.world.item.Items.AIR, net.minecraft.world.item.Items.AIR, net.minecraft.world.item.Items.AIR,
-        net.minecraft.world.item.Items.AIR, net.minecraft.world.item.Items.AIR
-    };
+    private final net.minecraft.world.item.Item[] lastSlotItems = new net.minecraft.world.item.Item[SLOT_COUNT];
     private double weaponCooldown;
+    private UUID remotePilotId;
+    private float remoteThrottle;
+    private float remoteSteer;
+    private int remoteInputTimeout;
+    private boolean remoteCameraOnCraft;
+    private final CraftChunkLoader remoteChunkLoader = new CraftChunkLoader();
+    private final RemoteChunkStream remoteStream = new RemoteChunkStream();
+    private int resyncTicks;
+    private java.util.UUID resyncPilotId;
+    private int mineCooldown;
     private long projectilePickImmuneUntil = Long.MIN_VALUE;
 
     private PilotReturn mountReturn;
     private java.util.UUID dummyId;
+    private boolean dummyPilotWasInvulnerable;
     private float simulationSpeed;
     private boolean clientDriving;
     private boolean dismountPending;
@@ -125,13 +156,40 @@ public class RoverEntity extends Entity implements Pilotable, MenuProvider {
     private double serverTrackX, serverTrackZ;
     private float serverTrackYaw;
 
+    // Autonomous firmware state (server authoritative, mode synced for UI).
+    private UUID companionOwnerId;
+    private LivingEntity autoTarget;
+    private BlockPos anchor;
+    private int targetScanCooldown;
+    private float patrolPhase;
+    private int aiStuckTicks;
+    private double aiLastX, aiLastZ;
+    private int aiReverseTicks;
+    private boolean recalled;
+    private static final double GUARD_RADIUS = 20.0;
+    private static final int MARK_DURATION = 45;
+
+    // Client-only controller override, set from ClientEventHandler before the rover ticks.
+    private static boolean clientExternalActive;
+    private static float clientExternalThrottle;
+    private static float clientExternalSteer;
+
+    public static void setClientExternalInput(boolean active, float throttle, float steer) {
+        clientExternalActive = active;
+        clientExternalThrottle = throttle;
+        clientExternalSteer = steer;
+    }
+
     public RoverEntity(EntityType<?> type, Level level) {
         super(type, level);
         this.blocksBuilding = true;
         for (int i = 0; i < SLOT_COUNT; i++) {
             final int idx = i;
+            slotItems[i] = new SimpleContainer(1);
             slotItems[i].addListener(c -> onSlotChanged(idx));
+            lastSlotItems[i] = net.minecraft.world.item.Items.AIR;
         }
+        refreshDimensions();
     }
 
     @Override
@@ -146,18 +204,51 @@ public class RoverEntity extends Entity implements Pilotable, MenuProvider {
         builder.define(DATA_CAM_PITCH, 0f);
         builder.define(DATA_HAS_MODULE, false);
         builder.define(DATA_HAS_COMBAT, false);
+        builder.define(DATA_HAS_MINE, false);
         builder.define(DATA_SLOT_ITEM_0, ItemStack.EMPTY);
         builder.define(DATA_SLOT_ITEM_1, ItemStack.EMPTY);
         builder.define(DATA_SLOT_ITEM_2, ItemStack.EMPTY);
         builder.define(DATA_SLOT_ITEM_3, ItemStack.EMPTY);
         builder.define(DATA_SLOT_ITEM_4, ItemStack.EMPTY);
+        builder.define(DATA_SLOT_ITEM_5, ItemStack.EMPTY);
+        builder.define(DATA_SLOT_ITEM_6, ItemStack.EMPTY);
+        builder.define(DATA_SLOT_ITEM_7, ItemStack.EMPTY);
+        builder.define(DATA_SLOT_ITEM_8, ItemStack.EMPTY);
+        builder.define(DATA_SLOT_ITEM_9, ItemStack.EMPTY);
+        builder.define(DATA_SLOT_ITEM_10, ItemStack.EMPTY);
+        builder.define(DATA_AUTO_MODE, DroneMode.OFF.ordinal());
     }
+
+    private int clientLerpSteps;
+    private double clientLerpX, clientLerpY, clientLerpZ;
+    private float clientLerpYRot, clientLerpXRot;
+
+    @Override
+    public void lerpTo(double x, double y, double z, float yRot, float xRot, int steps) {
+        this.clientLerpX = x;
+        this.clientLerpY = y;
+        this.clientLerpZ = z;
+        this.clientLerpYRot = yRot;
+        this.clientLerpXRot = xRot;
+        this.clientLerpSteps = steps;
+    }
+
+    @Override public double lerpTargetX() { return clientLerpSteps > 0 ? clientLerpX : getX(); }
+    @Override public double lerpTargetY() { return clientLerpSteps > 0 ? clientLerpY : getY(); }
+    @Override public double lerpTargetZ() { return clientLerpSteps > 0 ? clientLerpZ : getZ(); }
+    @Override public float lerpTargetXRot() { return clientLerpSteps > 0 ? clientLerpXRot : getXRot(); }
+    @Override public float lerpTargetYRot() { return clientLerpSteps > 0 ? clientLerpYRot : getYRot(); }
 
     @Override
     public void tick() {
         super.tick();
+        if (level().isClientSide() && clientLerpSteps > 0) {
+            lerpPositionAndRotationStep(clientLerpSteps, clientLerpX, clientLerpY, clientLerpZ, clientLerpYRot, clientLerpXRot);
+            clientLerpSteps--;
+        }
         if (weaponCooldown > 0) weaponCooldown -= 1.0;
         if (weaponCooldown < -1.0) weaponCooldown = -1.0;
+        if (mineCooldown > 0) mineCooldown--;
         if (isNoGravity()) setNoGravity(false);
         if (level().isClientSide()) clientTick();
         else serverTick();
@@ -194,29 +285,211 @@ public class RoverEntity extends Entity implements Pilotable, MenuProvider {
         }
         float throttle = Mth.clamp(p.zza, -1f, 1f);
         float steer = Mth.clamp(-p.xxa, -1f, 1f);
+        if (clientExternalActive) {
+            throttle = Mth.clamp(clientExternalThrottle, -1f, 1f);
+            steer = Mth.clamp(clientExternalSteer, -1f, 1f);
+        }
         drive(throttle, steer, false);
     }
 
     private void serverTick() {
+        tickChunkResync();
+        if (remotePilotId != null) {
+            ServerPlayer rp = resolveRemotePilot();
+            if (rp != null) {
+                if (remoteInputTimeout > 0) remoteInputTimeout--;
+                float t = remoteInputTimeout > 0 ? remoteThrottle : 0f;
+                float st = remoteInputTimeout > 0 ? remoteSteer : 0f;
+                entityData.set(DATA_CAM_YAW, Mth.clamp(Mth.wrapDegrees(rp.getYRot() - getYRot()), -MAX_AIM_YAW, MAX_AIM_YAW));
+                entityData.set(DATA_CAM_PITCH, Mth.clamp(rp.getXRot(), -MAX_AIM_UP, MAX_AIM_DOWN));
+                drive(t, st, false);
+                if (level() instanceof ServerLevel sl) {
+                    remoteChunkLoader.update(sl, chunkPosition());
+                    if (remoteCameraOnCraft) streamCameraChunks(sl, rp);
+                }
+                syncParkedOrDrivenVisuals();
+                if (level().getGameTime() % 20 == 0) {
+                    Vec3 dm = getDeltaMovement();
+                    LOG.info("[FPV-REMOTE] rover tick pos=({},{},{}) ground={} onGround={} sim={} speed={} t={} st={} timeout={} delta=({},{},{})",
+                        String.format("%.2f", getX()), String.format("%.2f", getY()), String.format("%.2f", getZ()),
+                        supportedOnGround(), onGround(), simulationSpeed, getSpeed(), t, st, remoteInputTimeout,
+                        String.format("%.3f", dm.x), String.format("%.3f", dm.y), String.format("%.3f", dm.z));
+                }
+            } else {
+                if (level() instanceof ServerLevel sl) remoteChunkLoader.release(sl);
+                drive(0f, 0f, true);
+            }
+            return;
+        }
+        if (level() instanceof ServerLevel sl) remoteChunkLoader.release(sl);
         Entity cp = getControllingPassenger();
         if (cp != null) {
             if (cp instanceof Player p) {
                 entityData.set(DATA_CAM_YAW, Mth.clamp(Mth.wrapDegrees(p.getYRot() - getYRot()), -MAX_AIM_YAW, MAX_AIM_YAW));
                 entityData.set(DATA_CAM_PITCH, Mth.clamp(p.getXRot(), -MAX_AIM_UP, MAX_AIM_DOWN));
             }
-            if (supportedOnGround()) setOnGround(true);
+            if (!isBoat() && supportedOnGround()) setOnGround(true);
             syncParkedOrDrivenVisuals();
             return;
         }
         entityData.set(DATA_CAM_YAW, 0f);
         entityData.set(DATA_CAM_PITCH, 0f);
+        DroneMode mode = getAutoMode();
+        org.restor.fpv.component.FirmwareType fw = firmware();
+        if (mode.isAutonomous() && fw != null) {
+            ServerPlayer owner = resolveCompanionOwner();
+            if (autonomousTick(owner, fw)) {
+                syncParkedOrDrivenVisuals();
+                return;
+            }
+        } else if (mode.isAutonomous()) {
+            entityData.set(DATA_AUTO_MODE, DroneMode.OFF.ordinal());
+        }
         serverTrackValid = false;
         settleParked();
     }
 
+    public boolean hasRemotePilot() { return remotePilotId != null; }
+    public boolean isRemotePilot(ServerPlayer player) { return remotePilotId != null && remotePilotId.equals(player.getUUID()); }
+    public void beginRemoteControl(ServerPlayer player) {
+        LOG.info("[FPV-REMOTE] rover beginRemoteControl player={} existing={}", player.getScoreboardName(), remotePilotId);
+        if (level().isClientSide || remotePilotId != null) return;
+        claimOwner(player);
+        remotePilotId = player.getUUID();
+        remoteThrottle = 0f; remoteSteer = 0f; remoteInputTimeout = 0;
+        remoteCameraOnCraft = false;
+        net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(player,
+            new org.restor.fpv.network.LineOfSightPacket(getId()));
+    }
+    public void endRemoteControl() {
+        LOG.info("[FPV-REMOTE] rover endRemoteControl pilot={}", remotePilotId);
+        if (remotePilotId == null) return;
+        if (level() instanceof ServerLevel sl) remoteChunkLoader.release(sl);
+        ServerPlayer p = level().getServer() != null ? level().getServer().getPlayerList().getPlayer(remotePilotId) : null;
+        remotePilotId = null; remoteThrottle = 0f; remoteSteer = 0f; remoteInputTimeout = 0;
+        if (remoteCameraOnCraft) {
+            remoteCameraOnCraft = false;
+            if (level() instanceof ServerLevel sl) {
+                remoteStream.clear(sl);
+                beginChunkResync(p);
+            }
+            if (p != null) {
+                PilotReturn home = pilotHome(p);
+                if (p.getCamera() == this) p.setCamera(p);
+                if (home != null) sendBackWithoutChangingCamera(p, home);
+                p.setInvisible(false);
+                p.setInvulnerable(dummyPilotWasInvulnerable);
+                PilotSessions.syncFlagsToSelf(p);
+                discardDummy();
+                LOG.info("[FPV-REMOTE] rover camera exit home={} now=({},{},{})",
+                    home == null ? "null" : home.pos().toString(),
+                    String.format("%.2f", p.getX()), String.format("%.2f", p.getY()), String.format("%.2f", p.getZ()));
+                org.restor.fpv.entity.PilotSessions.close(p);
+            }
+        }
+        if (p != null) net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(p,
+            new org.restor.fpv.network.LineOfSightPacket(-1));
+    }
+    public void toggleRemoteCamera(ServerPlayer player) {
+        LOG.info("[FPV-REMOTE] rover toggleRemoteCamera player={} onCraft={} goggles={} eye={} pose={} h={}",
+            player.getScoreboardName(), remoteCameraOnCraft,
+            org.restor.fpv.item.RcLink.hasGoggles(player), getEyeHeight(), getPose(), getBbHeight());
+        if (level().isClientSide || !isRemotePilot(player)) return;
+        if (!remoteCameraOnCraft) {
+            if (!org.restor.fpv.item.RcLink.hasGoggles(player)) {
+                player.displayClientMessage(
+                    net.minecraft.network.chat.Component.translatable("msg.fpv.need_goggles"), true);
+                return;
+            }
+            remoteCameraOnCraft = true;
+            resyncTicks = 0;
+            PilotReturn stationKeep = new PilotReturn(player.level().dimension(), player.position());
+            org.restor.fpv.entity.PilotSessions.open(player, this, stationKeep);
+            dummyPilotWasInvulnerable = player.isInvulnerable();
+            player.setInvulnerable(true);
+            player.setInvisible(true);
+            PilotSessions.syncFlagsToSelf(player);
+            spawnDummy(player, stationKeep.pos());
+            player.setCamera(this);
+            sendBackWithoutChangingCamera(player, stationKeep);
+            player.displayClientMessage(
+                net.minecraft.network.chat.Component.translatable("msg.fpv.camera_drone"), true);
+        } else {
+            remoteCameraOnCraft = false;
+            if (level() instanceof ServerLevel sl) {
+                remoteStream.clear(sl);
+                beginChunkResync(player);
+            }
+            PilotReturn home = pilotHome(player);
+            org.restor.fpv.entity.PilotSessions.close(player);
+            if (player.getCamera() == this) player.setCamera(player);
+            if (home != null) sendBackWithoutChangingCamera(player, home);
+            player.setInvisible(false);
+            player.setInvulnerable(dummyPilotWasInvulnerable);
+            PilotSessions.syncFlagsToSelf(player);
+            discardDummy();
+            LOG.info("[FPV-REMOTE] rover camera off home={} now=({},{},{})",
+                home == null ? "null" : home.pos().toString(),
+                String.format("%.2f", player.getX()), String.format("%.2f", player.getY()), String.format("%.2f", player.getZ()));
+            player.displayClientMessage(
+                net.minecraft.network.chat.Component.translatable("msg.fpv.camera_player"), true);
+        }
+    }
+    private void streamCameraChunks(ServerLevel sl, ServerPlayer pilot) {
+        int vd = sl.getServer() != null ? sl.getServer().getPlayerList().getViewDistance() : 8;
+        remoteStream.update(sl, pilot, chunkPosition(), Math.max(4, Math.min(vd, 12)), 16);
+    }
+    private void beginChunkResync(ServerPlayer pilot) {
+        if (pilot == null) return;
+        resyncPilotId = pilot.getUUID();
+        resyncTicks = 40;
+    }
+    private void tickChunkResync() {
+        if (resyncTicks <= 0 || !(level() instanceof ServerLevel sl)) return;
+        if (resyncPilotId != null && sl.getServer() != null) {
+            ServerPlayer p = sl.getServer().getPlayerList().getPlayer(resyncPilotId);
+            if (p != null) {
+                int vd = sl.getServer().getPlayerList().getViewDistance();
+                remoteStream.update(sl, p, p.chunkPosition(), Math.max(4, Math.min(vd, 12)), 32);
+            }
+        }
+        if (--resyncTicks <= 0) {
+            remoteStream.clear(sl);
+            resyncPilotId = null;
+        }
+    }
+    /** NeoForge's ServerPlayer#setCamera teleports the body to the camera entity; undo that. */
+    private static void sendBackWithoutChangingCamera(ServerPlayer player, PilotReturn home) {
+        if (!(player.level() instanceof ServerLevel sl)) return;
+        if (home == null) return;
+        player.stopRiding();
+        player.teleportTo(home.pos().x, home.pos().y, home.pos().z);
+        player.setDeltaMovement(Vec3.ZERO);
+        player.resetFallDistance();
+    }
+    public void setRemoteDrive(float throttle, float steer) {
+        remoteThrottle = Mth.clamp(throttle, -1f, 1f);
+        remoteSteer = Mth.clamp(steer, -1f, 1f);
+        remoteInputTimeout = 10;
+    }
+    private ServerPlayer resolveRemotePilot() {
+        if (remotePilotId == null) return null;
+        ServerPlayer p = level().getServer() != null ? level().getServer().getPlayerList().getPlayer(remotePilotId) : null;
+        if (p == null || p.isRemoved() || p.level() != level()) { endRemoteControl(); return null; }
+        var tx = org.restor.fpv.item.RcLink.activeTransmitter(p);
+        if (!org.restor.fpv.item.RcLink.hasTransmitter(p) || distanceTo(p) > org.restor.fpv.item.RcLink.range(tx)) { endRemoteControl(); return null; }
+        return p;
+    }
+
     private void settleParked() {
         simulationSpeed = 0f;
-        if (!supportedOnGround()) {
+        if (isBoat() && !Double.isNaN(boatWaterY())) {
+            double target = boatWaterY();
+            double vy = Mth.clamp((target - getY()) * 0.25, -0.15, 0.15);
+            move(MoverType.SELF, new Vec3(0.0, vy, 0.0));
+            setDeltaMovement(Vec3.ZERO);
+            setOnGround(false);
+        } else if (!supportedOnGround()) {
             double vy = getDeltaMovement().y - GRAVITY * 0.05 / 20.0;
             Vec3 before = position();
             move(MoverType.SELF, new Vec3(0.0, vy, 0.0));
@@ -255,11 +528,11 @@ public class RoverEntity extends Entity implements Pilotable, MenuProvider {
         double yawRad = Math.toRadians(getYRot());
         double forwardDist = dx * (-Math.sin(yawRad)) + dz * Math.cos(yawRad);
         if (Math.abs(forwardDist) < 1.0E-4) forwardDist = 0.0;
-        float speed = (float) (forwardDist / 0.05f);
+        float speed = remotePilotId != null ? simulationSpeed : (float) (forwardDist / 0.05f);
         if (Math.abs(speed) < 0.03f) speed = 0f;
-        simulationSpeed = speed;
-        float steer = Mth.clamp(yawDelta / (TANK_TURN_RATE * 0.05f) * (speed < -0.05f ? -1f : 1f), -1f, 1f);
-        float turnDist = (float) Math.toRadians(yawDelta) * TRACK_HALF;
+        if (remotePilotId == null) simulationSpeed = speed;
+        float steer = Mth.clamp(yawDelta / (turnRate() * 0.05f) * (speed < -0.05f ? -1f : 1f), -1f, 1f);
+        float turnDist = (float) Math.toRadians(yawDelta) * trackHalf();
         float spinL = entityData.get(DATA_WHEEL_SPIN)
             + (float) Math.toDegrees((forwardDist + turnDist) / WHEEL_RADIUS_M);
         float spinR = entityData.get(DATA_WHEEL_SPIN_R)
@@ -275,17 +548,18 @@ public class RoverEntity extends Entity implements Pilotable, MenuProvider {
 
     private void drive(float throttle, float steer, boolean brake) {
         float dt = 0.05f;
-        boolean grounded = supportedOnGround();
+        boolean boatWater = isBoat() && !Double.isNaN(boatWaterY());
+        boolean grounded = boatWater || supportedOnGround();
         float speed = simulationSpeed;
         float accel = 0f;
         if (grounded) {
             if (throttle > 0.05f) {
                 if (speed < 0f) accel += BRAKE * throttle;
-                else if (speed < MAX_FORWARD) accel += ACCEL * throttle;
+                else if (speed < maxForwardSpeed()) accel += acceleration() * throttle;
             } else if (throttle < -0.05f) {
                 float reverse = -throttle;
                 if (speed > 0.15f) accel -= BRAKE * reverse;
-                else if (speed > -MAX_REVERSE) accel -= ACCEL * 0.7f * reverse;
+                else if (speed > -maxReverseSpeed()) accel -= acceleration() * 0.7f * reverse;
             }
             if (Math.abs(throttle) <= 0.05f && !brake) {
                 float drag = Math.min(Math.abs(speed) / dt, DRAG);
@@ -309,7 +583,7 @@ public class RoverEntity extends Entity implements Pilotable, MenuProvider {
                 accel -= Math.signum(speed) * BRAKE;
             }
         }
-        if (!hardStop) speed = Mth.clamp(speed + accel * dt, -MAX_REVERSE, MAX_FORWARD);
+        if (!hardStop) speed = Mth.clamp(speed + accel * dt, -maxReverseSpeed(), maxForwardSpeed());
         if (Math.abs(speed) < 0.03f && (Math.abs(throttle) <= 0.05f || brake)) speed = 0f;
         if (brake && Math.abs(speed) < 0.05f) speed = 0f;
 
@@ -317,10 +591,10 @@ public class RoverEntity extends Entity implements Pilotable, MenuProvider {
         float yawRate = 0f;
         if (grounded && Math.abs(steer) > 0.05f) {
             // Like a real vehicle, steering flips when backing up: S+D swings the rear right.
-            yawRate = steer * TANK_TURN_RATE * (speed < -0.05f ? -1f : 1f);
+            yawRate = steer * turnRate() * (speed < -0.05f ? -1f : 1f);
             setYRot(Mth.wrapDegrees(getYRot() + yawRate * dt));
         }
-        float turnSpeed = (float) Math.toRadians(yawRate) * TRACK_HALF;
+        float turnSpeed = (float) Math.toRadians(yawRate) * trackHalf();
         float leftTrack = speed + turnSpeed;
         float rightTrack = speed - turnSpeed;
         simulationSpeed = speed;
@@ -331,12 +605,14 @@ public class RoverEntity extends Entity implements Pilotable, MenuProvider {
         double dx = fx * step, dz = fz * step;
         Vec3 before = position();
         double vy = getDeltaMovement().y;
-        if (grounded && vy <= 0) vy = 0;
+        if (boatWater) {
+            vy = Mth.clamp((boatWaterY() - getY()) * 0.25, -0.15, 0.15);
+        } else if (grounded && vy <= 0) vy = 0;
         else vy -= GRAVITY * dt / 20.0;
         move(MoverType.SELF, new Vec3(dx, vy, dz));
         Vec3 moved = position().subtract(before);
         boolean steppedUp = false;
-        if (grounded && horizontalCollision) {
+        if (!isBoat() && grounded && horizontalCollision) {
             // Deterministic step-up: try the lowest free step first so slabs and full
             // blocks both climb cleanly, and send the same final target to the server.
             double remX = before.x + dx - getX();
@@ -355,9 +631,9 @@ public class RoverEntity extends Entity implements Pilotable, MenuProvider {
         if (horizontalCollision && !steppedUp) speed *= 0.35f;
         // Entity.move clears onGround when moving purely horizontally; restore it
         // from the support probe so the next tick keeps traction and steering.
-        boolean stillGrounded = supportedOnGround();
-        if (stillGrounded) setOnGround(true);
-        if (grounded && !stillGrounded && !steppedUp && vy <= 0.0) {
+        boolean stillGrounded = boatWater || supportedOnGround();
+        if (stillGrounded && !isBoat()) setOnGround(true);
+        if (!isBoat() && grounded && !stillGrounded && !steppedUp && vy <= 0.0) {
             // Snap down small ledges/slabs so the rover does not float and lose steering.
             if (!level().noCollision(this, getBoundingBox().move(0.0, -1.1, 0.0))) {
                 double yBefore = getY();
@@ -398,6 +674,25 @@ public class RoverEntity extends Entity implements Pilotable, MenuProvider {
         return !level().noCollision(this, getBoundingBox().move(0.0, -0.08, 0.0));
     }
 
+    public float maxForwardSpeed() { return MAX_FORWARD; }
+    public float maxReverseSpeed() { return MAX_REVERSE; }
+    public float acceleration() { return ACCEL; }
+    public float turnRate() { return TANK_TURN_RATE; }
+    public float trackHalf() { return TRACK_HALF; }
+    public float modelScale() { return CAMERA_SCALE; }
+    public boolean isTracked() { return false; }
+    public boolean isBoat() { return false; }
+
+    private double boatWaterY() {
+        net.minecraft.core.BlockPos p = blockPosition();
+        if (level().getFluidState(p).is(net.minecraft.tags.FluidTags.WATER)) return p.getY() + 0.82;
+        if (level().getFluidState(p.below()).is(net.minecraft.tags.FluidTags.WATER)) return p.getY() - 0.18;
+        return Double.NaN;
+    }
+    public ItemStack dropItemStack() {
+        return new ItemStack(org.restor.fpv.item.ModItems.ROVER_4X4.get());
+    }
+
     public float getSpeed() { return clientDriving ? localSpeed : entityData.get(DATA_SPEED); }
     public float getCamYaw() { return entityData.get(DATA_CAM_YAW); }
     public float getCamPitch() { return entityData.get(DATA_CAM_PITCH); }
@@ -407,7 +702,7 @@ public class RoverEntity extends Entity implements Pilotable, MenuProvider {
     public float getWheelSpinDegrees(float partialTick) { return getLeftWheelSpinDegrees(partialTick); }
     public float getLeftWheelSpinDegrees(float partialTick) {
         float base = clientDriving ? localWheelSpinL : entityData.get(DATA_WHEEL_SPIN);
-        float turn = (float) Math.toRadians(getSteer() * TANK_TURN_RATE) * TRACK_HALF
+        float turn = (float) Math.toRadians(getSteer() * turnRate()) * trackHalf()
             * (getSpeed() < -0.05f ? -1f : 1f);
         float trackSpeed = getSpeed() + turn;
         if (Math.abs(trackSpeed) < 0.03f) return base;
@@ -415,7 +710,7 @@ public class RoverEntity extends Entity implements Pilotable, MenuProvider {
     }
     public float getRightWheelSpinDegrees(float partialTick) {
         float base = clientDriving ? localWheelSpinR : entityData.get(DATA_WHEEL_SPIN_R);
-        float turn = (float) Math.toRadians(getSteer() * TANK_TURN_RATE) * TRACK_HALF
+        float turn = (float) Math.toRadians(getSteer() * turnRate()) * trackHalf()
             * (getSpeed() < -0.05f ? -1f : 1f);
         float trackSpeed = getSpeed() - turn;
         if (Math.abs(trackSpeed) < 0.03f) return base;
@@ -426,15 +721,232 @@ public class RoverEntity extends Entity implements Pilotable, MenuProvider {
 
     @Override
     public InteractionResult interact(Player player, InteractionHand hand) {
+        if (org.restor.fpv.item.RcLink.tryBindCraft(player, hand, this)) return net.minecraft.world.InteractionResult.sidedSuccess(player.level().isClientSide);
+        org.restor.fpv.entity.CarriedCargoEntity carried = org.restor.fpv.entity.CargoCarry.findCarried(player);
+        if (carried != null) {
+            if (!level().isClientSide && player instanceof ServerPlayer sp) {
+                org.restor.fpv.entity.CargoCarry.putIntoRover(this, carried, sp);
+            }
+            return InteractionResult.sidedSuccess(level().isClientSide);
+        }
         if (player.isSecondaryUseActive()) {
             if (!level().isClientSide() && player instanceof ServerPlayer sp) openCargoMenu(sp);
             return InteractionResult.SUCCESS;
+        }
+        if (!level().isClientSide() && player instanceof ServerPlayer sp) {
+            if (firmware() != null && getAutoMode().isAutonomous()) {
+                cycleMode(sp);
+                return InteractionResult.SUCCESS;
+            }
+            claimOwner(sp);
         }
         if (!level().isClientSide() && !hasPassenger(player)) {
             if (player instanceof ServerPlayer sp && !mountPilot(sp)) return InteractionResult.PASS;
             return InteractionResult.SUCCESS;
         }
         return InteractionResult.PASS;
+    }
+
+    // ------------------------------------------------------------------ autonomous firmware
+
+    public org.restor.fpv.component.FirmwareType firmware() {
+        for (int i = 0; i < 2; i++) {
+            ItemStack stack = entityData.get(slotData(i));
+            if (!stack.isEmpty() && stack.getItem() instanceof org.restor.fpv.component.FirmwareItem fi) {
+                return fi.getFirmwareType();
+            }
+        }
+        return null;
+    }
+
+    public DroneMode getAutoMode() {
+        return DroneMode.byOrdinal(entityData.get(DATA_AUTO_MODE));
+    }
+
+    public boolean isAutonomous() {
+        return getAutoMode().isAutonomous();
+    }
+
+    public void claimOwner(Player player) {
+        if (!level().isClientSide() && companionOwnerId == null && player != null) {
+            companionOwnerId = player.getUUID();
+        }
+    }
+
+    private ServerPlayer resolveCompanionOwner() {
+        if (companionOwnerId == null || level().getServer() == null) return null;
+        ServerPlayer p = level().getServer().getPlayerList().getPlayer(companionOwnerId);
+        return p != null && !p.isRemoved() && p.level() == level() ? p : null;
+    }
+
+    public void setGuardAnchor(BlockPos pos) {
+        anchor = pos;
+    }
+
+    public void setRecalled(boolean value) {
+        recalled = value;
+        if (value) autoTarget = null;
+    }
+
+    public void cycleMode(Player player) {
+        org.restor.fpv.component.FirmwareType fw = firmware();
+        if (fw == null) {
+            player.displayClientMessage(Component.translatable("msg.fpv.mode_needs_firmware"), true);
+            return;
+        }
+        setAutoMode(fw.next(getAutoMode()), player);
+    }
+
+    public void setAutoMode(DroneMode mode, Player player) {
+        if (level().isClientSide()) return;
+        autoTarget = null;
+        targetScanCooldown = 0;
+        aiStuckTicks = 0;
+        aiReverseTicks = 0;
+        if (mode.isAutonomous()) {
+            claimOwner(player);
+            if (mode.isAnchored() && anchor == null) anchor = blockPosition();
+        } else {
+            recalled = false;
+        }
+        entityData.set(DATA_AUTO_MODE, mode.ordinal());
+        if (player != null) {
+            player.displayClientMessage(Component.translatable("msg.fpv.mode_set",
+                Component.translatable(mode.translationKey())), true);
+        }
+    }
+
+    private boolean autonomousTick(ServerPlayer owner, org.restor.fpv.component.FirmwareType fw) {
+        DroneMode mode = getAutoMode();
+        boolean needsOwner = mode == DroneMode.FOLLOW || mode == DroneMode.GUARD_PLAYER;
+        if (needsOwner && owner == null) return false;
+        if (mode.isAnchored() && anchor == null) anchor = blockPosition();
+
+        if (!recalled && (mode.engagesHostiles() || mode == DroneMode.PATROL)) {
+            refreshAutoTarget(owner, fw);
+        }
+
+        Vec3 center = mode.isAnchored()
+            ? Vec3.atCenterOf(anchor)
+            : owner != null ? owner.position() : position();
+        boolean engaging = autoTarget != null && autoTarget.isAlive() && fw.canFight();
+        Vec3 goal = null;
+
+        if (engaging) {
+            Vec3 to = autoTarget.position().subtract(position());
+            double flat = Math.sqrt(to.x * to.x + to.z * to.z);
+            if (flat > 10.0) goal = autoTarget.position();
+        } else if (mode == DroneMode.PATROL || mode == DroneMode.GUARD_AREA) {
+            patrolPhase += 0.025f;
+            double radius = mode == DroneMode.PATROL ? 8.0 : 5.0;
+            goal = center.add(Math.cos(patrolPhase) * radius, 0.0, Math.sin(patrolPhase) * radius);
+        } else if (mode == DroneMode.GUARD_PLAYER) {
+            if (center.distanceToSqr(position()) > 49.0) goal = center;
+        } else if (mode == DroneMode.FOLLOW) {
+            if (owner != null && owner.position().distanceToSqr(position()) > 20.25) goal = owner.position();
+        }
+
+        double beforeX = getX();
+        double beforeZ = getZ();
+        float throttle = 0f;
+        float steer = 0f;
+        boolean brake = false;
+
+        if (engaging) {
+            Vec3 to = autoTarget.position().subtract(position());
+            float desiredYaw = (float) Math.toDegrees(Math.atan2(-to.x, to.z));
+            float yawErr = Mth.wrapDegrees(desiredYaw - getYRot());
+            steer = Mth.clamp(yawErr / 30f, -1f, 1f);
+            boolean inRange = to.lengthSqr() <= 14.0 * 14.0;
+            brake = inRange;
+            if (!inRange) throttle = 0.55f;
+        } else if (goal != null) {
+            Vec3 delta = goal.subtract(position());
+            double flat = Math.sqrt(delta.x * delta.x + delta.z * delta.z);
+            if (flat > 1.8) {
+                float desiredYaw = (float) Math.toDegrees(Math.atan2(-delta.x, delta.z));
+                float yawErr = Mth.wrapDegrees(desiredYaw - getYRot());
+                steer = Mth.clamp(yawErr / 35f, -1f, 1f);
+                throttle = Math.abs(yawErr) > 75f ? 0.18f : Mth.clamp((float) (flat / 6.0), 0.25f, 0.75f);
+                if (flat < 3.5) throttle = 0.2f;
+            } else {
+                brake = true;
+            }
+        } else {
+            brake = true;
+        }
+
+        if (aiReverseTicks > 0) {
+            aiReverseTicks--;
+            throttle = -0.65f;
+            steer = -steer;
+            brake = false;
+        } else {
+            double moved = Math.hypot(getX() - aiLastX, getZ() - aiLastZ);
+            if (Math.abs(throttle) > 0.05f && moved < 0.02) {
+                aiStuckTicks++;
+                if (aiStuckTicks > 30) {
+                    aiStuckTicks = 0;
+                    aiReverseTicks = 22;
+                    patrolPhase += 1.1f;
+                }
+            } else {
+                aiStuckTicks = 0;
+            }
+        }
+        drive(throttle, steer, brake);
+        aiLastX = beforeX;
+        aiLastZ = beforeZ;
+
+        if (owner != null && engaging && hasCombatModule()) {
+            aiWeaponTick(owner, autoTarget);
+        }
+        return true;
+    }
+
+    private void refreshAutoTarget(ServerPlayer owner, org.restor.fpv.component.FirmwareType fw) {
+        Vec3 post = getAutoMode().isAnchored() && anchor != null
+            ? Vec3.atCenterOf(anchor) : owner != null ? owner.position() : position();
+        if (autoTarget != null && (autoTarget.isRemoved() || !autoTarget.isAlive()
+            || autoTarget.distanceToSqr(post) > GUARD_RADIUS * GUARD_RADIUS * 2.25)) {
+            autoTarget = null;
+        }
+        if (--targetScanCooldown > 0) return;
+        targetScanCooldown = 10;
+        if (fw == null || !(fw.canFight() || fw.marksTargets())) {
+            autoTarget = null;
+            return;
+        }
+        LivingEntity best = null;
+        double bestSqr = Double.MAX_VALUE;
+        AABB area = AABB.ofSize(post, GUARD_RADIUS * 2, GUARD_RADIUS, GUARD_RADIUS * 2);
+        for (Monster m : level().getEntitiesOfClass(Monster.class, area)) {
+            if (!m.isAlive()) continue;
+            if (owner != null && (owner.isAlliedTo(m) || m.isAlliedTo(owner))) continue;
+            if (m.distanceToSqr(post) > GUARD_RADIUS * GUARD_RADIUS) continue;
+            if (fw.marksTargets()) {
+                m.addEffect(new MobEffectInstance(MobEffects.GLOWING, MARK_DURATION, 0, false, false));
+            }
+            double d = m.distanceToSqr(this);
+            if (d < bestSqr) {
+                bestSqr = d;
+                best = m;
+            }
+        }
+        autoTarget = fw.canFight() ? best : null;
+    }
+
+    private void aiWeaponTick(ServerPlayer owner, LivingEntity target) {
+        if (weaponCooldown > 0) return;
+        if (distanceToSqr(target) > 14.0 * 14.0) return;
+        Vec3 from = weaponPivotWorld();
+        Vec3 to = target.getEyePosition();
+        boolean clear = level().clip(new net.minecraft.world.level.ClipContext(from, to,
+            net.minecraft.world.level.ClipContext.Block.COLLIDER,
+            net.minecraft.world.level.ClipContext.Fluid.NONE, this)).getType()
+            == net.minecraft.world.phys.HitResult.Type.MISS;
+        if (!clear) return;
+        fireCombatToward(owner, to);
     }
 
     // ------------------------------------------------------------------ cargo bay / chest
@@ -445,8 +957,12 @@ public class RoverEntity extends Entity implements Pilotable, MenuProvider {
     public static boolean isCombatModule(ItemStack stack) {
         return stack.is(org.restor.fpv.item.ModItems.MODULE_COMBAT.get());
     }
+    public static boolean isMineModule(ItemStack stack) {
+        return stack.is(org.restor.fpv.item.ModItems.MODULE_MINE_LAYER.get());
+    }
     public static boolean isValidModule(ItemStack stack) {
-        return isCargoModule(stack) || isCombatModule(stack);
+        return isCargoModule(stack) || isCombatModule(stack) || isMineModule(stack)
+            || stack.getItem() instanceof org.restor.fpv.component.FirmwareItem;
     }
 
     /** Chests, barrels, shulker boxes and modded backpack/bag items with storage. */
@@ -469,10 +985,16 @@ public class RoverEntity extends Entity implements Pilotable, MenuProvider {
 
     private static EntityDataAccessor<ItemStack> slotData(int index) {
         return switch (index) {
-            case SLOT_CARGO_0 -> DATA_SLOT_ITEM_1;
-            case SLOT_CARGO_1 -> DATA_SLOT_ITEM_2;
-            case SLOT_WEAPON -> DATA_SLOT_ITEM_3;
-            case SLOT_AMMO -> DATA_SLOT_ITEM_4;
+            case SLOT_MODULE_AUX -> DATA_SLOT_ITEM_1;
+            case SLOT_CARGO_0 -> DATA_SLOT_ITEM_2;
+            case SLOT_CARGO_1 -> DATA_SLOT_ITEM_3;
+            case SLOT_WEAPON -> DATA_SLOT_ITEM_4;
+            case SLOT_AMMO -> DATA_SLOT_ITEM_5;
+            case 6 -> DATA_SLOT_ITEM_6;
+            case 7 -> DATA_SLOT_ITEM_7;
+            case 8 -> DATA_SLOT_ITEM_8;
+            case 9 -> DATA_SLOT_ITEM_9;
+            case 10 -> DATA_SLOT_ITEM_10;
             default -> DATA_SLOT_ITEM_0;
         };
     }
@@ -481,13 +1003,17 @@ public class RoverEntity extends Entity implements Pilotable, MenuProvider {
     public SimpleContainer slotInventory(int index) { return slotInventories[index]; }
     public boolean hasCargoModule() { return entityData.get(DATA_HAS_MODULE); }
     public boolean hasCombatModule() { return entityData.get(DATA_HAS_COMBAT); }
-    public boolean hasAnyModule() { return hasCargoModule() || hasCombatModule(); }
+    public boolean hasMineModule() { return entityData.get(DATA_HAS_MINE); }
+    public boolean hasAnyModule() { return hasCargoModule() || hasCombatModule() || hasMineModule(); }
     public boolean isSlotUnlocked(int index) {
-        if (index == SLOT_MODULE) return true;
+        if (index == SLOT_MODULE || index == SLOT_MODULE_AUX) return true;
         if (index == SLOT_CARGO_0 || index == SLOT_CARGO_1) return hasCargoModule();
-        return index == SLOT_WEAPON || index == SLOT_AMMO ? hasCombatModule() : false;
+        return index == SLOT_WEAPON || (index >= SLOT_AMMO && index < SLOT_COUNT) ? hasCombatModule() : false;
     }
-    public ItemStack getSlotItem(int index) { return entityData.get(slotData(index)).copy(); }
+    public ItemStack getSlotItem(int index) {
+        if (index < 0 || index >= SLOT_COUNT) return ItemStack.EMPTY;
+        return entityData.get(slotData(index)).copy();
+    }
     public boolean hasOpenableInSlot(int index) {
         return index >= 0 && index < CONTAINER_SLOTS && isSlotUnlocked(index)
             && isOpenable(slotItems[index].getItem(0));
@@ -496,7 +1022,7 @@ public class RoverEntity extends Entity implements Pilotable, MenuProvider {
     private void onSlotChanged(int index) {
         if (level().isClientSide()) return;
         ItemStack now = slotItems[index].getItem(0);
-        entityData.set(slotData(index), now.copy());
+        if (index <= SLOT_AMMO_END) entityData.set(slotData(index), now.copy());
         net.minecraft.world.item.Item nowItem = now.getItem();
         if (lastSlotItems[index] != nowItem) {
             if (index < CONTAINER_SLOTS && !slotInventories[index].isEmpty()) {
@@ -505,9 +1031,12 @@ public class RoverEntity extends Entity implements Pilotable, MenuProvider {
             }
             lastSlotItems[index] = nowItem;
         }
-        if (index == SLOT_MODULE) {
-            boolean nowCargo = isCargoModule(now);
-            boolean nowCombat = isCombatModule(now);
+        if (index == SLOT_MODULE || index == SLOT_MODULE_AUX) {
+            ItemStack m0 = slotItems[SLOT_MODULE].getItem(0);
+            ItemStack m1 = slotItems[SLOT_MODULE_AUX].getItem(0);
+            boolean nowCargo = isCargoModule(m0) || isCargoModule(m1);
+            boolean nowCombat = isCombatModule(m0) || isCombatModule(m1);
+            boolean nowMine = isMineModule(m0) || isMineModule(m1);
             if (nowCargo != entityData.get(DATA_HAS_MODULE)) {
                 entityData.set(DATA_HAS_MODULE, nowCargo);
                 if (!nowCargo) {
@@ -519,8 +1048,13 @@ public class RoverEntity extends Entity implements Pilotable, MenuProvider {
                 entityData.set(DATA_HAS_COMBAT, nowCombat);
                 if (!nowCombat) {
                     dropSlot(SLOT_WEAPON);
-                    dropSlot(SLOT_AMMO);
+                    for (int i = SLOT_AMMO; i < SLOT_COUNT; i++) dropSlot(i);
                 }
+            }
+            entityData.set(DATA_HAS_MINE, nowMine);
+            if (firmware() == null && getAutoMode().isAutonomous()) {
+                entityData.set(DATA_AUTO_MODE, DroneMode.OFF.ordinal());
+                autoTarget = null;
             }
         }
     }
@@ -535,7 +1069,7 @@ public class RoverEntity extends Entity implements Pilotable, MenuProvider {
             slotInventories[index].clearContent();
         }
         slotItems[index].clearContent();
-        entityData.set(slotData(index), ItemStack.EMPTY);
+        if (index <= SLOT_AMMO_END) entityData.set(slotData(index), ItemStack.EMPTY);
         lastSlotItems[index] = net.minecraft.world.item.Items.AIR;
     }
 
@@ -574,8 +1108,12 @@ public class RoverEntity extends Entity implements Pilotable, MenuProvider {
 
     /** F key while driving: fire the combat module, otherwise try the docked transmitter. */
     public void onRoverUseKey(ServerPlayer player, boolean freshClick) {
+        onRoverUseKey(player, freshClick, null);
+    }
+
+    public void onRoverUseKey(ServerPlayer player, boolean freshClick, Vec3 muzzleLocal) {
         if (hasCombatModule()) {
-            fireCombatWeapon(player, freshClick);
+            fireCombatWeapon(player, freshClick, muzzleLocal);
             return;
         }
         useBoundTransmitter(player);
@@ -584,28 +1122,127 @@ public class RoverEntity extends Entity implements Pilotable, MenuProvider {
     public void reloadCombatWeapon(ServerPlayer player) {
         if (level().isClientSide() || weaponCooldown > 0 || !hasCombatModule()) return;
         ItemStack weapon = slotItems[SLOT_WEAPON].getItem(0);
-        ItemStack ammo = slotItems[SLOT_AMMO].getItem(0);
         if (weapon.isEmpty()) return;
-        org.restor.fpv.combat.WeaponSupport.ReloadResult result =
-            org.restor.fpv.combat.WeaponSupport.reload((net.minecraft.server.level.ServerLevel) level(),
-                player, weapon, ammo);
-        if (!result.reloaded()) return;
-        weaponCooldown = Math.max(1, result.cooldownTicks());
-        if (result.updatedWeapon() != null) {
-            slotItems[SLOT_WEAPON].setItem(0, result.updatedWeapon().isEmpty()
-                ? ItemStack.EMPTY : result.updatedWeapon().copy());
+        net.minecraft.server.level.ServerLevel sl = (net.minecraft.server.level.ServerLevel) level();
+        int[] order = new int[SLOT_COUNT];
+        int n = 0;
+        for (int i = SLOT_AMMO; i < SLOT_COUNT; i++) {
+            ItemStack st = slotItems[i].getItem(0);
+            if (!st.isEmpty() && org.restor.fpv.combat.WeaponSupport.isCompatibleAmmo(weapon, st)) order[n++] = i;
         }
-        if (result.ammoConsumed() > 0 && !ammo.isEmpty() && !player.getAbilities().instabuild) {
-            ItemStack rest = ammo.copy();
-            rest.shrink(Math.min(rest.getCount(), result.ammoConsumed()));
-            slotItems[SLOT_AMMO].setItem(0, rest.isEmpty() ? ItemStack.EMPTY : rest);
+        for (int i = SLOT_AMMO; i < SLOT_COUNT; i++) {
+            ItemStack st = slotItems[i].getItem(0);
+            if (!st.isEmpty() && !org.restor.fpv.combat.WeaponSupport.isCompatibleAmmo(weapon, st)) order[n++] = i;
         }
+        boolean any = false;
+        int cooldown = 0;
+        for (int k = 0; k < n; k++) {
+            int slot = order[k];
+            ItemStack candidate = slotItems[slot].getItem(0);
+            if (candidate.isEmpty()) continue;
+            org.restor.fpv.combat.WeaponSupport.ReloadResult result =
+                org.restor.fpv.combat.WeaponSupport.reload(sl, player, weapon, candidate);
+            if (!result.reloaded()) continue;
+            any = true;
+            cooldown = Math.max(cooldown, result.cooldownTicks());
+            if (result.updatedWeapon() != null) {
+                weapon = result.updatedWeapon().isEmpty() ? ItemStack.EMPTY : result.updatedWeapon().copy();
+                slotItems[SLOT_WEAPON].setItem(0, weapon);
+            }
+            if (weapon.isEmpty()) break;
+            if (result.updatedAmmo() != null) {
+                slotItems[slot].setItem(0, result.updatedAmmo().isEmpty() ? ItemStack.EMPTY : result.updatedAmmo().copy());
+            } else if (result.ammoConsumed() > 0) {
+                ItemStack stack = slotItems[slot].getItem(0);
+                if (!stack.isEmpty()) {
+                    ItemStack rest = stack.copy();
+                    rest.shrink(Math.min(rest.getCount(), result.ammoConsumed()));
+                    slotItems[slot].setItem(0, rest.isEmpty() ? ItemStack.EMPTY : rest);
+                }
+            }
+        }
+        if (!any) {
+            org.restor.fpv.combat.WeaponSupport.ReloadResult result =
+                org.restor.fpv.combat.WeaponSupport.reload(sl, player, weapon, ItemStack.EMPTY);
+            if (result.reloaded()) {
+                any = true;
+                cooldown = result.cooldownTicks();
+                if (result.updatedWeapon() != null) {
+                    slotItems[SLOT_WEAPON].setItem(0, result.updatedWeapon().isEmpty()
+                        ? ItemStack.EMPTY : result.updatedWeapon().copy());
+                }
+            }
+        }
+        if (any) weaponCooldown = Math.max(1, cooldown);
+    }
+
+    @Override
+    public net.minecraft.world.Container[] carrierContainers() {
+        return slotItems;
+    }
+
+    @Override
+    public boolean canDeployCraft(ServerPlayer player) {
+        return player.getVehicle() == this;
+    }
+
+    public void dropMine(ServerPlayer player) {
+        if (level().isClientSide() || mineCooldown > 0 || !hasMineModule()) return;
+        boolean wantAt = player.getMainHandItem().is(org.restor.fpv.item.ModItems.MINE_AT.get())
+            || player.getOffhandItem().is(org.restor.fpv.item.ModItems.MINE_AT.get());
+        net.minecraft.world.item.Item ap = org.restor.fpv.item.ModItems.MINE_AP.get();
+        net.minecraft.world.item.Item at = org.restor.fpv.item.ModItems.MINE_AT.get();
+        int apSlot = findPlayerItemSlot(player, ap);
+        int atSlot = findPlayerItemSlot(player, at);
+        net.minecraft.world.item.Item chosen = null;
+        int slot = -1;
+        if (wantAt && atSlot >= 0) { chosen = at; slot = atSlot; }
+        else if (!wantAt && apSlot >= 0) { chosen = ap; slot = apSlot; }
+        else if (atSlot >= 0) { chosen = at; slot = atSlot; }
+        else if (apSlot >= 0) { chosen = ap; slot = apSlot; }
+        else if (player.getAbilities().instabuild) { chosen = wantAt ? at : ap; }
+        if (chosen == null) {
+            player.displayClientMessage(Component.translatable("msg.fpv.rover.no_mines"), true);
+            return;
+        }
+        double yawRad = Math.toRadians(getYRot());
+        double fx = -Math.sin(yawRad), fz = Math.cos(yawRad);
+        double bx = getX() - fx * 1.45, bz = getZ() - fz * 1.45;
+        Vec3 from = new Vec3(bx, getY() + 0.6, bz);
+        Vec3 to = new Vec3(bx, getY() - 2.0, bz);
+        net.minecraft.world.phys.BlockHitResult hit = level().clip(new net.minecraft.world.level.ClipContext(
+            from, to, net.minecraft.world.level.ClipContext.Block.COLLIDER,
+            net.minecraft.world.level.ClipContext.Fluid.NONE, this));
+        Vec3 atPos = hit.getType() == net.minecraft.world.phys.HitResult.Type.BLOCK
+            ? hit.getLocation().add(0.0, 0.02, 0.0) : new Vec3(bx, getY() + 0.05, bz);
+        MineEntity mine = new MineEntity(ModEntities.MINE.get(), level());
+        mine.setAntiTank(chosen == at);
+        mine.setOwnerUuid(player.getUUID());
+        mine.setPos(atPos);
+        if (!level().addFreshEntity(mine)) return;
+        if (slot >= 0 && !player.getAbilities().instabuild) {
+            ItemStack st = player.getInventory().getItem(slot);
+            st.shrink(1);
+            player.getInventory().setChanged();
+        }
+        mineCooldown = 10;
+    }
+
+    private static int findPlayerItemSlot(Player player, net.minecraft.world.item.Item item) {
+        var inv = player.getInventory();
+        for (int i = 0; i < inv.getContainerSize(); i++) {
+            if (inv.getItem(i).getItem() == item) return i;
+        }
+        return -1;
     }
 
     public void fireCombatWeapon(ServerPlayer player, boolean freshClick) {
+        fireCombatWeapon(player, freshClick, null);
+    }
+
+    public void fireCombatWeapon(ServerPlayer player, boolean freshClick, Vec3 muzzleLocal) {
         if (level().isClientSide() || weaponCooldown > 0 || !hasCombatModule()) return;
         ItemStack weapon = slotItems[SLOT_WEAPON].getItem(0);
-        ItemStack ammo = slotItems[SLOT_AMMO].getItem(0);
         if (weapon.isEmpty()) return;
         if (!freshClick && org.restor.fpv.combat.WeaponSupport.requiresFreshClick(weapon)) return;
         float aimYaw = Mth.clamp(Mth.wrapDegrees(player.getYRot() - getYRot()), -MAX_AIM_YAW, MAX_AIM_YAW);
@@ -614,41 +1251,73 @@ public class RoverEntity extends Entity implements Pilotable, MenuProvider {
         double pitchRad = Math.toRadians(aimPitch);
         Vec3 dir = new Vec3(-Math.sin(yawRad) * Math.cos(pitchRad),
             -Math.sin(pitchRad), Math.cos(yawRad) * Math.cos(pitchRad)).normalize();
-        Vec3 muzzle = weaponMuzzle(dir);
+        dischargeCombatWeapon(player, dir, muzzleLocal, aimYaw, aimPitch);
+    }
+
+    /** AI gunner: aim straight at a world point; the owner is still the credit/ammo holder. */
+    private boolean fireCombatToward(ServerPlayer player, Vec3 point) {
+        if (level().isClientSide() || weaponCooldown > 0 || !hasCombatModule()) return false;
+        ItemStack weapon = slotItems[SLOT_WEAPON].getItem(0);
+        if (weapon.isEmpty()) return false;
+        Vec3 dir = point.subtract(weaponPivotWorld());
+        if (dir.lengthSqr() < 1.0e-4) return false;
+        dir = dir.normalize();
+        return dischargeCombatWeapon(player, dir, null, 0f, 0f);
+    }
+
+    private boolean dischargeCombatWeapon(ServerPlayer player, Vec3 dir) {
+        return dischargeCombatWeapon(player, dir, null, 0f, 0f);
+    }
+
+    private boolean dischargeCombatWeapon(ServerPlayer player, Vec3 dir, Vec3 muzzleLocal, float aimYaw, float aimPitch) {
+        ItemStack weapon = slotItems[SLOT_WEAPON].getItem(0);
+        if (weapon.isEmpty() || level().isClientSide()) return false;
+        int ammoSlot = findCompatibleAmmoSlot(weapon);
+        ItemStack ammo = ammoSlot >= 0 ? slotItems[ammoSlot].getItem(0) : ItemStack.EMPTY;
+        Vec3 muzzle = weaponMuzzle(dir, muzzleLocal, aimYaw, aimPitch);
         projectilePickImmuneUntil = level().getGameTime() + 4;
-        Vec3 origin = muzzle;
         org.restor.fpv.combat.WeaponSupport.FireResult result =
             org.restor.fpv.combat.WeaponSupport.fire((net.minecraft.server.level.ServerLevel) level(),
-                player, weapon, ammo, origin, dir);
-        if (!result.fired()) return;
+                player, weapon, ammo, muzzle, dir);
+        if (!result.fired()) return false;
         double base = Math.max(0.0, result.cooldownTicks());
         weaponCooldown = Math.max(-1.0, Math.min(0.0, weaponCooldown)) + base;
         if (result.updatedWeapon() != null) {
             slotItems[SLOT_WEAPON].setItem(0, result.updatedWeapon().isEmpty()
                 ? ItemStack.EMPTY : result.updatedWeapon().copy());
         }
-        if (result.consumeAmmo() && !ammo.isEmpty() && !player.getAbilities().instabuild) {
+        if (result.consumeAmmo() && ammoSlot >= 0 && !ammo.isEmpty() && !player.getAbilities().instabuild) {
             ItemStack rest = ammo.copy();
             rest.shrink(1);
-            slotItems[SLOT_AMMO].setItem(0, rest.isEmpty() ? ItemStack.EMPTY : rest);
+            slotItems[ammoSlot].setItem(0, rest.isEmpty() ? ItemStack.EMPTY : rest);
         }
         if (level() instanceof net.minecraft.server.level.ServerLevel sl) {
             spawnShotEffects(player, slotItems[SLOT_WEAPON].getItem(0), muzzle, dir, sl);
         }
+        return true;
     }
 
     private Vec3 weaponPivotWorld() {
         double yawRad = Math.toRadians(getYRot());
-        double ox = (WEAPON_PIVOT_X - 8.0) / 16.0 * CAMERA_SCALE;
-        double oy = (WEAPON_PIVOT_Y - 8.0) / 16.0 * CAMERA_SCALE;
-        double oz = (WEAPON_PIVOT_Z - 8.0) / 16.0 * CAMERA_SCALE;
+        double ox = (WEAPON_PIVOT_X - 8.0) / 16.0 * modelScale();
+        double oy = (WEAPON_PIVOT_Y - 8.0) / 16.0 * modelScale();
+        double oz = (WEAPON_PIVOT_Z - 8.0) / 16.0 * modelScale();
         return new Vec3(getX() - ox * Math.cos(yawRad) + oz * Math.sin(yawRad),
             getY() + getBbHeight() * 0.5 + oy,
             getZ() - ox * Math.sin(yawRad) - oz * Math.cos(yawRad));
     }
 
     private Vec3 weaponMuzzle(Vec3 dir) {
-        return weaponPivotWorld().add(dir.scale(0.65));
+        return weaponPivotWorld().add(0.0, 0.06, 0.0).add(dir.scale(0.65));
+    }
+
+    /** Weapon muzzle: absolute world point captured from the client's rendered gun pose. */
+    private Vec3 weaponMuzzle(Vec3 dir, Vec3 muzzleWorld, float aimYaw, float aimPitch) {
+        if (muzzleWorld != null) {
+            double d2 = muzzleWorld.distanceToSqr(weaponPivotWorld());
+            if (d2 > 0.01 && d2 < 49.0) return muzzleWorld;
+        }
+        return weaponMuzzle(dir);
     }
 
     /** Push the projectile spawn point clear of the rover's collision box so it cannot hit the vehicle. */
@@ -675,9 +1344,17 @@ public class RoverEntity extends Entity implements Pilotable, MenuProvider {
         return false;
     }
 
+    public static boolean isPointBlankWeaponPublic(ItemStack stack) {
+        return isPointBlankWeapon(stack);
+    }
+
     private static boolean isModWeapon(ItemStack stack) {
         if (stack == null || stack.isEmpty()) return false;
         return isPointBlankWeapon(stack) || isTaCzWeapon(stack) || isSuperbWeapon(stack);
+    }
+
+    public static boolean isModWeaponPublic(ItemStack stack) {
+        return isModWeapon(stack);
     }
 
     private static boolean isTaCzWeapon(ItemStack stack) {
@@ -708,6 +1385,9 @@ public class RoverEntity extends Entity implements Pilotable, MenuProvider {
             new org.restor.fpv.network.RoverShotEffectPacket(weapon.copy(),
                 muzzle.x, muzzle.y, muzzle.z, dir.x, dir.y, dir.z,
                 target.x, target.y, target.z, hitBlock, hitDir, 1.0f));
+        if (isPointBlankWeapon(weapon)) {
+            ShellCasingEntity.eject(sl, muzzle, dir, getDeltaMovement(), getYRot());
+        }
     }
 
 
@@ -740,6 +1420,9 @@ public class RoverEntity extends Entity implements Pilotable, MenuProvider {
         for (int i = 0; i < SLOT_COUNT; i++) dropSlot(i);
         entityData.set(DATA_HAS_MODULE, false);
         entityData.set(DATA_HAS_COMBAT, false);
+        entityData.set(DATA_HAS_MINE, false);
+        entityData.set(DATA_AUTO_MODE, DroneMode.OFF.ordinal());
+        autoTarget = null;
     }
 
     private boolean mountPilot(ServerPlayer player) {
@@ -827,6 +1510,12 @@ public class RoverEntity extends Entity implements Pilotable, MenuProvider {
         return entity instanceof Player;
     }
 
+    @Override
+    public net.minecraft.world.entity.EntityDimensions getDimensions(net.minecraft.world.entity.Pose pose) {
+        net.minecraft.world.entity.EntityDimensions d = super.getDimensions(pose);
+        return d.withEyeHeight(d.height() * 0.5f + (9.15f / 16.0f) * modelScale());
+    }
+
     public Vec3 chaseCameraPosition(float partialTick) {
         double cx = Mth.lerp(partialTick, xOld, getX());
         double cy = Mth.lerp(partialTick, yOld, getY());
@@ -853,12 +1542,12 @@ public class RoverEntity extends Entity implements Pilotable, MenuProvider {
             return;
         }
         double yawRad = Math.toRadians(getYRot());
-        double ox = (CAMERA_MODEL_X - 8.0) / 16.0 * CAMERA_SCALE;
-        double oz = (CAMERA_MODEL_Z - 8.0) / 16.0 * CAMERA_SCALE;
+        double ox = (CAMERA_MODEL_X - 8.0) / 16.0 * modelScale();
+        double oz = (CAMERA_MODEL_Z - 8.0) / 16.0 * modelScale();
         double x = getX() - ox * Math.cos(yawRad) + oz * Math.sin(yawRad);
         double z = getZ() - ox * Math.sin(yawRad) - oz * Math.cos(yawRad);
         double eyeY = getY() + getBbHeight() * 0.5
-            + (CAMERA_MODEL_Y - 8.0) / 16.0 * CAMERA_SCALE;
+            + (CAMERA_MODEL_Y - 8.0) / 16.0 * modelScale();
         moveFunction.accept(passenger, x, eyeY - passenger.getEyeHeight(), z);
     }
 
@@ -889,10 +1578,40 @@ public class RoverEntity extends Entity implements Pilotable, MenuProvider {
     }
 
     @Override
-    public boolean isPushable() { return false; }
+    public boolean isPushable() { return true; }
 
     @Override
-    public boolean hasAnyPilot() { return getControllingPassenger() != null; }
+    public void push(Entity pusher) {
+        if (remotePilotId != null) return;
+        if (DroneCraft.handleEntityPush(this, pusher)) return;
+        super.push(pusher);
+    }
+
+    @Override
+    public void applyPlayerPush(double dx, double dz) {
+        if (level().isClientSide()) return;
+        if (remotePilotId != null) {
+            if (System.currentTimeMillis() - lastPushLog > 1000L) {
+                lastPushLog = System.currentTimeMillis();
+                LOG.info("[FPV-REMOTE] rover player push ignored while remote dx={} dz={}", dx, dz);
+            }
+            return;
+        }
+        move(MoverType.SELF, new Vec3(dx, 0.0, dz));
+    }
+    private static long lastPushLog;
+
+    @Override
+    public boolean isAutonomousCraft() { return getAutoMode().isAutonomous(); }
+
+    @Override
+    public java.util.UUID getDroneOwnerId() { return companionOwnerId; }
+
+    @Override
+    public void claimDroneOwner(Player player) { claimOwner(player); }
+
+    @Override
+    public boolean hasAnyPilot() { return getControllingPassenger() != null || remotePilotId != null; }
 
     @Override
     public boolean isActiveDummy(java.util.UUID dummy) {
@@ -902,24 +1621,36 @@ public class RoverEntity extends Entity implements Pilotable, MenuProvider {
     // ------------------------------------------------------------------ persistence / damage
 
     @Override
-    protected void readAdditionalSaveData(CompoundTag tag) {
+    protected void readAdditionalSaveData(net.minecraft.nbt.CompoundTag tag) {
         entityData.set(DATA_SPEED, 0f);
         simulationSpeed = 0f;
         mountReturn = PilotReturn.load(tag, "Return", level());
         for (int i = 0; i < SLOT_COUNT; i++) {
-            slotItems[i].fromTag(tag.getList("Slot" + i, Tag.TAG_COMPOUND), registryAccess());
+            slotItems[i].fromTag(tag.getList("Slot" + i, net.minecraft.nbt.Tag.TAG_COMPOUND), registryAccess());
             if (i < CONTAINER_SLOTS) {
-                slotInventories[i].fromTag(tag.getList("SlotInv" + i, Tag.TAG_COMPOUND), registryAccess());
+                slotInventories[i].fromTag(tag.getList("SlotInv" + i, net.minecraft.nbt.Tag.TAG_COMPOUND), registryAccess());
             }
             lastSlotItems[i] = slotItems[i].getItem(0).getItem();
-            entityData.set(slotData(i), slotItems[i].getItem(0).copy());
+            if (i <= SLOT_AMMO_END) entityData.set(slotData(i), slotItems[i].getItem(0).copy());
         }
-        entityData.set(DATA_HAS_MODULE, isCargoModule(slotItems[0].getItem(0)));
-        entityData.set(DATA_HAS_COMBAT, isCombatModule(slotItems[0].getItem(0)));
+        ItemStack m0 = slotItems[SLOT_MODULE].getItem(0);
+        ItemStack m1 = slotItems[SLOT_MODULE_AUX].getItem(0);
+        entityData.set(DATA_HAS_MODULE, isCargoModule(m0) || isCargoModule(m1));
+        entityData.set(DATA_HAS_COMBAT, isCombatModule(m0) || isCombatModule(m1));
+        entityData.set(DATA_HAS_MINE, isMineModule(m0) || isMineModule(m1));
+        companionOwnerId = tag.hasUUID("CompanionOwner") ? tag.getUUID("CompanionOwner") : null;
+        anchor = tag.contains("AnchorX")
+            ? new BlockPos(tag.getInt("AnchorX"), tag.getInt("AnchorY"), tag.getInt("AnchorZ")) : null;
+        entityData.set(DATA_AUTO_MODE, DroneMode.byOrdinal(tag.getInt("AutoMode")).ordinal());
+        autoTarget = null;
+        targetScanCooldown = 0;
+        aiStuckTicks = 0;
+        aiReverseTicks = 0;
+        recalled = false;
     }
 
     @Override
-    protected void addAdditionalSaveData(CompoundTag tag) {
+    protected void addAdditionalSaveData(net.minecraft.nbt.CompoundTag tag) {
         tag.putFloat("RoverSpeed", 0f);
         if (mountReturn != null) mountReturn.save(tag, "Return");
         for (int i = 0; i < SLOT_COUNT; i++) {
@@ -928,6 +1659,13 @@ public class RoverEntity extends Entity implements Pilotable, MenuProvider {
                 tag.put("SlotInv" + i, slotInventories[i].createTag(registryAccess()));
             }
         }
+        if (companionOwnerId != null) tag.putUUID("CompanionOwner", companionOwnerId);
+        if (anchor != null) {
+            tag.putInt("AnchorX", anchor.getX());
+            tag.putInt("AnchorY", anchor.getY());
+            tag.putInt("AnchorZ", anchor.getZ());
+        }
+        tag.putInt("AutoMode", getAutoMode().ordinal());
     }
 
     @Override
@@ -937,8 +1675,7 @@ public class RoverEntity extends Entity implements Pilotable, MenuProvider {
         if (level().isClientSide()) return true;
         boolean explosion = source.is(net.minecraft.tags.DamageTypeTags.IS_EXPLOSION);
         if (!explosion) {
-            net.minecraft.world.item.ItemStack drop =
-                new net.minecraft.world.item.ItemStack(org.restor.fpv.item.ModItems.ROVER_4X4.get());
+            net.minecraft.world.item.ItemStack drop = dropItemStack();
             if (source.getEntity() instanceof Player p) {
                 if (!p.getInventory().add(drop)) p.drop(drop, false);
             } else spawnAtLocation(drop);

@@ -14,11 +14,20 @@ import org.restor.fpv.entity.RoverEntity;
 import java.util.function.Supplier;
 
 public class RoverItem extends Item {
-    private final Supplier<EntityType<RoverEntity>> typeSupplier;
+    private final Supplier<? extends EntityType<? extends RoverEntity>> typeSupplier;
 
-    public RoverItem(Item.Properties props, Supplier<EntityType<RoverEntity>> typeSupplier) {
+    public RoverItem(Item.Properties props, Supplier<? extends EntityType<? extends RoverEntity>> typeSupplier) {
         super(props.stacksTo(1));
         this.typeSupplier = typeSupplier;
+    }
+
+    public RoverEntity spawn(ServerLevel level, Vec3 pos, float yRot) {
+        RoverEntity rover = typeSupplier.get().create(level);
+        if (rover == null) return null;
+        rover.setPos(pos);
+        rover.setYRot(yRot);
+        level.addFreshEntity(rover);
+        return rover;
     }
 
     @Override

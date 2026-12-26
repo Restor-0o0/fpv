@@ -28,7 +28,8 @@ public record FireWeaponPacket(int droneId) implements CustomPacketPayload {
         context.enqueueWork(() -> {
             if (!(context.player() instanceof ServerPlayer player)) return;
             Entity e = player.level().getEntity(pkt.droneId());
-            if (e instanceof DroneEntity drone && drone.getRacePilot() == player) {
+            if (e instanceof DroneEntity drone
+                && (drone.getRacePilot() == player || drone.isRemotePilot(player))) {
                 drone.fireWeapon(player);
             }
         });

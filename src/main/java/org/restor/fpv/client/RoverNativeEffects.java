@@ -57,7 +57,21 @@ public final class RoverNativeEffects {
                 LOG.info("[FPV-FX] pointblank item={}", stack.getItem());
                 playPointBlank(mc, pkt, stack);
             } else if (isTaCz(stack)) {
-                LOG.info("[FPV-FX] tacz item={}", stack.getItem());
+                LOG.info("[FPV-FX] tacz item={} muzzle=({},{},{}) dir=({},{},{}) target=({},{},{}) hit={}",
+                    stack.getItem(), f(pkt.mx()), f(pkt.my()), f(pkt.mz()),
+                    f(pkt.dx()), f(pkt.dy()), f(pkt.dz()), f(pkt.tx()), f(pkt.ty()), f(pkt.tz()), pkt.hitBlock());
+                StringBuilder bullets = new StringBuilder();
+                for (net.minecraft.world.entity.Entity e : mc.level.entitiesForRendering()) {
+                    if (!e.getClass().getName().equals("com.tacz.guns.entity.EntityKineticBullet")) continue;
+                    String own = (e instanceof net.minecraft.world.entity.projectile.Projectile pr && pr.getOwner() != null)
+                        ? pr.getOwner().getType().toString() : "null";
+                    bullets.append(" [id=").append(e.getId()).append(" owner=").append(own)
+                        .append(" tick=").append(e.tickCount)
+                        .append(" pos=").append(f(e.getX())).append(',').append(f(e.getY())).append(',').append(f(e.getZ()))
+                        .append(" delta=").append(f(e.getDeltaMovement().x())).append(',').append(f(e.getDeltaMovement().y())).append(',').append(f(e.getDeltaMovement().z()))
+                        .append("]");
+                }
+                LOG.info("[FPV-FX] tacz bullets in level: {}", bullets.length() == 0 ? "none" : bullets.toString());
                 playTaCz(mc, pkt, stack);
             } else if (isSuperb(stack)) {
                 LOG.info("[FPV-FX] superb item={}", stack.getItem());
@@ -69,6 +83,9 @@ public final class RoverNativeEffects {
             LOG.warn("[FPV-FX] play error: {} cause={}", t, t.getCause());
         }
     }
+
+
+    private static String f(double v) { return String.format(java.util.Locale.ROOT, "%.2f", v); }
 
     private static boolean isTaCz(ItemStack stack) {
         return stack.getItem().getClass().getName().startsWith("com.tacz.guns.");
@@ -90,41 +107,18 @@ public final class RoverNativeEffects {
             Object displayId = igun.getMethod("getGunDisplayId", ItemStack.class).invoke(stack.getItem(), stack);
             LOG.info("[FPV-FX] tacz gunId={} displayId={}", gunId, displayId);
         } catch (Throwable ignored) {}
-        // Seed TaCZ's own third-person muzzle state (bypassing its first-person-only gate for our mount).
+        // The server spawn packet for a TaCZ bullet is written before the shot position is
+        // aligned to the muzzle; snap any fresh local bullet onto the packet muzzle.
         try {
-            Class<?> mpm = Class.forName("com.tacz.guns.client.particle.MuzzleParticleManager");
-            Object shot = mpm.getMethod("resolveShot", ItemStack.class).invoke(null, stack);
-            if (shot != null) {
-                Class<?> tp = Class.forName("com.tacz.guns.client.particle.ThirdPersonMuzzleParticleManager");
-                Field pending = tp.getDeclaredField("PENDING");
-                Field params = tp.getDeclaredField("FLASH_PARAMS");
-                Field start = tp.getDeclaredField("FLASH_START");
-                pending.setAccessible(true);
-                params.setAccessible(true);
-                start.setAccessible(true);
-                long now = (long) Class.forName("com.tacz.guns.util.time.GunTime")
-                    .getMethod("nowMillis").invoke(null);
-                ((java.util.Map<Object, Object>) pending.get(null)).put(mc.player, shot);
-                ((java.util.Map<Object, Object>) params.get(null)).put(mc.player, shot);
-                ((java.util.Map<Object, Object>) start.get(null)).put(mc.player, now);
-                taczFallbackPending = true;
-                taczFallbackStack = stack.copy();
-                taczFallbackMuzzle = new Vec3(pkt.mx(), pkt.my(), pkt.mz());
-                taczFallbackDir = new Vec3(pkt.dx(), pkt.dy(), pkt.dz());
-                LOG.info("[FPV-FX] tacz seeded muzzle particles");
-            } else {
-                LOG.info("[FPV-FX] tacz no resolveShot (legacy flash?)");
+            net.minecraft.world.phys.Vec3 mz = new net.minecraft.world.phys.Vec3(pkt.mx(), pkt.my(), pkt.mz());
+            for (net.minecraft.world.entity.Entity e : mc.level.entitiesForRendering()) {
+                if (!e.getClass().getName().equals("com.tacz.guns.entity.EntityKineticBullet")) continue;
+                if (e.tickCount != 0) continue;
+                if (e instanceof net.minecraft.world.entity.projectile.Projectile pr && pr.getOwner() != mc.player) continue;
+                e.setPos(mz.x, mz.y, mz.z);
+                e.setOldPosAndRot();
             }
-        } catch (Throwable t) {
-            LOG.warn("[FPV-FX] tacz particle seed error: {} cause={}", t, t.getCause());
-        }
-        // Legacy quad flash on the model (for non-renew gun packs).
-        try {
-            Class<?> flash = Class.forName("com.tacz.guns.client.model.functional.MuzzleFlashRender");
-            flash.getMethod("onEntityShoot", net.minecraft.world.entity.LivingEntity.class).invoke(null, mc.player);
-        } catch (Throwable t) {
-            LOG.warn("[FPV-FX] tacz flash error: {} cause={}", t, t.getCause());
-        }
+        } catch (Throwable ignored) {}
         // First-person fire sound for the local shooter (TaCZ's server 3p sound skips the shooter).
         try {
             Class<?> api = Class.forName("com.tacz.guns.api.TimelessAPI");

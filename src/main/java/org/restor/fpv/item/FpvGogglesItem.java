@@ -30,6 +30,11 @@ public class FpvGogglesItem extends Item implements Equipable {
     }
 
     @Override
+    public net.minecraft.world.InteractionResult useOn(net.minecraft.world.item.context.UseOnContext ctx) {
+        return org.restor.fpv.block.PartsPiles.placeOn(ctx);
+    }
+
+    @Override
     public void appendHoverText(ItemStack stack, net.minecraft.world.item.Item.TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
         tooltip.add(Component.translatable("tooltip.fpv.goggles").withStyle(ChatFormatting.GRAY));
         tooltip.add(Component.translatable("tooltip.fpv.goggles.2").withStyle(ChatFormatting.DARK_GRAY));

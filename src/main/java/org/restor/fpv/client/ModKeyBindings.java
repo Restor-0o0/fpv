@@ -18,6 +18,13 @@ public class ModKeyBindings {
         "key.categories.fpv"
     );
 
+    public static final KeyMapping SWAP_CAMERA = new KeyMapping(
+        "key.fpv.swap_camera",
+        InputConstants.Type.KEYSYM,
+        GLFW.GLFW_KEY_K,
+        "key.categories.fpv"
+    );
+
     public static final KeyMapping OPEN_SETTINGS = new KeyMapping(
         "key.fpv.open_settings",
         InputConstants.Type.KEYSYM,
@@ -141,9 +148,16 @@ public class ModKeyBindings {
     public static final KeyMapping RELOAD_WEAPON = new KeyMapping(
         "key.fpv.reload_weapon", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_R, "key.categories.fpv");
 
+    public static final KeyMapping DROP_MINE = new KeyMapping(
+        "key.fpv.drop_mine", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_G, "key.categories.fpv");
+
+    public static final KeyMapping DEPLOY_DRONE = new KeyMapping(
+        "key.fpv.deploy_drone", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_X, "key.categories.fpv");
+
     @SubscribeEvent
     public static void onRegisterKeyMappings(RegisterKeyMappingsEvent event) {
         event.register(CYCLE_MODE);
+        event.register(SWAP_CAMERA);
         event.register(OPEN_SETTINGS);
         event.register(CAMERA_UP);
         event.register(CAMERA_DOWN);
@@ -166,5 +180,7 @@ public class ModKeyBindings {
         event.register(OPEN_MODEL_VIEWER);
         event.register(CYCLE_CAMERA);
         event.register(RELOAD_WEAPON);
+        event.register(DROP_MINE);
+        event.register(DEPLOY_DRONE);
     }
 }

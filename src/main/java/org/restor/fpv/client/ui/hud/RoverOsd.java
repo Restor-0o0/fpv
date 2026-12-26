@@ -14,19 +14,37 @@ import static org.restor.fpv.client.ui.hud.HudWidgets.*;
 final class RoverOsd {
     private RoverOsd() {}
 
-    static void render(GuiGraphics graphics, int width, int height, RoverEntity rover, float partialTick) {
+    static void render(GuiGraphics graphics, int width, int height, org.restor.fpv.entity.RoverUnit rover, float partialTick) {
         Font font = MC.font;
         int lh = lineHeight();
         int y = MARGIN;
 
         if (Config.HUD_HINTS.get()) {
             if (rover.hasCombatModule()) {
+                if (rover.hasMineModule()) {
+                    y = keyHints(graphics, y,
+                        new KeyMapping[]{ModKeyBindings.OPEN_SETTINGS, ModKeyBindings.TOGGLE_HUD},
+                        bindHint(MC.options.keyInventory, "hud.fpv.hint_cargo"),
+                        bindHint(MC.options.keyShift, "hud.fpv.hint_exit"),
+                        bindHint(MC.options.keyAttack, "hud.fpv.hint_fire"),
+                        bindHint(ModKeyBindings.RELOAD_WEAPON, "hud.fpv.hint_reload"),
+                        bindHint(ModKeyBindings.DROP_MINE, "hud.fpv.hint_mine"),
+                        "[W/S] DRIVE   [A/D] STEER");
+                } else {
+                    y = keyHints(graphics, y,
+                        new KeyMapping[]{ModKeyBindings.OPEN_SETTINGS, ModKeyBindings.TOGGLE_HUD},
+                        bindHint(MC.options.keyInventory, "hud.fpv.hint_cargo"),
+                        bindHint(MC.options.keyShift, "hud.fpv.hint_exit"),
+                        bindHint(MC.options.keyAttack, "hud.fpv.hint_fire"),
+                        bindHint(ModKeyBindings.RELOAD_WEAPON, "hud.fpv.hint_reload"),
+                        "[W/S] DRIVE   [A/D] STEER");
+                }
+            } else if (rover.hasMineModule()) {
                 y = keyHints(graphics, y,
                     new KeyMapping[]{ModKeyBindings.OPEN_SETTINGS, ModKeyBindings.TOGGLE_HUD},
                     bindHint(MC.options.keyInventory, "hud.fpv.hint_cargo"),
                     bindHint(MC.options.keyShift, "hud.fpv.hint_exit"),
-                    bindHint(MC.options.keyAttack, "hud.fpv.hint_fire"),
-                    bindHint(ModKeyBindings.RELOAD_WEAPON, "hud.fpv.hint_reload"),
+                    bindHint(ModKeyBindings.DROP_MINE, "hud.fpv.hint_mine"),
                     "[W/S] DRIVE   [A/D] STEER");
             } else if (org.restor.fpv.item.RcLink.isTransmitter(rover.getSlotItem(0))) {
                 y = keyHints(graphics, y,
@@ -48,7 +66,7 @@ final class RoverOsd {
         float steer = rover.getSteer();
         if (Config.HUD_TELEMETRY.get()) {
             String gear = speed > 0.2f ? "FWD" : speed < -0.2f ? "REV" : "STOP";
-            graphics.drawString(font, "ROVER 4x4", MARGIN, y, GREEN);
+            graphics.drawString(font, rover.isBoat() ? "DRONE BOAT" : rover.isTracked() ? "ROVER TRACKED" : "ROVER 4x4", MARGIN, y, GREEN);
             y += lh;
             graphics.drawString(font, String.format("SPD: %.0f km/h  %.1f m/s",
                 Math.abs(speed) * 3.6f, Math.abs(speed)), MARGIN, y, GREEN);
@@ -62,27 +80,70 @@ final class RoverOsd {
             graphics.drawString(font, String.format("BODY: P %+.1f  R %+.1f",
                 rover.getBodyPitch(), rover.getBodyRoll()), MARGIN, y, GREEN);
             y += lh;
-            graphics.drawString(font, String.format("WHEEL: %.0f deg",
+            graphics.drawString(font, String.format(rover.isBoat() ? "JET: %.0f deg" : rover.isTracked() ? "TRACK: %.0f deg" : "WHEEL: %.0f deg",
                 ((rover.getWheelSpinDegrees(partialTick) % 360f) + 360f) % 360f), MARGIN, y, GREEN);
             y += lh;
+            if (rover.hasCombatModule()) {
+                net.minecraft.world.item.ItemStack weapon = rover.getSlotItem(org.restor.fpv.entity.RoverUnit.SLOT_WEAPON);
+                String gunName = weapon.isEmpty() ? "NONE" : weapon.getHoverName().getString();
+                if (font.width(gunName) > 112) {
+                    while (gunName.length() > 1 && font.width(gunName) > 108) {
+                        gunName = gunName.substring(0, gunName.length() - 1);
+                    }
+                    gunName += "..";
+                }
+                graphics.drawString(font, "GUN: " + gunName, MARGIN, y,
+                    weapon.isEmpty() ? 0xFFFFFF55 : GREEN);
+                y += lh;
+                String mag = weapon.isEmpty() ? null
+                    : org.restor.fpv.combat.WeaponSupport.weaponAmmoText(weapon);
+                int reserve = 0;
+                if (!weapon.isEmpty()) {
+                    for (int i = org.restor.fpv.entity.RoverUnit.SLOT_AMMO;
+                         i < org.restor.fpv.entity.RoverUnit.SLOT_COUNT; i++) {
+                        net.minecraft.world.item.ItemStack st = rover.getSlotItem(i);
+                        if (!st.isEmpty() && org.restor.fpv.combat.WeaponSupport.isCompatibleAmmo(weapon, st)) {
+                            reserve += org.restor.fpv.combat.WeaponSupport.ammoRounds(weapon, st);
+                        }
+                    }
+                }
+                boolean dry = mag != null && mag.startsWith("0/") && reserve == 0;
+                String ammoText = mag != null ? "AMMO: " + mag + "  RES: " + reserve : "AMMO: " + reserve;
+                graphics.drawString(font, ammoText, MARGIN, y,
+                    dry ? 0xFFFF5555 : (reserve == 0 ? 0xFFFFAA00 : GREEN));
+                y += lh;
+            }
             float camYaw = rover.getCamYaw();
             float camPitch = rover.getCamPitch();
             if (org.restor.fpv.assembly.CameraViewState.isExternal()) {
                 camYaw = 0f;
                 camPitch = 0f;
-            } else if (MC.player != null && MC.player.getVehicle() == rover) {
-                camYaw = Mth.wrapDegrees(Mth.rotLerp(partialTick, MC.player.yRotO, MC.player.getYRot()) - rover.getYRot());
-                camPitch = Mth.clamp(Mth.lerp(partialTick, MC.player.xRotO, MC.player.getXRot()), -85f, 30f);
+            } else if (MC.player != null && (MC.player.getVehicle() == rover
+                || org.restor.fpv.client.LineOfSightSession.rover() == rover
+                || org.restor.fpv.client.LineOfSightSession.boat() == rover)) {
+                camYaw = Mth.wrapDegrees(Mth.rotLerp(partialTick, MC.player.yRotO, MC.player.getYRot()) - ((net.minecraft.world.entity.Entity) rover).getYRot());
+                camPitch = Mth.clamp(Mth.lerp(partialTick, MC.player.xRotO, MC.player.getXRot()), -85f, 60f);
             }
             cameraWidget(graphics, MARGIN, y + 2, camYaw, camPitch);
-            String ctrl = RCController.isConnected()
-                ? "TX: " + RCController.getControllerName() : "TX: LOCAL";
-            graphics.drawString(font, ctrl, MARGIN, height - MARGIN - lh, GREEN);
+            String ctrl;
+            boolean remoteLink = org.restor.fpv.client.LineOfSightSession.rover() == rover
+                || org.restor.fpv.client.LineOfSightSession.boat() == rover;
+            if (rover.isAutonomous()) {
+                ctrl = "AI: " + net.minecraft.network.chat.Component.translatable(
+                    rover.getAutoMode().translationKey()).getString();
+            } else if (remoteLink && MC.player != null && rover instanceof net.minecraft.world.entity.Entity craft) {
+                ctrl = String.format("LINK: REMOTE  %.0f m", Math.sqrt(MC.player.distanceToSqr(craft)));
+            } else {
+                ctrl = RCController.isConnected()
+                    ? "TX: " + RCController.getControllerName() : "TX: LOCAL";
+            }
+            graphics.drawString(font, ctrl, MARGIN, height - MARGIN - lh,
+                rover.isAutonomous() ? 0xFFFFFF55 : GREEN);
         }
 
-        if (Config.HUD_HEADING.get()) heading(graphics, width, height, rover.getYRot());
+        if (Config.HUD_HEADING.get()) heading(graphics, width, height, ((net.minecraft.world.entity.Entity) rover).getYRot());
         if (Config.HUD_THROTTLE_BAR.get()) speedBar(graphics, width, height,
-            Mth.clamp(Math.abs(speed) / RoverEntity.MAX_FORWARD, 0f, 1f), speed < -0.2f);
+            Mth.clamp(Math.abs(speed) / Math.max(0.1f, rover.maxForwardSpeed()), 0f, 1f), speed < -0.2f);
         if (Config.HUD_CROSSHAIR.get()) crosshair(graphics, width, height);
     }
 

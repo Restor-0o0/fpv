@@ -6,10 +6,11 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
+import net.minecraft.world.phys.Vec3;
 import org.restor.fpv.Fpv;
 import org.restor.fpv.entity.RoverEntity;
 
-public record RoverRemotePacket(int roverId, boolean freshClick) implements CustomPacketPayload {
+public record RoverRemotePacket(int roverId, boolean freshClick, Vec3 muzzleLocal) implements CustomPacketPayload {
     public static final Type<RoverRemotePacket> TYPE =
         new Type<>(ResourceLocation.fromNamespaceAndPath(Fpv.MODID, "rover_remote"));
 
@@ -17,8 +18,19 @@ public record RoverRemotePacket(int roverId, boolean freshClick) implements Cust
         (buf, pkt) -> {
             buf.writeInt(pkt.roverId);
             buf.writeBoolean(pkt.freshClick);
+            buf.writeBoolean(pkt.muzzleLocal != null);
+            if (pkt.muzzleLocal != null) {
+                buf.writeDouble(pkt.muzzleLocal.x);
+                buf.writeDouble(pkt.muzzleLocal.y);
+                buf.writeDouble(pkt.muzzleLocal.z);
+            }
         },
-        buf -> new RoverRemotePacket(buf.readInt(), buf.readBoolean())
+        buf -> {
+            int id = buf.readInt();
+            boolean fresh = buf.readBoolean();
+            Vec3 muzzle = buf.readBoolean() ? new Vec3(buf.readDouble(), buf.readDouble(), buf.readDouble()) : null;
+            return new RoverRemotePacket(id, fresh, muzzle);
+        }
     );
 
     @Override
@@ -28,7 +40,13 @@ public record RoverRemotePacket(int roverId, boolean freshClick) implements Cust
         context.enqueueWork(() -> {
             if (!(context.player() instanceof ServerPlayer player)) return;
             if (player.getVehicle() instanceof RoverEntity rover && rover.getId() == pkt.roverId()) {
-                rover.onRoverUseKey(player, pkt.freshClick());
+                rover.onRoverUseKey(player, pkt.freshClick(), pkt.muzzleLocal());
+            } else if (player.level().getEntity(pkt.roverId()) instanceof RoverEntity rover
+                && rover.isRemotePilot(player)) {
+                rover.onRoverUseKey(player, pkt.freshClick(), pkt.muzzleLocal());
+            } else if (player.level().getEntity(pkt.roverId()) instanceof org.restor.fpv.entity.DroneBoatEntity boat
+                && boat.isRemotePilot(player)) {
+                boat.fireCombatWeapon(player, pkt.freshClick(), pkt.muzzleLocal());
             }
         });
     }

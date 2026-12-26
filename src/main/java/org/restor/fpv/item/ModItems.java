@@ -57,10 +57,20 @@ public class ModItems {
         () -> new Item(new Item.Properties()));
     public static final DeferredHolder<Item, Item> MODULE_COMBAT = ITEMS.register("module_combat",
         () -> new Item(new Item.Properties().stacksTo(1)));
+    public static final DeferredHolder<Item, Item> MODULE_MINE_LAYER = ITEMS.register("module_mine_layer",
+        () -> new Item(new Item.Properties().stacksTo(1)));
+    public static final DeferredHolder<Item, Item> MINE_AP = ITEMS.register("mine_ap",
+        () -> new MineItem(false));
+    public static final DeferredHolder<Item, Item> MINE_AT = ITEMS.register("mine_at",
+        () -> new MineItem(true));
     public static final DeferredHolder<Item, Item> ROVER_WEAPON_MOUNT = ITEMS.register("rover_weapon_mount",
         () -> new Item(new Item.Properties()));
     public static final DeferredHolder<Item, Item> ROVER_4X4 = ITEMS.register("rover_4x4",
         () -> new RoverItem(new Item.Properties(), ModEntities.ROVER));
+    public static final DeferredHolder<Item, Item> ROVER_TRACKED = ITEMS.register("rover_tracked",
+        () -> new RoverItem(new Item.Properties(), ModEntities.ROVER_TRACKED));
+    public static final DeferredHolder<Item, Item> DRONE_BOAT = ITEMS.register("drone_boat",
+        () -> new DroneBoatItem(new Item.Properties(), ModEntities.DRONE_BOAT));
 
     public static final DeferredHolder<Item, Item> PLANE = ITEMS.register("plane",
         () -> new PlaneItem(org.restor.fpv.entity.ModEntities.PLANE));
@@ -85,6 +95,9 @@ public class ModItems {
 
     public static final DeferredHolder<Item, Item> PLANE_LOITER = ITEMS.register("plane_loiter",
         () -> new PlaneItem(org.restor.fpv.entity.ModEntities.PLANE_LOITER));
+
+    public static final DeferredHolder<Item, Item> LOITER_MUNITION = ITEMS.register("loiter_munition",
+        () -> new LoiterMunitionItem(new Item.Properties().stacksTo(8)));
 
     public static final DeferredHolder<Item, Item> PLANE_LONGRANGE = ITEMS.register("plane_longrange",
         () -> new PlaneItem(org.restor.fpv.entity.ModEntities.PLANE_LONGRANGE));
@@ -114,6 +127,9 @@ public class ModItems {
 
     public static final DeferredHolder<Item, Item> FPV_GOGGLES = ITEMS.register("fpv_goggles",
         FpvGogglesItem::new);
+
+    public static final DeferredHolder<Item, Item> NO_GOGGLES_FLAG = ITEMS.register("no_goggles_flag",
+        () -> new NoGogglesFlagItem(new Item.Properties().stacksTo(1)));
 
     // Spawn eggs for the hostile NPC drones (FPV_IDEAS §3) — gunmetal shell, LED-coloured spots.
     public static final DeferredHolder<Item, Item> HOSTILE_DRONE_SPAWN_EGG = ITEMS.register("hostile_drone_spawn_egg",

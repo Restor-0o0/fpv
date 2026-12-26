@@ -29,7 +29,7 @@ import org.restor.fpv.assembly.CameraViewState;
 // Simple fixed-wing FPV plane: thrust + airspeed-driven lift/drag, banked-turn yaw
 // coordination. Riding-only (no remote-control station like the drones have).
 public class PlaneEntity extends Entity
-    implements Pilotable, org.restor.fpv.antidrone.RadioInterferenceReceiver {
+    implements Pilotable, org.restor.fpv.antidrone.RadioInterferenceReceiver, DroneCraft {
 
     private static final Logger LOGGER = LogUtils.getLogger();
 
@@ -645,7 +645,19 @@ public class PlaneEntity extends Entity
 
     @Override
     public InteractionResult interact(Player player, InteractionHand hand) {
+        if (org.restor.fpv.entity.CargoCarry.tryPickupCraft(player, hand, this)) return net.minecraft.world.InteractionResult.sidedSuccess(player.level().isClientSide);
         if (player.isSecondaryUseActive()) return InteractionResult.PASS;
+        net.minecraft.world.item.ItemStack transmitter = player.getItemInHand(hand);
+        if (transmitter.getItem() instanceof org.restor.fpv.item.RcTransmitterItem) {
+            if (!level().isClientSide() && player instanceof ServerPlayer sp) {
+                if (org.restor.fpv.item.RcLink.isBindable(this)) {
+                    org.restor.fpv.item.RcLink.toggleBinding(sp, transmitter, this);
+                } else {
+                    org.restor.fpv.item.RcLink.sayNotReady(sp, this);
+                }
+            }
+            return InteractionResult.SUCCESS;
+        }
         if (!level().isClientSide() && !hasPassenger(player)) {
             if (player instanceof ServerPlayer sp) {
                 if (!org.restor.fpv.item.RcLink.hasTransmitter(sp)) {
@@ -1031,7 +1043,13 @@ public class PlaneEntity extends Entity
     public boolean isPickable() { return true; }
 
     @Override
-    public boolean isPushable() { return !isFlightReady(); }
+    public boolean isPushable() { return true; }
+
+    @Override
+    public void push(Entity pusher) {
+        if (DroneCraft.handleEntityPush(this, pusher)) return;
+        super.push(pusher);
+    }
 
     @Override
     public boolean hurt(net.minecraft.world.damagesource.DamageSource source, float amount) {

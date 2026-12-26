@@ -10,10 +10,10 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
-import org.restor.fpv.entity.RoverEntity;
+import org.restor.fpv.entity.RoverUnit;
 import org.restor.fpv.item.ModItems;
 
-public class RoverRenderer extends EntityRenderer<RoverEntity> {
+public class RoverRenderer<T extends net.minecraft.world.entity.Entity & RoverUnit> extends EntityRenderer<T> {
     private static final float SCALE = 1.65f;
     private static final float[][] WHEELS = {
         { -6.2f, -3.0f, -4.0f, 1f },
@@ -23,6 +23,8 @@ public class RoverRenderer extends EntityRenderer<RoverEntity> {
     };
 
     private final ItemStack chassisStack;
+    private final ItemStack trackedHullStack;
+    private final ItemStack boatHullStack;
     private final ItemStack wheelStack;
     private final ItemStack cameraStack;
     private final ItemStack mastStack;
@@ -32,6 +34,8 @@ public class RoverRenderer extends EntityRenderer<RoverEntity> {
     public RoverRenderer(EntityRendererProvider.Context ctx) {
         super(ctx);
         this.chassisStack = new ItemStack(ModItems.ROVER_CHASSIS.get());
+        this.trackedHullStack = new ItemStack(ModItems.ROVER_TRACKED.get());
+        this.boatHullStack = new ItemStack(ModItems.DRONE_BOAT.get());
         this.wheelStack = new ItemStack(ModItems.ROVER_WHEEL.get());
         this.cameraStack = new ItemStack(ModItems.ROVER_CAMERA.get());
         this.mastStack = new ItemStack(ModItems.ROVER_MAST.get());
@@ -40,7 +44,7 @@ public class RoverRenderer extends EntityRenderer<RoverEntity> {
     }
 
     @Override
-    public net.minecraft.resources.ResourceLocation getTextureLocation(RoverEntity entity) {
+    public net.minecraft.resources.ResourceLocation getTextureLocation(T entity) {
         return net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(
             org.restor.fpv.Fpv.MODID, "textures/entity/drone.png");
     }
@@ -48,7 +52,7 @@ public class RoverRenderer extends EntityRenderer<RoverEntity> {
 
     private void renderCargoItem(ItemStack stack, PoseStack poseStack, MultiBufferSource buffer,
                                  int packedLight, float cx, float baseY, float cz) {
-        if (stack.isEmpty() || !RoverEntity.isOpenable(stack)) return;
+        if (stack.isEmpty() || !org.restor.fpv.entity.RoverEntity.isOpenable(stack)) return;
         boolean block = stack.getItem() instanceof net.minecraft.world.item.BlockItem;
         float sx = block ? 0.38f : 0.30f;
         float sy = block ? 0.25f : 0.30f;
@@ -63,33 +67,51 @@ public class RoverRenderer extends EntityRenderer<RoverEntity> {
         poseStack.popPose();
     }
 
+    private static final java.util.Map<Integer, net.minecraft.world.phys.Vec3> MUZZLE_WORLD =
+        new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** Client-computed world-space muzzle point (from the rendered gun pose) for the given rover id. */
+    public static net.minecraft.world.phys.Vec3 muzzleWorld(int entityId) {
+        return MUZZLE_WORLD.get(entityId);
+    }
+    private static String lastMuzzleLog;
+
     @Override
-    public void render(RoverEntity entity, float yaw, float partialTick, PoseStack poseStack,
+    public void render(T entity, float yaw, float partialTick, PoseStack poseStack,
                        MultiBufferSource buffer, int packedLight) {
         Minecraft mc = Minecraft.getInstance();
-        boolean localRider = mc.player != null && mc.player.getVehicle() == entity;
+        boolean localRider = mc.player != null && (mc.player.getVehicle() == entity
+            || org.restor.fpv.client.FpvCameraAnchor.isViewing(entity));
         boolean showMastAssembly = !localRider || org.restor.fpv.assembly.CameraViewState.isExternal();
+                boolean playerAim = mc.player != null && (mc.player.getVehicle() == entity
+            || org.restor.fpv.client.LineOfSightSession.rover() == entity
+            || org.restor.fpv.client.LineOfSightSession.boat() == entity);
         float y = Mth.rotLerp(partialTick, entity.yRotO, entity.getYRot());
+        // Camera-relative position the dispatcher placed the entity at (before our model transforms).
+        org.joml.Vector4f entryBase = new org.joml.Vector4f(0.0f, 0.0f, 0.0f, 1.0f);
+        poseStack.last().pose().transform(entryBase);
         poseStack.pushPose();
-        poseStack.translate(0, entity.getBbHeight() / 2.0, 0);
+        poseStack.translate(0, entity.getBbHeight() / 2.0 + (entity.isBoat() ? 0.25 : 0.0), 0);
         poseStack.mulPose(Axis.YP.rotationDegrees(180f - y));
-        poseStack.scale(SCALE, SCALE, SCALE);
+        float scale = entity.modelScale();
+        poseStack.scale(scale, scale, scale);
 
         poseStack.pushPose();
         float pitch = entity.getBodyPitch();
         float roll = entity.getBodyRoll();
         if (Math.abs(pitch) > 0.01f) poseStack.mulPose(Axis.XP.rotationDegrees(pitch));
         if (Math.abs(roll) > 0.01f) poseStack.mulPose(Axis.ZP.rotationDegrees(roll));
-        Minecraft.getInstance().getItemRenderer().renderStatic(chassisStack, ItemDisplayContext.NONE,
-            packedLight, OverlayTexture.NO_OVERLAY, poseStack, buffer, null, 0);
+        Minecraft.getInstance().getItemRenderer().renderStatic(
+            entity.isBoat() ? boatHullStack : entity.isTracked() ? trackedHullStack : chassisStack,
+            ItemDisplayContext.NONE, packedLight, OverlayTexture.NO_OVERLAY, poseStack, buffer, null, 0);
         boolean hasModule = entity.hasCargoModule();
         if (hasModule) {
             Minecraft.getInstance().getItemRenderer().renderStatic(basketStack, ItemDisplayContext.NONE,
                 packedLight, OverlayTexture.NO_OVERLAY, poseStack, buffer, null, 0);
-            renderCargoItem(entity.getSlotItem(1), poseStack, buffer, packedLight, 8f, 7.58f, 8.25f);
-            renderCargoItem(entity.getSlotItem(2), poseStack, buffer, packedLight, 8f, 7.58f, 11.65f);
+            renderCargoItem(entity.getSlotItem(RoverUnit.SLOT_CARGO_0), poseStack, buffer, packedLight, 8f, entity.isBoat() ? 6.0f : 7.58f, 8.25f);
+            renderCargoItem(entity.getSlotItem(RoverUnit.SLOT_CARGO_1), poseStack, buffer, packedLight, 8f, entity.isBoat() ? 6.0f : 7.58f, 11.65f);
         } else {
-            renderCargoItem(entity.getSlotItem(0), poseStack, buffer, packedLight, 8f, 7.62f, 9.8f);
+            renderCargoItem(entity.getSlotItem(0), poseStack, buffer, packedLight, 8f, entity.isBoat() ? 6.0f : 7.62f, 9.8f);
         }
         if (showMastAssembly) {
             Minecraft.getInstance().getItemRenderer().renderStatic(mastStack, ItemDisplayContext.NONE,
@@ -101,9 +123,9 @@ public class RoverRenderer extends EntityRenderer<RoverEntity> {
             if (org.restor.fpv.assembly.CameraViewState.isExternal()) {
                 camYaw = 0f;
                 camPitch = 0f;
-            } else if (mc.player != null && mc.player.getVehicle() == entity) {
+            } else if (playerAim) {
                 camYaw = Mth.wrapDegrees(Mth.rotLerp(partialTick, mc.player.yRotO, mc.player.getYRot()) - y);
-                camPitch = Mth.clamp(Mth.lerp(partialTick, mc.player.xRotO, mc.player.getXRot()), -85f, 30f);
+                camPitch = Mth.clamp(Mth.lerp(partialTick, mc.player.xRotO, mc.player.getXRot()), -85f, 60f);
             }
             poseStack.pushPose();
             poseStack.translate(4.3f / 16.0f, 9.15f / 16.0f, 5.3f / 16.0f);
@@ -116,17 +138,17 @@ public class RoverRenderer extends EntityRenderer<RoverEntity> {
         if (entity.hasCombatModule()) {
             Minecraft.getInstance().getItemRenderer().renderStatic(mountStack, ItemDisplayContext.NONE,
                 packedLight, OverlayTexture.NO_OVERLAY, poseStack, buffer, null, 0);
-            ItemStack wp = entity.getSlotItem(RoverEntity.SLOT_WEAPON);
+            ItemStack wp = entity.getSlotItem(RoverUnit.SLOT_WEAPON);
             if (!wp.isEmpty()) {
                 float camYaw = entity.getCamYaw();
                 float camPitch = entity.getCamPitch();
                 if (org.restor.fpv.assembly.CameraViewState.isExternal()) {
                     camYaw = 0f; camPitch = 0f;
-                } else if (mc.player != null && mc.player.getVehicle() == entity) {
+                } else if (playerAim) {
                     camYaw = Mth.clamp(Mth.wrapDegrees(Mth.rotLerp(partialTick, mc.player.yRotO, mc.player.getYRot()) - yaw),
-                        -RoverEntity.MAX_AIM_YAW, RoverEntity.MAX_AIM_YAW);
+                        -RoverUnit.MAX_AIM_YAW, RoverUnit.MAX_AIM_YAW);
                     camPitch = Mth.clamp(Mth.lerp(partialTick, mc.player.xRotO, mc.player.getXRot()),
-                        -RoverEntity.MAX_AIM_UP, RoverEntity.MAX_AIM_DOWN);
+                        -RoverUnit.MAX_AIM_UP, RoverUnit.MAX_AIM_DOWN);
                 }
                 // PointBlank layers (muzzle flash, attachments) only render in third-person item
                 // contexts. Render its BEWLR as THIRD_PERSON_RIGHT_HAND while keeping the same
@@ -139,8 +161,42 @@ public class RoverRenderer extends EntityRenderer<RoverEntity> {
                 poseStack.mulPose(Axis.XP.rotationDegrees(-camPitch));
                 poseStack.scale(0.42f, 0.42f, 0.42f);
                 if (pointBlank) {
+                    MUZZLE_WORLD.remove(entity.getId());
                     renderPointBlankWeapon(wp, poseStack, buffer, packedLight, mc);
                 } else {
+                    net.minecraft.world.phys.Vec3 probe = org.restor.fpv.client.WeaponMuzzleProbe.probe(wp);
+                    if (probe != null) {
+                    // Transform the gun-local muzzle point through the exact pose used to render the
+                    // weapon (entity root, model scale, hull pitch/roll, aim and the 0.42 gun scale).
+                    org.joml.Matrix4f m = poseStack.last().pose();
+                    org.joml.Vector4f pt = new org.joml.Vector4f((float) probe.x, (float) probe.y, (float) probe.z, 1.0f);
+                    m.transform(pt);
+                    // Per-mod vertical calibration: TaCZ's imported model sits slightly lower than
+                    // its probed muzzle point; Superb is already exact at 0.
+                    double yBias = wp.getItem().getClass().getName().startsWith("com.tacz.guns.") ? 0.12 : 0.0;
+                    net.minecraft.world.phys.Vec3 world = new net.minecraft.world.phys.Vec3(
+                        entity.getX() + (pt.x - entryBase.x), entity.getY() + (pt.y - entryBase.y) + yBias,
+                        entity.getZ() + (pt.z - entryBase.z));
+                    MUZZLE_WORLD.put(entity.getId(), world);
+                    String mk = wp.getItem() + ":" + String.format(java.util.Locale.ROOT, "%.2f,%.2f,%.2f", world.x, world.y, world.z);
+                    if (!mk.equals(lastMuzzleLog)) {
+                        lastMuzzleLog = mk;
+                        org.slf4j.LoggerFactory.getLogger("fpv-weapons").info(
+                            "[FPV-MUZZLE] world=({},{},{}) probe=({},{},{}) base=({},{},{}) yaw={} scale={}",
+                            String.format(java.util.Locale.ROOT, "%.2f", world.x),
+                            String.format(java.util.Locale.ROOT, "%.2f", world.y),
+                            String.format(java.util.Locale.ROOT, "%.2f", world.z),
+                            String.format(java.util.Locale.ROOT, "%.2f", probe.x),
+                            String.format(java.util.Locale.ROOT, "%.2f", probe.y),
+                            String.format(java.util.Locale.ROOT, "%.2f", probe.z),
+                            String.format(java.util.Locale.ROOT, "%.2f", entity.getX()),
+                            String.format(java.util.Locale.ROOT, "%.2f", entity.getY()),
+                            String.format(java.util.Locale.ROOT, "%.2f", entity.getZ()),
+                            entity.getYRot(), entity.modelScale());
+                    }
+                    } else {
+                        MUZZLE_WORLD.remove(entity.getId());
+                    }
                     boolean tacz = wp.getItem().getClass().getName().startsWith("com.tacz.guns.");
                     Object taczPrev = beginTaczThirdPerson(wp, mc);
                     Minecraft.getInstance().getItemRenderer().renderStatic(wp, ItemDisplayContext.NONE,
@@ -162,15 +218,17 @@ public class RoverRenderer extends EntityRenderer<RoverEntity> {
         }
         poseStack.popPose();
 
-        for (float[] w : WHEELS) {
-            float spin = w[0] < 0f ? entity.getLeftWheelSpinDegrees(partialTick)
-                                   : entity.getRightWheelSpinDegrees(partialTick);
-            poseStack.pushPose();
-            poseStack.translate(w[0] / 16f, w[1] / 16f, w[2] / 16f);
-            if (Math.abs(spin) > 0.01f) poseStack.mulPose(Axis.XP.rotationDegrees(-spin));
-            Minecraft.getInstance().getItemRenderer().renderStatic(wheelStack, ItemDisplayContext.NONE,
-                packedLight, OverlayTexture.NO_OVERLAY, poseStack, buffer, null, 0);
-            poseStack.popPose();
+        if (!entity.isTracked() && !entity.isBoat()) {
+            for (float[] w : WHEELS) {
+                float spin = w[0] < 0f ? entity.getLeftWheelSpinDegrees(partialTick)
+                                       : entity.getRightWheelSpinDegrees(partialTick);
+                poseStack.pushPose();
+                poseStack.translate(w[0] / 16f, w[1] / 16f, w[2] / 16f);
+                if (Math.abs(spin) > 0.01f) poseStack.mulPose(Axis.XP.rotationDegrees(-spin));
+                Minecraft.getInstance().getItemRenderer().renderStatic(wheelStack, ItemDisplayContext.NONE,
+                    packedLight, OverlayTexture.NO_OVERLAY, poseStack, buffer, null, 0);
+                poseStack.popPose();
+            }
         }
         poseStack.popPose();
     }

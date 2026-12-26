@@ -30,8 +30,14 @@ public class ModNetworking {
         registrar.playToServer(RoverRemotePacket.TYPE, RoverRemotePacket.STREAM_CODEC, RoverRemotePacket::handle);
         registrar.playToServer(RoverReloadPacket.TYPE, RoverReloadPacket.STREAM_CODEC, RoverReloadPacket::handle);
         registrar.playToServer(RoverCargoPacket.TYPE, RoverCargoPacket.STREAM_CODEC, RoverCargoPacket::handle);
+        registrar.playToServer(RoverMinePacket.TYPE, RoverMinePacket.STREAM_CODEC, RoverMinePacket::handle);
+        registrar.playToServer(DeployDronePacket.TYPE, DeployDronePacket.STREAM_CODEC, DeployDronePacket::handle);
         registrar.playToServer(SetServerRulesPacket.TYPE, SetServerRulesPacket.STREAM_CODEC, SetServerRulesPacket::handle);
         registrar.playToServer(AssemblySlotPacket.TYPE, AssemblySlotPacket.STREAM_CODEC, AssemblySlotPacket::handle);
+        registrar.playToServer(ToggleRemoteCameraPacket.TYPE, ToggleRemoteCameraPacket.STREAM_CODEC, ToggleRemoteCameraPacket::handle);
+        registrar.playToServer(RoverDrivePacket.TYPE, RoverDrivePacket.STREAM_CODEC, RoverDrivePacket::handle);
+        registrar.playToServer(CargoCarryPacket.TYPE, CargoCarryPacket.STREAM_CODEC, CargoCarryPacket::handle);
+        registrar.playToServer(PickupBlockCargoPacket.TYPE, PickupBlockCargoPacket.STREAM_CODEC, PickupBlockCargoPacket::handle);
 
         registrar.playToClient(RaceTimerPacket.TYPE, RaceTimerPacket.STREAM_CODEC, RaceTimerPacket::handle);
         registrar.playToClient(GhostDataPacket.TYPE, GhostDataPacket.STREAM_CODEC, GhostDataPacket::handle);

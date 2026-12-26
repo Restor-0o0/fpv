@@ -11,7 +11,7 @@ import org.restor.fpv.rules.ServerRule;
 // airborne — a fixed-wing kamikaze. The pilot is returned to the launch point on impact.
 public class KamikazeWingEntity extends PlaneEntity {
     private final org.restor.fpv.warhead.ContactFuze fuze = new org.restor.fpv.warhead.ContactFuze();
-    private boolean exploded;
+    protected boolean exploded;
     private int explosionViewTicks;
     private net.minecraft.world.phys.Vec3 explosionLookTarget;
     private net.minecraft.world.phys.Vec3 attackTarget;
@@ -225,7 +225,7 @@ public class KamikazeWingEntity extends PlaneEntity {
         super.remove(reason);
     }
 
-    private void explodeNow() {
+    protected void explodeNow() {
         if (exploded) return;
         exploded = true;
         boolean cinematic = attackTarget == null && org.restor.fpv.Config.DEV_EXPLOSION_CAMERA_BACKSTEP.get() > 0.0;
