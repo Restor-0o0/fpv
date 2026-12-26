@@ -1,9 +1,9 @@
 package org.restor.fpv.client;
 
+import net.neoforged.fml.common.EventBusSubscriber;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.entity.Entity;
 import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.MovementInputUpdateEvent;
 import org.restor.fpv.Fpv;
 import org.restor.fpv.entity.DroneEntity;
@@ -28,10 +28,33 @@ public final class LineOfSightSession {
         if (mc.level == null) return null;
         Entity e = mc.level.getEntity(entityId);
         if (!(e instanceof DroneEntity d) || d.isRemoved()) {
-            entityId = -1;
+            if (!(e instanceof org.restor.fpv.entity.DroneBoatEntity b) || b.isRemoved()) {
+                if (!(e instanceof org.restor.fpv.entity.RoverEntity r) || r.isRemoved()) entityId = -1;
+            }
             return null;
         }
         return d;
+    }
+
+    public static org.restor.fpv.entity.RoverEntity rover() {
+        if (entityId < 0) return null;
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level == null) return null;
+        Entity e = mc.level.getEntity(entityId);
+        if (e instanceof org.restor.fpv.entity.RoverEntity r && !r.isRemoved()) return r;
+        return null;
+    }
+
+    public static org.restor.fpv.entity.DroneBoatEntity boat() {
+        if (entityId < 0) return null;
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level == null) return null;
+        Entity e = mc.level.getEntity(entityId);
+        if (e instanceof org.restor.fpv.entity.DroneBoatEntity b && !b.isRemoved()) return b;
+        if (!(e instanceof DroneEntity d) || d.isRemoved()) {
+            if (!(e instanceof org.restor.fpv.entity.RoverEntity r) || r.isRemoved()) entityId = -1;
+        }
+        return null;
     }
 
     @SubscribeEvent

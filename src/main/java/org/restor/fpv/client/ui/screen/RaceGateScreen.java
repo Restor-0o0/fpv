@@ -143,12 +143,15 @@ public class RaceGateScreen extends Screen {
     }
 
     @Override
-    public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-        renderBackground(g, mouseX, mouseY, partialTick);
+    public void renderBackground(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+        super.renderBackground(g, mouseX, mouseY, partialTick);
         GuiPanels.panel(g, left, top, PANEL_W, PANEL_H);
         GuiPanels.inset(g, left + 12, top + 26, PANEL_W - 24, 14, 0xFF000000 | color);
         for (StepperRow row : rows) row.drawPlate(g);
+    }
 
+    @Override
+    public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
         super.render(g, mouseX, mouseY, partialTick);
 
         g.drawCenteredString(font, title, left + PANEL_W / 2, top + 10, GuiPanels.TEXT);

@@ -69,14 +69,14 @@ public class ChargingStationBlockEntity extends BlockEntity implements Container
     }
 
     @Override
-    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+    protected void loadAdditional(CompoundTag tag, net.minecraft.core.HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
         items.clear();
         ContainerHelper.loadAllItems(tag, items, registries);
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+    protected void saveAdditional(CompoundTag tag, net.minecraft.core.HolderLookup.Provider registries) {
         super.saveAdditional(tag, registries);
         ContainerHelper.saveAllItems(tag, items, registries);
     }
@@ -115,6 +115,6 @@ public class ChargingStationBlockEntity extends BlockEntity implements Container
     }
 
     public void openFor(ServerPlayer player) {
-        player.openMenu(this, buf -> buf.writeBlockPos(worldPosition));
+player.openMenu(this, buf -> buf.writeBlockPos(worldPosition));
     }
 }

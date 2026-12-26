@@ -1,6 +1,5 @@
 package org.restor.fpv.race;
 
-import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
@@ -25,11 +24,8 @@ public class GhostSavedData extends SavedData {
 
     private final Map<String, Course> courses = new HashMap<>();
 
-    private static final SavedData.Factory<GhostSavedData> FACTORY =
-        new SavedData.Factory<>(GhostSavedData::new, GhostSavedData::load);
-
     public static GhostSavedData get(ServerLevel level) {
-        return level.getDataStorage().computeIfAbsent(FACTORY, NAME);
+        return level.getDataStorage().computeIfAbsent(new SavedData.Factory<>(GhostSavedData::new, GhostSavedData::load, null), NAME);
     }
 
     /** The personal best for this player on this course, or null. */
@@ -66,7 +62,7 @@ public class GhostSavedData extends SavedData {
     //  Persistence
     // -----------------------------------------------------------------
 
-    public static GhostSavedData load(CompoundTag tag, HolderLookup.Provider registries) {
+    public static GhostSavedData load(CompoundTag tag, net.minecraft.core.HolderLookup.Provider registries) {
         GhostSavedData data = new GhostSavedData();
         ListTag list = tag.getList("Courses", Tag.TAG_COMPOUND);
         for (int i = 0; i < list.size(); i++) {
@@ -86,7 +82,7 @@ public class GhostSavedData extends SavedData {
     }
 
     @Override
-    public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
+    public CompoundTag save(CompoundTag tag, net.minecraft.core.HolderLookup.Provider registries) {
         ListTag list = new ListTag();
         for (Map.Entry<String, Course> e : courses.entrySet()) {
             Course c = e.getValue();

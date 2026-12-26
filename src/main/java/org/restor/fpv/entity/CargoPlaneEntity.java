@@ -16,13 +16,15 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.Nullable;
 import org.restor.fpv.menu.CargoBayMenu;
 
 // Twin-boom hauler: steady and slow, with plenty of lift for the weight it carries. The
 // bay between the booms is a real 15-slot hold, and everything in it is dead weight.
-public class CargoPlaneEntity extends PlaneEntity implements MenuProvider {
+public class CargoPlaneEntity extends PlaneEntity implements MenuProvider,
+        FpvDroneCarrier, SmallPlaneCarrier, LargePlaneCarrier, RoverCarrier, BoatCarrier {
     public static final int BAY_SLOTS = 15;
     public static final float MASS_PER_ITEM = 0.5f;
 
@@ -43,12 +45,22 @@ public class CargoPlaneEntity extends PlaneEntity implements MenuProvider {
     }
 
     @Override
-    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+    protected void defineSynchedData(net.minecraft.network.syncher.SynchedEntityData.Builder builder) {
         super.defineSynchedData(builder);
         builder.define(DATA_CARGO, 0f);
     }
 
     public SimpleContainer bay() { return bay; }
+
+    @Override
+    public net.minecraft.world.Container[] carrierContainers() {
+        return new net.minecraft.world.Container[]{bay};
+    }
+
+    @Override
+    public boolean canDeployCraft(ServerPlayer player) {
+        return hasPassenger(player);
+    }
 
     public float cargoMass() {
         float sum = 0f;
@@ -67,9 +79,11 @@ public class CargoPlaneEntity extends PlaneEntity implements MenuProvider {
 
     @Override
     public InteractionResult interact(Player player, InteractionHand hand) {
+        if (org.restor.fpv.entity.CargoCarry.tryPickupCraft(player, hand, this)) return net.minecraft.world.InteractionResult.sidedSuccess(player.level().isClientSide);
+        if (org.restor.fpv.item.RcLink.tryBindCraft(player, hand, this)) return net.minecraft.world.InteractionResult.sidedSuccess(player.level().isClientSide);
         if (player.isSecondaryUseActive()) {
             if (!level().isClientSide && player instanceof ServerPlayer sp) {
-                sp.openMenu(this, buf -> buf.writeInt(getId()));
+sp.openMenu(this, buf -> buf.writeInt(getId()));
             }
             return InteractionResult.SUCCESS;
         }
@@ -87,7 +101,7 @@ public class CargoPlaneEntity extends PlaneEntity implements MenuProvider {
     @Override
     protected void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
-        bay.fromTag(tag.getList("Cargo", 10), registryAccess());
+        bay.fromTag(tag.getList("Cargo", net.minecraft.nbt.Tag.TAG_COMPOUND), registryAccess());
         refreshCargo();
     }
 

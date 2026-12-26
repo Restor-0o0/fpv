@@ -30,15 +30,13 @@ public class DroneJammerBlockEntity extends OwnedAntiDroneBlockEntity {
     }
 
     @Override
-    protected void loadAdditional(net.minecraft.nbt.CompoundTag tag,
-                                  net.minecraft.core.HolderLookup.Provider registries) {
+    protected void loadAdditional(net.minecraft.nbt.CompoundTag tag, net.minecraft.core.HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
         channel = tag.contains("Channel") ? tag.getInt("Channel") : RadioChannel.SWEEP;
     }
 
     @Override
-    protected void saveAdditional(net.minecraft.nbt.CompoundTag tag,
-                                  net.minecraft.core.HolderLookup.Provider registries) {
+    protected void saveAdditional(net.minecraft.nbt.CompoundTag tag, net.minecraft.core.HolderLookup.Provider registries) {
         super.saveAdditional(tag, registries);
         tag.putInt("Channel", channel);
     }

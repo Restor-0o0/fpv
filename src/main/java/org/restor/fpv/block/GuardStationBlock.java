@@ -32,7 +32,12 @@ import org.restor.fpv.block.entity.GuardStationBlockEntity;
 import org.restor.fpv.block.entity.ModBlockEntities;
 
 public class GuardStationBlock extends BaseEntityBlock {
-    private static final com.mojang.serialization.MapCodec<GuardStationBlock> CODEC = simpleCodec(GuardStationBlock::new);
+    public static final com.mojang.serialization.MapCodec<GuardStationBlock> CODEC = simpleCodec(GuardStationBlock::new);
+
+    @Override
+    protected com.mojang.serialization.MapCodec<? extends BaseEntityBlock> codec() {
+        return CODEC;
+    }
 
     public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
 
@@ -67,13 +72,7 @@ public class GuardStationBlock extends BaseEntityBlock {
     }
 
     @Override
-    protected com.mojang.serialization.MapCodec<? extends BaseEntityBlock> codec() {
-        return CODEC;
-    }
-
-    @Override
-    protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player,
-                                               BlockHitResult hit) {
+    protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
         if (!level.isClientSide && level.getBlockEntity(pos) instanceof GuardStationBlockEntity be) {
             be.openFor((ServerPlayer) player);
         }

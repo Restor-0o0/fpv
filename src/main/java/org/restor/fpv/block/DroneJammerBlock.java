@@ -1,6 +1,5 @@
 package org.restor.fpv.block;
 
-import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
@@ -25,18 +24,20 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 public class DroneJammerBlock extends BaseEntityBlock {
+    public static final com.mojang.serialization.MapCodec<DroneJammerBlock> CODEC = simpleCodec(DroneJammerBlock::new);
+
+    @Override
+    protected com.mojang.serialization.MapCodec<? extends BaseEntityBlock> codec() {
+        return CODEC;
+    }
+
     public static final BooleanProperty POWERED = BlockStateProperties.POWERED;
-    private static final MapCodec<DroneJammerBlock> CODEC = simpleCodec(DroneJammerBlock::new);
 
     public DroneJammerBlock(Properties properties) {
         super(properties);
         registerDefaultState(stateDefinition.any().setValue(POWERED, false));
     }
 
-    @Override
-    protected MapCodec<? extends BaseEntityBlock> codec() {
-        return CODEC;
-    }
 
     @Nullable
     @Override
@@ -45,7 +46,7 @@ public class DroneJammerBlock extends BaseEntityBlock {
     }
 
     @Override
-    protected void neighborChanged(BlockState state, Level level, BlockPos pos, Block neighborBlock,
+    public void neighborChanged(BlockState state, Level level, BlockPos pos, Block neighborBlock,
                                    BlockPos neighborPos, boolean movedByPiston) {
         if (!level.isClientSide) {
             boolean powered = level.hasNeighborSignal(pos);
@@ -56,9 +57,7 @@ public class DroneJammerBlock extends BaseEntityBlock {
     }
 
     @Override
-    protected net.minecraft.world.InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos,
-                                                                   Player player,
-                                                                   net.minecraft.world.phys.BlockHitResult hit) {
+    protected net.minecraft.world.InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, net.minecraft.world.phys.BlockHitResult hit) {
         if (level.isClientSide) return net.minecraft.world.InteractionResult.SUCCESS;
         if (!(level.getBlockEntity(pos) instanceof DroneJammerBlockEntity jammer)) {
             return net.minecraft.world.InteractionResult.PASS;
@@ -104,7 +103,7 @@ public class DroneJammerBlock extends BaseEntityBlock {
     }
 
     @Override
-    protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext ctx) {
+    public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext ctx) {
         return StationShapes.MAST;
     }
 }

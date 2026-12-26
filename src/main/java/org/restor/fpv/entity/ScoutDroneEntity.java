@@ -54,8 +54,8 @@ public class ScoutDroneEntity extends NpcDroneEntity {
     }
 
     @Override
-    protected void dropCustomDeathLoot(net.minecraft.server.level.ServerLevel level,
-                                       net.minecraft.world.damagesource.DamageSource source, boolean hitByPlayer) {
+    protected void dropCustomDeathLoot(net.minecraft.server.level.ServerLevel level, net.minecraft.world.damagesource.DamageSource source,
+                                       boolean hitByPlayer) {
         super.dropCustomDeathLoot(level, source, hitByPlayer);
         if (hitByPlayer && random.nextFloat() < 0.5f) {
             spawnAtLocation(new net.minecraft.world.item.ItemStack(

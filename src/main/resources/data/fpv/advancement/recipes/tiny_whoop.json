@@ -6,7 +6,7 @@
       "conditions": {
         "items": [
           {
-            "items": "fpv:motor_1103_8000kv"
+            "items": ["fpv:motor_1103_8000kv"]
           }
         ]
       }

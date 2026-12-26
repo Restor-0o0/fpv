@@ -1,10 +1,10 @@
 package org.restor.fpv.client;
 
+import net.neoforged.fml.common.EventBusSubscriber;
 import net.minecraft.client.Minecraft;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
 import org.restor.fpv.Fpv;
 import org.restor.fpv.client.ui.screen.settings.FpvSettingsScreen;
 import org.restor.fpv.rules.ExplosiveParam;

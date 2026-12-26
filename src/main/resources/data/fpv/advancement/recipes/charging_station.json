@@ -6,7 +6,7 @@
       "conditions": {
         "items": [
           {
-            "items": "fpv:battery_4s_650"
+            "items": ["fpv:battery_4s_650"]
           }
         ]
       }

@@ -6,7 +6,7 @@
       "conditions": {
         "items": [
           {
-            "items": "fpv:vtx_800mw"
+            "items": ["fpv:vtx_800mw"]
           }
         ]
       }

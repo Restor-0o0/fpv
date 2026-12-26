@@ -1,5 +1,6 @@
 package org.restor.fpv.client.render;
 
+import net.neoforged.fml.common.EventBusSubscriber;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.Minecraft;
@@ -12,15 +13,14 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
 import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 import org.restor.fpv.Fpv;
 import org.restor.fpv.race.GhostFrame;
 import org.restor.fpv.race.GhostRecording;
-import org.restor.fpv.replay.ReplayRecording;
 import org.restor.fpv.client.ClientRaceState;
 import org.restor.fpv.client.ReplayManager;
+import org.restor.fpv.replay.ReplayRecording;
 
 // Client-only playback of race ghosts (FPV_IDEAS §1 "Рендер"). Ghosts are NOT server entities:
 // no collisions, no physics, no chunk loading — just a translucent model drawn each frame by
@@ -62,7 +62,7 @@ public final class GhostRenderer {
         ReplayRecording replay = ReplayManager.playback();
         if (!renderRaceGhosts && replay == null) return;
 
-        float partial = event.getPartialTick().getGameTimeDeltaPartialTick(true);
+        float partial = event.getPartialTick().getGameTimeDeltaPartialTick(false);
         float elapsed = (MC.level.getGameTime() - startTime) + partial;
         if (elapsed < 0) elapsed = 0;
 

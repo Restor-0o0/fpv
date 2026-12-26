@@ -18,7 +18,7 @@ public class ModularDroneItem extends DroneItem {
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
+    public void appendHoverText(ItemStack stack, net.minecraft.world.item.Item.TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
         CustomData data = stack.get(DataComponents.CUSTOM_DATA);
         if (data != null && data.contains("Assembly")) {
             DroneAssembly a = DroneAssembly.load(data.copyTag().getCompound("Assembly"));

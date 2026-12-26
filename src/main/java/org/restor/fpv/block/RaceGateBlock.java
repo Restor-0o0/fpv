@@ -1,8 +1,8 @@
 package org.restor.fpv.block;
 
-import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
@@ -30,23 +30,24 @@ import org.restor.fpv.block.entity.RaceGateBlockEntity;
 // Checkpoint gate: a coloured frame the racer flies through. FACING (6-way) is the face it
 // was placed on and seeds the frame orientation; fine yaw/pitch angle is set in the screen.
 public class RaceGateBlock extends BaseEntityBlock {
+    public static final com.mojang.serialization.MapCodec<RaceGateBlock> CODEC = simpleCodec(RaceGateBlock::new);
+
+    @Override
+    protected com.mojang.serialization.MapCodec<? extends BaseEntityBlock> codec() {
+        return CODEC;
+    }
+
     public static final float FRAME_RADIUS = 0.32f;
     public static final DirectionProperty FACING = BlockStateProperties.FACING;
-    private static final MapCodec<RaceGateBlock> CODEC = simpleCodec(RaceGateBlock::new);
 
     public RaceGateBlock(Properties props) {
         super(props);
         registerDefaultState(stateDefinition.any().setValue(FACING, Direction.UP));
     }
 
-    @Override
-    protected MapCodec<? extends BaseEntityBlock> codec() {
-        return CODEC;
-    }
 
     @Override
-    public InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player,
-                                 BlockHitResult hit) {
+    protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
         if (level.isClientSide) {
             org.restor.fpv.client.RaceMarkingClient.onGateClicked(pos);
         }
@@ -137,7 +138,7 @@ public class RaceGateBlock extends BaseEntityBlock {
     }
 
     @Override
-    protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext ctx) {
+    public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext ctx) {
         return StationShapes.PEDESTAL;
     }
 }

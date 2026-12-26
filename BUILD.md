@@ -1,6 +1,6 @@
 # Сборка и запуск
 
-NeoForge 1.21.1 (21.1.244), Java 21. Все команды — из корня проекта в PowerShell.
+Minecraft 1.21.1, NeoForge 21.1.264, Java 21. Все команды — из корня проекта в PowerShell.
 
 ## Собрать jar
 
@@ -29,23 +29,23 @@ NeoForge 1.21.1 (21.1.244), Java 21. Все команды — из корня �
 ## Куда ложится файл
 
 ```
-build\libs\fpv-1.0.0.jar
+build\libs\fpv-1.0.0+1.21.1-neoforge.jar
 ```
 
-Имя = `mod_id`-`mod_version` из `gradle.properties`.
+Имя = `mod_id`-`mod_version`+`minecraft_version`-neoforge из `gradle.properties`.
 
 ## Установить в игру
 
-Скопировать jar в папку `mods` профиля NeoForge 1.21.1, например:
+Профиль лаунчера `fpvtest`:
 
 ```powershell
-Copy-Item build\libs\fpv-1.0.0.jar "$env:APPDATA\.minecraft\mods\" -Force
+Copy-Item build\libs\fpv-1.0.0+1.21.1-neoforge.jar "$env:APPDATA\.minecraft\versions\fpvtest\mods\" -Force
 ```
 
 Сборка + установка одной строкой:
 
 ```powershell
-.\gradlew.bat build --offline; if ($?) { Copy-Item build\libs\fpv-1.0.0.jar "$env:APPDATA\.minecraft\mods\" -Force }
+.\gradlew.bat build --offline; if ($?) { Copy-Item build\libs\fpv-1.0.0+1.21.1-neoforge.jar "$env:APPDATA\.minecraft\versions\fpvtest\mods\" -Force }
 ```
 
 ## Запуск из IDE/Gradle (dev-клиент)

@@ -1,10 +1,10 @@
 package org.restor.fpv.client.sound;
 
+import net.neoforged.fml.common.EventBusSubscriber;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.entity.Entity;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.event.level.LevelEvent;
 import org.restor.fpv.Fpv;
@@ -98,7 +98,7 @@ public final class MotorSoundHandler {
     }
 
     private static boolean isPilotView(Minecraft mc, Entity craft) {
-        Entity camera = mc.getCameraEntity();
+        Entity camera = org.restor.fpv.client.FpvCameraAnchor.viewEntity(mc);
         return camera != null && (camera == craft || camera.getVehicle() == craft);
     }
 

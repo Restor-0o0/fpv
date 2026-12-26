@@ -1,5 +1,6 @@
 package org.restor.fpv.client;
 
+import net.neoforged.fml.common.EventBusSubscriber;
 import com.mojang.logging.LogUtils;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
@@ -8,10 +9,10 @@ import net.neoforged.neoforge.client.event.RenderGuiLayerEvent;
 import net.neoforged.neoforge.client.event.ViewportEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.restor.fpv.Config;
 import org.restor.fpv.Fpv;
+import org.restor.fpv.client.ui.screen.ModelViewerScreen;
 import org.restor.fpv.client.ui.screen.settings.FpvSettingsScreen;
 import org.restor.fpv.controller.RCController;
 import org.restor.fpv.entity.DroneEntity;
@@ -94,11 +95,14 @@ public class ClientEventHandler {
     private static float droneGimbalYaw;
     private static float droneGimbalPitch;
     private static boolean heavyDroneActive;
+    // Mouse owns the belly camera by default; the swap key hands it back to the airframe.
     private static boolean droneMouseLookMode = true;
     private static float heavyMouseYaw;
 
     private static int controlSeq;
     private static boolean prevSneakKey;
+    private static boolean prevRoverSneakKey;
+    private static boolean prevControllerFire;
 
     public static int getControlSeq() { return controlSeq; }
 
@@ -106,7 +110,48 @@ public class ClientEventHandler {
     // or Q drops the held item and E opens the inventory every time the drone yaws.
     @SubscribeEvent
     public static void onClientTickPre(ClientTickEvent.Pre event) {
-        if (!heavyDroneActive || MC.player == null || MC.screen != null) return;
+        if (MC.player == null) return;
+        RoverInputGuard.tickMouse();
+        if (MC.screen != null) {
+            org.restor.fpv.entity.RoverEntity.setClientExternalInput(false, 0f, 0f);
+            prevControllerFire = false;
+            return;
+        }
+        org.restor.fpv.entity.CarriedCargoEntity carried =
+            org.restor.fpv.entity.CargoCarry.findCarried(MC.player);
+        if (carried != null) {
+            if (MC.options.keyInventory.consumeClick()) {
+                PacketDistributor.sendToServer(
+                    new org.restor.fpv.network.CargoCarryPacket(carried.getId(),
+                        org.restor.fpv.network.CargoCarryPacket.ACTION_OPEN));
+            }
+            while (MC.options.keyAttack.consumeClick()) {
+                PacketDistributor.sendToServer(
+                    new org.restor.fpv.network.CargoCarryPacket(carried.getId(),
+                        MC.player.isShiftKeyDown()
+                            ? org.restor.fpv.network.CargoCarryPacket.ACTION_PLACE
+                            : org.restor.fpv.network.CargoCarryPacket.ACTION_DROP));
+            }
+            return;
+        }
+        // Rover/boat controller driving: sticks override keyboard only while deflected.
+        if (MC.player.getVehicle() instanceof org.restor.fpv.entity.RoverEntity rover) {
+            float[] vi = RCController.readVehicleInputs();
+            if (vi != null && (Math.abs(vi[0]) > 0.02f || Math.abs(vi[1]) > 0.02f)) {
+                org.restor.fpv.entity.RoverEntity.setClientExternalInput(true, vi[0], vi[1]);
+            } else {
+                org.restor.fpv.entity.RoverEntity.setClientExternalInput(false, 0f, 0f);
+            }
+            // Rover: E opens the cargo bay (chest slot + installed chest) instead of the
+            // player inventory. Drained before vanilla handleKeybinds sees the click.
+            while (MC.options.keyInventory.consumeClick()) {
+                PacketDistributor.sendToServer(new org.restor.fpv.network.RoverCargoPacket(rover.getId()));
+            }
+            return;
+        }
+        org.restor.fpv.entity.RoverEntity.setClientExternalInput(false, 0f, 0f);
+        prevControllerFire = false;
+        if (!heavyDroneActive) return;
         while (MC.options.keyDrop.consumeClick()) { }
         while (MC.options.keyInventory.consumeClick()) { }
     }
@@ -114,6 +159,76 @@ public class ClientEventHandler {
     @SubscribeEvent
     public static void onClientTick(ClientTickEvent.Post event) {
         if (MC.player == null || MC.level == null) return;
+        FpvCameraAnchor.tick(MC);
+
+        // Dev stub: model stand. Works on foot and in flight, so every part can be checked in-game.
+        if (MC.screen == null && ModKeyBindings.OPEN_MODEL_VIEWER.consumeClick()) {
+            MC.setScreen(new ModelViewerScreen());
+            return;
+        }
+
+        // Recording camera views: N cycles FPV / side or wing mount / chase while riding.
+        boolean ridingPlane = MC.player.getVehicle() instanceof PlaneEntity;
+        boolean ridingDrone = MC.player.getVehicle() instanceof DroneEntity;
+        boolean ridingRover = MC.player.getVehicle() instanceof org.restor.fpv.entity.RoverEntity;
+        if (MC.screen == null && ModKeyBindings.CYCLE_CAMERA.consumeClick()) {
+            if (ridingPlane || ridingDrone || ridingRover) {
+                org.restor.fpv.assembly.CameraViewState.View view = ridingRover
+                    ? org.restor.fpv.assembly.CameraViewState.cycleRover()
+                    : org.restor.fpv.assembly.CameraViewState.cycle(ridingPlane);
+                MC.player.displayClientMessage(net.minecraft.network.chat.Component.translatable(
+                    "fpv.camera.view." + view.key), true);
+            }
+        }
+        if (!ridingPlane && !ridingDrone && !ridingRover) {
+            org.restor.fpv.assembly.CameraViewState.reset();
+        }
+        if (MC.player.getVehicle() instanceof org.restor.fpv.entity.RoverEntity rover) {
+            boolean roverSneak = MC.options.keyShift.isDown();
+            if (roverSneak && !prevRoverSneakKey) {
+                prevRoverSneakKey = true;
+                rover.beginClientDismount();
+                if (MC.getConnection() != null) MC.getConnection().send(new net.minecraft.network.protocol.game.ServerboundMoveVehiclePacket(rover));
+                PacketDistributor.sendToServer(new org.restor.fpv.network.DroneDismountPacket(rover.getId()));
+                return;
+            }
+            prevRoverSneakKey = roverSneak;
+            boolean freshClick = RoverInputGuard.consumeAttackClick() || MC.options.keyAttack.consumeClick();
+            boolean controllerFire = RCController.isGamepad()
+                && (RCController.isGamepadButtonDown(org.lwjgl.glfw.GLFW.GLFW_GAMEPAD_BUTTON_RIGHT_BUMPER)
+                    || RCController.getGamepadAxis(org.lwjgl.glfw.GLFW.GLFW_GAMEPAD_AXIS_RIGHT_TRIGGER) > 0.5f);
+            boolean controllerFresh = controllerFire && !prevControllerFire;
+            prevControllerFire = controllerFire;
+            if (rover.hasCombatModule() && (freshClick || controllerFire || RoverInputGuard.isAttackDown()
+                    || MC.options.keyAttack.isDown())) {
+                PacketDistributor.sendToServer(new org.restor.fpv.network.RoverRemotePacket(rover.getId(), freshClick || controllerFresh, org.restor.fpv.client.render.RoverRenderer.muzzleWorld(rover.getId())));
+            }
+            if (ModKeyBindings.FIRE_WEAPON.consumeClick()) {
+                PacketDistributor.sendToServer(new org.restor.fpv.network.RoverRemotePacket(rover.getId(), true, org.restor.fpv.client.render.RoverRenderer.muzzleWorld(rover.getId())));
+                return;
+            }
+            if (ModKeyBindings.RELOAD_WEAPON.consumeClick()) {
+                PacketDistributor.sendToServer(new org.restor.fpv.network.RoverReloadPacket(rover.getId()));
+                return;
+            }
+            if (ModKeyBindings.DROP_MINE.consumeClick()) {
+                PacketDistributor.sendToServer(new org.restor.fpv.network.RoverMinePacket(rover.getId()));
+                return;
+            }
+            if (ModKeyBindings.DEPLOY_DRONE.consumeClick()) {
+                PacketDistributor.sendToServer(new org.restor.fpv.network.DeployDronePacket(rover.getId()));
+                return;
+            }
+            if (ModKeyBindings.TOGGLE_HUD.consumeClick()) {
+                FpvHud.toggle();
+            }
+            if (MC.screen == null && ModKeyBindings.OPEN_SETTINGS.consumeClick()) {
+                MC.setScreen(new FpvSettingsScreen(null));
+                return;
+            }
+            return;
+        }
+        prevRoverSneakKey = false;
 
         // Scan for controller periodically (always, even while riding)
         if (scanCooldown <= 0) {
@@ -175,18 +290,18 @@ public class ClientEventHandler {
         }
 
         // Riding a drone, or flying one remotely from a control station (the server
-        // set our camera entity to the drone) — same input pipeline for both.
+        // set our camera entity to the drone) вЂ” same input pipeline for both.
         DroneEntity drone = null;
         boolean lineOfSight = false;
         if (MC.player.getVehicle() instanceof DroneEntity d) drone = d;
-        else if (MC.getCameraEntity() instanceof DroneEntity d) drone = d;
-        else if (LineOfSightSession.drone() instanceof DroneEntity d) { drone = d; lineOfSight = true; }
+        else if (FpvCameraAnchor.viewEntity(MC) instanceof DroneEntity d) drone = d;
+        else if (LineOfSightSession.drone() != null) { drone = LineOfSightSession.drone(); lineOfSight = true; }
 
         if (drone != null) {
             // Remote piloting (camera-only, not riding): LocalPlayer.tick() never sends
             // movement packets while camera != self, so Minecraft.player's own position
             // never changes. LevelRenderer.setupRender() re-centers the render-chunk view
-            // area off minecraft.player's position (not the camera entity's) — without
+            // area off minecraft.player's position (not the camera entity's) вЂ” without
             // this the view area stays frozen at the station and new terrain never appears
             // as the drone flies away, even though chunk data is loaded server-side.
             if (!lineOfSight) {
@@ -202,6 +317,7 @@ public class ClientEventHandler {
             boolean sneakDown = MC.options.keyShift.isDown();
             if (sneakDown && !prevSneakKey && (lineOfSight || MC.player.getVehicle() == drone)) {
                 prevSneakKey = true;
+                drone.prepareClientDismount();
                 PacketDistributor.sendToServer(new org.restor.fpv.network.DroneDismountPacket(drone.getId()));
                 if (lineOfSight) LineOfSightSession.clear();
                 else MC.player.stopRiding();
@@ -271,11 +387,78 @@ public class ClientEventHandler {
                 }
             }
 
+            if (ModKeyBindings.SWAP_CAMERA.consumeClick()
+                && (lineOfSight || FpvCameraAnchor.viewEntity(MC) == drone)) {
+                PacketDistributor.sendToServer(
+                    new org.restor.fpv.network.ToggleRemoteCameraPacket(drone.getId()));
+            }
             boolean cycleDown = ModKeyBindings.CYCLE_MODE.isDown();
             if (cycleDown && !prevCycleKey) {
                 PacketDistributor.sendToServer(new CycleModePacket(drone.getId()));
             }
             prevCycleKey = cycleDown;
+            return;
+        }
+        // Transmitter-driven water drone: camera stays on the pilot, WASD/sticks pilot the boat.
+        org.restor.fpv.entity.RoverUnit remoteUnit = LineOfSightSession.boat();
+        if (remoteUnit == null) remoteUnit = LineOfSightSession.rover();
+        if (remoteUnit != null) {
+            net.minecraft.world.entity.Entity remoteBoat = (net.minecraft.world.entity.Entity) remoteUnit;
+            boolean sneakDown = MC.options.keyShift.isDown();
+            if (sneakDown && !prevSneakKey) {
+                prevSneakKey = true;
+                PacketDistributor.sendToServer(new org.restor.fpv.network.DroneDismountPacket(remoteBoat.getId()));
+                LineOfSightSession.clear();
+                return;
+            }
+            prevSneakKey = sneakDown;
+            float throttle = (MC.options.keyUp.isDown() ? 1f : 0f) - (MC.options.keyDown.isDown() ? 1f : 0f);
+            float steer = (MC.options.keyRight.isDown() ? 1f : 0f) - (MC.options.keyLeft.isDown() ? 1f : 0f);
+            float[] vi = RCController.readVehicleInputs();
+            if (vi != null && (Math.abs(vi[0]) > 0.02f || Math.abs(vi[1]) > 0.02f)) {
+                throttle = vi[0];
+                steer = vi[1];
+            }
+            PacketDistributor.sendToServer(
+                new org.restor.fpv.network.RoverDrivePacket(remoteBoat.getId(), throttle, steer));
+            boolean freshClick = RoverInputGuard.consumeAttackClick() || MC.options.keyAttack.consumeClick();
+            boolean controllerFire = RCController.isGamepad()
+                && (RCController.isGamepadButtonDown(org.lwjgl.glfw.GLFW.GLFW_GAMEPAD_BUTTON_RIGHT_BUMPER)
+                    || RCController.getGamepadAxis(org.lwjgl.glfw.GLFW.GLFW_GAMEPAD_AXIS_RIGHT_TRIGGER) > 0.5f);
+            boolean controllerFresh = controllerFire && !prevControllerFire;
+            prevControllerFire = controllerFire;
+            net.minecraft.world.phys.Vec3 remoteMuzzle = org.restor.fpv.client.render.RoverRenderer.muzzleWorld(remoteBoat.getId());
+            if (((org.restor.fpv.entity.RoverUnit) remoteBoat).hasCombatModule() && (freshClick || controllerFire || RoverInputGuard.isAttackDown()
+                    || MC.options.keyAttack.isDown())) {
+                PacketDistributor.sendToServer(new org.restor.fpv.network.RoverRemotePacket(
+                    remoteBoat.getId(), freshClick || controllerFresh, remoteMuzzle));
+            }
+            if (ModKeyBindings.FIRE_WEAPON.consumeClick()) {
+                PacketDistributor.sendToServer(
+                    new org.restor.fpv.network.RoverRemotePacket(remoteBoat.getId(), true, remoteMuzzle));
+            }
+            if (ModKeyBindings.RELOAD_WEAPON.consumeClick()) {
+                PacketDistributor.sendToServer(new org.restor.fpv.network.RoverReloadPacket(remoteBoat.getId()));
+            }
+            if (MC.player.tickCount % 20 == 0) {
+                net.minecraft.world.entity.Entity cam = FpvCameraAnchor.viewEntity(MC);
+                LOGGER.info("[FPV-CAM] cam={} camPos=({},{},{}) camEye={} type={} fpv={} roverUnit={} veh={} ppos=({},{},{}) pInv={}",
+                    cam == null ? "null" : cam.getType(),
+                    cam == null ? 0 : String.format("%.2f", cam.getX()), cam == null ? 0 : String.format("%.2f", cam.getY()),
+                    cam == null ? 0 : String.format("%.2f", cam.getZ()),
+                    cam == null ? -1f : cam.getEyeHeight(), MC.options.getCameraType(), PilotView.isFpvActive(),
+                    PilotView.currentRoverUnit(), MC.player.getVehicle() == null ? "null" : MC.player.getVehicle().getType(),
+                    String.format("%.2f", MC.player.getX()), String.format("%.2f", MC.player.getY()),
+                    String.format("%.2f", MC.player.getZ()), MC.player.isInvisible());
+            }
+            if (ModKeyBindings.SWAP_CAMERA.consumeClick()) {
+                net.neoforged.neoforge.network.PacketDistributor.sendToServer(
+                    new org.restor.fpv.network.ToggleRemoteCameraPacket(remoteBoat.getId()));
+            }
+            if (ModKeyBindings.TOGGLE_HUD.consumeClick()) FpvHud.toggle();
+            if (MC.screen == null && ModKeyBindings.OPEN_SETTINGS.consumeClick()) {
+                MC.setScreen(new FpvSettingsScreen(null));
+            }
             return;
         }
         keyboardInitialized = false;
@@ -313,6 +496,9 @@ public class ClientEventHandler {
         }
         if (ModKeyBindings.TOGGLE_HUD.consumeClick()) {
             FpvHud.toggle();
+        }
+        if (ModKeyBindings.DEPLOY_DRONE.consumeClick()) {
+            PacketDistributor.sendToServer(new org.restor.fpv.network.DeployDronePacket(plane.getId()));
         }
 
         boolean rcConnected = RCController.isConnected();
@@ -370,7 +556,7 @@ public class ClientEventHandler {
             }
         }
         // Default: mouse drives the gimbal with a radio connected, flies the wing without
-        // one. "C" swaps it either way — it is no longer swallowed while a radio is plugged in.
+        // one. "C" swaps it either way вЂ” it is no longer swallowed while a radio is plugged in.
         boolean gimbalMode = planeMouseLookMode;
 
         if (!planeInitialized) {
@@ -390,7 +576,8 @@ public class ClientEventHandler {
             boolean movingAim = Math.abs(yawDeltaP) > 0.001f || Math.abs(pitchDeltaP) > 0.001f;
             if (movingAim) {
                 planeLockManualTicks = 5;
-                planeGimbalYaw = normalizeDegrees(planeGimbalYaw + yawDeltaP);
+                planeGimbalYaw = clamp(normalizeDegrees(planeGimbalYaw + yawDeltaP),
+                    -PlaneEntity.GIMBAL_YAW_LIMIT, PlaneEntity.GIMBAL_YAW_LIMIT);
                 planeGimbalPitch = clamp(planeGimbalPitch - pitchDeltaP,
                     PlaneEntity.GIMBAL_PITCH_MIN, PlaneEntity.GIMBAL_PITCH_MAX);
                 net.minecraft.world.phys.Vec3 newTarget = raycastFromCrosshair(plane, planeGimbalYaw, planeGimbalPitch);
@@ -408,7 +595,9 @@ public class ClientEventHandler {
                     planeLockTarget = smoothLockTarget(planeLockTarget, planeRawLockTarget, 0.08);
                 }
                 float[] g = gimbalForTarget(plane, planeLockTarget);
-                planeGimbalYaw = approachDegrees(planeGimbalYaw, normalizeDegrees(g[0]), 3.5f);
+                planeGimbalYaw = approachDegrees(planeGimbalYaw,
+                    clamp(normalizeDegrees(g[0]), -PlaneEntity.GIMBAL_YAW_LIMIT, PlaneEntity.GIMBAL_YAW_LIMIT),
+                    3.5f);
                 planeGimbalPitch = approach(planeGimbalPitch,
                     clamp(g[1], PlaneEntity.GIMBAL_PITCH_MIN, PlaneEntity.GIMBAL_PITCH_MAX), 3.5f);
             }
@@ -416,8 +605,9 @@ public class ClientEventHandler {
             pitchDeltaP = 0f;
             rebasePlaneViewPitch();
         } else if (gimbalMode) {
-            // Full 360° pan (yaw wraps), free look-down; only up is capped (belly mount).
-            planeGimbalYaw = normalizeDegrees(planeGimbalYaw + yawDeltaP);
+            // Full 360В° pan (yaw wraps), free look-down; only up is capped (belly mount).
+            planeGimbalYaw = clamp(normalizeDegrees(planeGimbalYaw + yawDeltaP),
+                -PlaneEntity.GIMBAL_YAW_LIMIT, PlaneEntity.GIMBAL_YAW_LIMIT);
             planeGimbalPitch = clamp(planeGimbalPitch - pitchDeltaP,
                 PlaneEntity.GIMBAL_PITCH_MIN, PlaneEntity.GIMBAL_PITCH_MAX);
             rebasePlaneViewPitch();
@@ -482,10 +672,13 @@ public class ClientEventHandler {
             droneGimbalPitch = 0f;
             heavyMouseYaw = 0f;
         } else if (droneMouseLookMode) {
-            droneGimbalYaw = normalizeDegrees(droneGimbalYaw + yawDelta);
+            // Full circle pan (yaw wraps) and free look-down: the whole lower hemisphere.
+            droneGimbalYaw = clamp(normalizeDegrees(droneGimbalYaw + yawDelta),
+                -DroneEntity.GIMBAL_YAW_LIMIT, DroneEntity.GIMBAL_YAW_LIMIT);
             droneGimbalPitch = clamp(droneGimbalPitch - pitchDelta,
                 DroneEntity.GIMBAL_PITCH_MIN, DroneEntity.GIMBAL_PITCH_MAX);
         } else {
+            // Mouse flies the airframe: X steers the heading, the gimbal holds where it was.
             float ret = Config.MOUSE_RETURN.get().floatValue();
             heavyMouseYaw = clamp(heavyMouseYaw * (1f - ret)
                 + yawDelta * Config.MOUSE_ROLL_SENSITIVITY.get().floatValue() * MOUSE_RATE_SCALE, -1f, 1f);
@@ -517,14 +710,16 @@ public class ClientEventHandler {
      */
     private static void sendHeavyKeyboardInput(DroneEntity drone) {
         if (!keyboardInitialized) {
-            keyboardThrottle = HOVER_STICK;
+            keyboardThrottle = throttleNeutral(drone);
+            altHoldWasActive = drone.altitudeHold();
             filteredPitch = 0f;
             filteredRoll = 0f;
             filteredYaw = 0f;
             keyboardInitialized = true;
         }
+        reseatThrottleOnModeChange(drone);
 
-        float climbTarget = HOVER_STICK;
+        float climbTarget = throttleNeutral(drone);
         if (MC.options.keyJump.isDown()) climbTarget = 1f;
         else if (MC.options.keySprint.isDown()) climbTarget = 0f;
         keyboardThrottle += (climbTarget - keyboardThrottle) * 0.35f;
@@ -575,7 +770,7 @@ public class ClientEventHandler {
         yaw   = applyDeadband(filteredCtrlYaw,   0.06f);
 
         // A connected but untouched radio (all sticks idle) must not hijack control from
-        // the keyboard — its zero throttle would cut the motors 1s after the last keypress.
+        // the keyboard вЂ” its zero throttle would cut the motors 1s after the last keypress.
         boolean sticksIdle = throttle < 0.02f && Math.abs(pitch) < 0.02f
             && Math.abs(roll) < 0.02f && Math.abs(yaw) < 0.02f;
         rcIdleTicks = sticksIdle ? rcIdleTicks + 1 : 0;
@@ -625,7 +820,7 @@ public class ClientEventHandler {
         if (buttons != null) {
             arm |= buttons.length > 0 && buttons[0];
             // buttons[1] is ignored for mode-switching: on many RCs it is a latching switch
-            // that stays pressed, which would immediately switch ACRO→ANGLE on mount.
+            // that stays pressed, which would immediately switch ACROв†’ANGLE on mount.
             // Use the keyboard cycle key (default: M) to change flight mode instead.
         }
         // RC transmitters carry the arm switch on an AUX axis, not a joystick button.
@@ -679,7 +874,8 @@ public class ClientEventHandler {
 
     private static void sendKeyboardMouseInput(DroneEntity drone, boolean lineOfSight) {
         if (!keyboardInitialized) {
-            keyboardThrottle = 0f;
+            keyboardThrottle = drone.altitudeHold() ? HOVER_STICK : 0f;
+            altHoldWasActive = drone.altitudeHold();
             lastPlayerYaw = MC.player.getYRot();
             lastPlayerPitch = MC.player.getXRot();
             filteredPitch = 0f;
@@ -701,11 +897,18 @@ public class ClientEventHandler {
             lastPlayerPitch = 0f;
         }
 
-        // 0.15/tick = 3.0/sec → full throttle range in ~7 ticks (0.35s), real FPV feel.
-        // Passive decay is near-zero so releasing W holds the throttle position.
-        if (MC.options.keyUp.isDown() || MC.options.keyJump.isDown()) {
+        reseatThrottleOnModeChange(drone);
+        boolean climbKey = MC.options.keyUp.isDown() || MC.options.keyJump.isDown();
+        boolean sinkKey = MC.options.keyDown.isDown() || MC.options.keySprint.isDown();
+        if (drone.altitudeHold()) {
+            // Vertical-speed stick: it springs back to the centre, where the drone holds height.
+            float climbTarget = climbKey ? 1f : sinkKey ? 0f : HOVER_STICK;
+            keyboardThrottle += (climbTarget - keyboardThrottle) * 0.35f;
+        } else if (climbKey) {
+            // 0.15/tick = 3.0/sec в†’ full throttle range in ~7 ticks (0.35s), real FPV feel.
+            // Passive decay is near-zero so releasing W holds the throttle position.
             keyboardThrottle = Math.min(1.0f, keyboardThrottle + 0.15f);
-        } else if (MC.options.keyDown.isDown() || MC.options.keySprint.isDown()) {
+        } else if (sinkKey) {
             keyboardThrottle = Math.max(0.0f, keyboardThrottle - 0.15f);
         }
 
@@ -936,7 +1139,7 @@ public class ClientEventHandler {
             planeKeyboardInitialized = true;
         }
 
-        // W/S become the pitch keys in gimbal mode, so throttle also lives on jump/sprint —
+        // W/S become the pitch keys in gimbal mode, so throttle also lives on jump/sprint вЂ”
         // otherwise it would be frozen wherever it happened to be when the mode flipped.
         boolean throttleUp = MC.options.keyJump.isDown() || (!gimbalMode && MC.options.keyUp.isDown());
         boolean throttleDown = MC.options.keySprint.isDown() || (!gimbalMode && MC.options.keyDown.isDown());
@@ -948,7 +1151,7 @@ public class ClientEventHandler {
 
         float roll, pitch, yaw;
         if (gimbalMode) {
-            // Mouse is busy panning the camera — WASD flies the wing, throttle is held.
+            // Mouse is busy panning the camera вЂ” WASD flies the wing, throttle is held.
             float rollTarget = 0f;
             if (MC.options.keyLeft.isDown()) rollTarget -= 1f;
             if (MC.options.keyRight.isDown()) rollTarget += 1f;
@@ -996,6 +1199,20 @@ public class ClientEventHandler {
 
     private static final float MOUSE_RATE_SCALE = 1.1f;
     private static final float HOVER_STICK = 0.5f;
+    private static boolean altHoldWasActive;
+
+    private static float throttleNeutral(DroneEntity drone) {
+        return drone.altitudeHold() ? HOVER_STICK : drone.hoverStick();
+    }
+
+    // Switching in or out of altitude hold changes what the throttle stick means, so the
+    // stick is reseated on the new neutral instead of leaving the drone climbing or dropping.
+    private static void reseatThrottleOnModeChange(DroneEntity drone) {
+        boolean altHold = drone.altitudeHold();
+        if (altHold == altHoldWasActive) return;
+        altHoldWasActive = altHold;
+        keyboardThrottle = throttleNeutral(drone);
+    }
 
     private static float clamp(float value, float min, float max) {
         return Math.max(min, Math.min(max, value));
@@ -1028,12 +1245,12 @@ public class ClientEventHandler {
     }
 
     // Whether the local player is currently in an FPV feed (riding a plane/drone or
-    // remote-controlling one) — used to gate camera zoom.
+    // remote-controlling one) вЂ” used to gate camera zoom.
     private static boolean fpvActive() {
         if (MC.player == null) return false;
         return MC.player.getVehicle() instanceof PlaneEntity
             || MC.player.getVehicle() instanceof DroneEntity
-            || MC.getCameraEntity() instanceof DroneEntity;
+            || FpvCameraAnchor.viewEntity(MC) instanceof DroneEntity;
     }
 
     @SubscribeEvent
@@ -1081,6 +1298,8 @@ public class ClientEventHandler {
     @SubscribeEvent
     public static void onComputeFov(ViewportEvent.ComputeFov event) {
         if (!fpvActive()) { fpvZoom = 1f; return; }
+        // Rover camera uses the normal first-person FOV; never inherit a drone zoom.
+        if (PilotView.currentRoverUnit() != null) { fpvZoom = 1f; return; }
         float fov = (float) event.getFOV();
         org.restor.fpv.component.ComponentStats camera = null;
         DroneEntity drone = PilotView.currentDrone();
@@ -1090,7 +1309,7 @@ public class ClientEventHandler {
             if (plane != null) camera = plane.getCameraStats();
         }
         if (camera != null && camera.cameraFov() > 0f) {
-            // Camera stats carry horizontal FOV (standard 120°, wide 150°). Convert to the
+            // Camera stats carry horizontal FOV (standard 120В°, wide 150В°). Convert to the
             // vertical FOV Minecraft expects for the current aspect ratio so the two camera
             // models genuinely see different fields of view.
             double aspect = (double) MC.getWindow().getWidth()
@@ -1147,20 +1366,26 @@ public class ClientEventHandler {
         // Pilots ride inside the FPV entity/camera-follow body; don't render their player
         // model clipped into the drone/plane for any client in multiplayer.
         if (event.getEntity().getVehicle() instanceof org.restor.fpv.entity.Pilotable
+            || (MC.player != null && event.getEntity() == MC.player && FpvCameraAnchor.isAnchorActive())
             || (MC.player != null && event.getEntity() == MC.player
-                && MC.getCameraEntity() != MC.player
-                && MC.getCameraEntity() instanceof org.restor.fpv.entity.Pilotable)) {
+                && FpvCameraAnchor.viewEntity(MC) != MC.player
+                && FpvCameraAnchor.viewEntity(MC) instanceof org.restor.fpv.entity.Pilotable
+                && !(FpvCameraAnchor.viewEntity(MC) instanceof org.restor.fpv.entity.RoverUnit))) {
             event.setCanceled(true);
         }
     }
 
     @SubscribeEvent
     public static void onRenderHand(net.neoforged.neoforge.client.event.RenderHandEvent event) {
-        // Piloting a drone (riding or remote) shows the drone's own FPV camera feed —
+        // Piloting a drone (riding or remote) shows the drone's own FPV camera feed вЂ”
         // the player's held item/arm should never appear in front of it.
         if (MC.player != null
-            && (MC.player.getVehicle() instanceof DroneEntity || MC.getCameraEntity() instanceof DroneEntity
-                || MC.player.getVehicle() instanceof PlaneEntity)) {
+            && (MC.player.getVehicle() instanceof DroneEntity || FpvCameraAnchor.viewEntity(MC) instanceof DroneEntity
+                || MC.player.getVehicle() instanceof PlaneEntity
+                || MC.player.getVehicle() instanceof org.restor.fpv.entity.RoverEntity
+                || FpvCameraAnchor.viewEntity(MC) instanceof org.restor.fpv.entity.RoverUnit
+                || PilotView.currentRoverUnit() != null
+                || org.restor.fpv.entity.CargoCarry.findCarried(MC.player) != null)) {
             event.setCanceled(true);
         }
     }
@@ -1168,10 +1393,10 @@ public class ClientEventHandler {
     @SubscribeEvent
     public static void onMovementInput(net.neoforged.neoforge.client.event.MovementInputUpdateEvent event) {
         // While remote-controlling (camera on a drone, not riding), the player's body
-        // stands at the station — WASD must fly the drone, not walk the body.
+        // stands at the station вЂ” WASD must fly the drone, not walk the body.
         // shiftKeyDown is deliberately kept: vanilla uses it to exit the camera.
         if (MC.player != null && !(MC.player.getVehicle() instanceof DroneEntity)
-            && MC.getCameraEntity() instanceof DroneEntity) {
+            && FpvCameraAnchor.viewEntity(MC) instanceof DroneEntity) {
             var input = event.getInput();
             input.forwardImpulse = 0;
             input.leftImpulse = 0;
@@ -1191,9 +1416,10 @@ public class ClientEventHandler {
     @SubscribeEvent
     public static void onRenderGui(net.neoforged.neoforge.client.event.RenderGuiEvent.Post event) {
         // Render FPV OSD once per frame after the whole GUI pass. This event fires
-        // unconditionally — hanging the OSD on RenderGuiOverlayEvent.Post(HOTBAR) never
+        // unconditionally вЂ” hanging the OSD on RenderGuiLayerEvent.Post(HOTBAR) never
         // fired because our own Pre handler cancels the hotbar overlay (canceled Pre
         // suppresses Post), so the OSD was invisible.
-        FpvHud.render(event.getGuiGraphics(), event.getPartialTick().getGameTimeDeltaPartialTick(true));
+        FpvHud.render(event.getGuiGraphics(), event.getPartialTick().getGameTimeDeltaPartialTick(false));
     }
 }
+

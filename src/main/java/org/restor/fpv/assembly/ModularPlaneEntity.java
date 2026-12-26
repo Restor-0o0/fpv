@@ -50,7 +50,7 @@ public class ModularPlaneEntity extends PlaneEntity {
     }
 
     @Override
-    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+    protected void defineSynchedData(net.minecraft.network.syncher.SynchedEntityData.Builder builder) {
         super.defineSynchedData(builder);
         builder.define(DATA_ASSEMBLY, new CompoundTag());
     }
@@ -239,6 +239,8 @@ public class ModularPlaneEntity extends PlaneEntity {
 
     @Override
     public InteractionResult interact(Player player, InteractionHand hand) {
+        if (org.restor.fpv.entity.CargoCarry.tryPickupCraft(player, hand, this)) return net.minecraft.world.InteractionResult.sidedSuccess(player.level().isClientSide);
+        if (org.restor.fpv.item.RcLink.tryBindCraft(player, hand, this)) return net.minecraft.world.InteractionResult.sidedSuccess(player.level().isClientSide);
         ItemStack held = player.getItemInHand(hand);
         if (org.restor.fpv.warhead.WarheadLoading.isWarhead(held)) {
             if (!level().isClientSide) {
@@ -262,7 +264,7 @@ public class ModularPlaneEntity extends PlaneEntity {
         }
         if (player.isSecondaryUseActive() && assembly.moduleType() == ModuleType.STORAGE) {
             if (player instanceof net.minecraft.server.level.ServerPlayer sp) {
-                sp.openMenu(new net.minecraft.world.SimpleMenuProvider(
+sp.openMenu(new net.minecraft.world.SimpleMenuProvider(
                     (id, inv, p) -> new net.minecraft.world.inventory.ChestMenu(
                         net.minecraft.world.inventory.MenuType.GENERIC_9x1, id, inv, cargo, 1),
                     getName()));
@@ -382,7 +384,7 @@ public class ModularPlaneEntity extends PlaneEntity {
         if (tag.contains("Assembly")) setAssembly(DroneAssembly.load(tag.getCompound("Assembly")));
         if (tag.contains("Warhead")) warhead = WarheadType.byId(tag.getString("Warhead"));
         if (tag.contains("Cargo")) {
-            cargo.fromTag(tag.getList("Cargo", net.minecraft.nbt.Tag.TAG_COMPOUND), level().registryAccess());
+            cargo.fromTag(tag.getList("Cargo", net.minecraft.nbt.Tag.TAG_COMPOUND), registryAccess());
         }
     }
 
@@ -391,6 +393,6 @@ public class ModularPlaneEntity extends PlaneEntity {
         super.addAdditionalSaveData(tag);
         tag.put("Assembly", assembly.save());
         tag.putString("Warhead", warhead.id());
-        tag.put("Cargo", cargo.createTag(level().registryAccess()));
+        tag.put("Cargo", cargo.createTag(registryAccess()));
     }
 }

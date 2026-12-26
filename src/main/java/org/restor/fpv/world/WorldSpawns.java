@@ -1,5 +1,6 @@
 package org.restor.fpv.world;
 
+import net.neoforged.fml.common.EventBusSubscriber;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
@@ -10,10 +11,9 @@ import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import net.neoforged.neoforge.event.level.ChunkEvent;
 import net.neoforged.neoforge.event.level.LevelEvent;
-import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import org.restor.fpv.Fpv;
 import org.restor.fpv.block.ModBlocks;
 import org.restor.fpv.entity.ModEntities;
@@ -29,6 +29,7 @@ import java.util.concurrent.ConcurrentHashMap;
  */
 @EventBusSubscriber(modid = Fpv.MODID)
 public final class WorldSpawns {
+    private static final boolean WILD_NESTS = false;
     private static final int NEST_CHANCE = 700;
     private static final int VILLAGE_GUARD_CHANCE = 4;
     private static final int POPULATE_PER_TICK = 8;
@@ -38,8 +39,6 @@ public final class WorldSpawns {
 
     private WorldSpawns() {}
 
-    // ChunkEvent.Load fires inside the chunk's own load, on the server thread, so
-    // server.execute would run inline and deadlock on the chunk future. Queue instead.
     @SubscribeEvent
     public static void onChunkLoad(ChunkEvent.Load event) {
         if (!event.isNewChunk() || !(event.getLevel() instanceof ServerLevel level)) return;
@@ -59,7 +58,9 @@ public final class WorldSpawns {
             if (queue == null) continue;
             for (int i = 0; i < POPULATE_PER_TICK; i++) {
                 ChunkPos pos;
-                synchronized (queue) { pos = queue.pollFirst(); }
+                synchronized (queue) {
+                    pos = queue.pollFirst();
+                }
                 if (pos == null) break;
                 populate(level, pos);
             }
@@ -89,6 +90,7 @@ public final class WorldSpawns {
             return;
         }
 
+        if (!WILD_NESTS) return;
         if (random.nextInt(NEST_CHANCE) != 0) return;
         if (surface.getY() <= level.getMinBuildHeight() + 1) return;
         if (!level.getBlockState(surface).canBeReplaced()) return;

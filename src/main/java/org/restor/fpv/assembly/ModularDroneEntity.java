@@ -57,7 +57,7 @@ public class ModularDroneEntity extends DroneEntity {
     }
 
     @Override
-    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+    protected void defineSynchedData(net.minecraft.network.syncher.SynchedEntityData.Builder builder) {
         super.defineSynchedData(builder);
         builder.define(DATA_ASSEMBLY, new CompoundTag());
     }
@@ -110,8 +110,7 @@ public class ModularDroneEntity extends DroneEntity {
             w = v.hitboxWidth() * 0.72f * s;
             h = v.hitboxWidth() * 1.45f * s;
         }
-        return net.minecraft.world.entity.EntityDimensions.scalable(w, h)
-            .withEyeHeight(h * (float) org.restor.fpv.Config.FPV_CAMERA_HEIGHT.get().doubleValue());
+        return withCameraEye(net.minecraft.world.entity.EntityDimensions.scalable(w, h));
     }
 
     // Derive flight characteristics from the installed components.
@@ -128,11 +127,6 @@ public class ModularDroneEntity extends DroneEntity {
     public boolean isHeavyLift() {
         FrameSpec spec = assembly == null ? null : assembly.frameSpec();
         return spec != null && spec.isHeavyLift();
-    }
-
-    @Override
-    public boolean altitudeHold() {
-        return isHeavyLift();
     }
 
     @Override
@@ -153,10 +147,7 @@ public class ModularDroneEntity extends DroneEntity {
 
     private FlightController controllerFor() {
         FlightController fc = new FlightController(droneData);
-        FrameSpec spec = assembly.frameSpec();
-        fc.setMode(spec != null && spec.isHeavyLift()
-            ? org.restor.fpv.flight.FlightMode.ANGLE
-            : org.restor.fpv.flight.FlightMode.ACRO);
+        fc.setMode(defaultFlightMode());
         return fc;
     }
 
@@ -274,6 +265,8 @@ public class ModularDroneEntity extends DroneEntity {
     @Override
     public net.minecraft.world.InteractionResult interact(Player player,
                                                           net.minecraft.world.InteractionHand hand) {
+        if (org.restor.fpv.entity.CargoCarry.tryPickupCraft(player, hand, this)) return net.minecraft.world.InteractionResult.sidedSuccess(player.level().isClientSide);
+        if (org.restor.fpv.item.RcLink.tryBindCraft(player, hand, this)) return net.minecraft.world.InteractionResult.sidedSuccess(player.level().isClientSide);
         ItemStack held = player.getItemInHand(hand);
         if (player.isSecondaryUseActive() && org.restor.fpv.warhead.WarheadLoading.isWarhead(held)) {
             if (!canPlayerAccess(player)) return net.minecraft.world.InteractionResult.FAIL;
@@ -350,7 +343,8 @@ public class ModularDroneEntity extends DroneEntity {
 
         dartCooldown = 18;
         net.minecraft.world.entity.projectile.Arrow dart = new net.minecraft.world.entity.projectile.Arrow(
-            level(), getX(), getY() - 0.1, getZ(), ItemStack.EMPTY, null);
+            level(), getX(), getY() - 0.1, getZ(),
+            new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.ARROW), null);
         dart.setOwner(owner);
         dart.setBaseDamage(2.0);
         dart.pickup = net.minecraft.world.entity.projectile.AbstractArrow.Pickup.DISALLOWED;
@@ -376,7 +370,7 @@ public class ModularDroneEntity extends DroneEntity {
     protected boolean openStorage(net.minecraft.world.entity.player.Player player) {
         if (assembly.moduleType() != org.restor.fpv.component.ModuleType.STORAGE) return false;
         if (player instanceof net.minecraft.server.level.ServerPlayer sp) {
-            sp.openMenu(new net.minecraft.world.SimpleMenuProvider(
+sp.openMenu(new net.minecraft.world.SimpleMenuProvider(
                 (id, inv, p) -> new net.minecraft.world.inventory.ChestMenu(
                     net.minecraft.world.inventory.MenuType.GENERIC_9x1, id, inv, cargo, 1),
                 getName()));
@@ -497,7 +491,7 @@ public class ModularDroneEntity extends DroneEntity {
         if (tag.contains("Warhead")) warhead = org.restor.fpv.warhead.WarheadType.byId(tag.getString("Warhead"));
         super.readAdditionalSaveData(tag);
         if (tag.contains("Cargo")) {
-            cargo.fromTag(tag.getList("Cargo", net.minecraft.nbt.Tag.TAG_COMPOUND), level().registryAccess());
+            cargo.fromTag(tag.getList("Cargo", net.minecraft.nbt.Tag.TAG_COMPOUND), registryAccess());
         }
         trader.load(tag);
     }
@@ -507,7 +501,7 @@ public class ModularDroneEntity extends DroneEntity {
         super.addAdditionalSaveData(tag);
         tag.put("Assembly", assembly.save());
         tag.putString("Warhead", warhead.id());
-        tag.put("Cargo", cargo.createTag(level().registryAccess()));
+        tag.put("Cargo", cargo.createTag(registryAccess()));
         trader.save(tag);
     }
 

@@ -70,18 +70,16 @@ public class DroneTrader implements Merchant {
 
     public void save(CompoundTag tag) {
         if (offers == null) return;
-        MerchantOffers.CODEC.encodeStart(ops(), offers).result().ifPresent(t -> tag.put("Offers", t));
+        MerchantOffers.CODEC.encodeStart(nbtOps(), offers).result().ifPresent(t -> tag.put("Offers", t));
     }
 
     public void load(CompoundTag tag) {
         if (!tag.contains("Offers")) return;
-        offers = MerchantOffers.CODEC.parse(ops(), tag.get("Offers"))
-            .resultOrPartial(err -> {})
-            .orElse(null);
+        MerchantOffers.CODEC.parse(nbtOps(), tag.get("Offers")).result().ifPresent(o -> offers = o);
     }
 
-    private com.mojang.serialization.DynamicOps<net.minecraft.nbt.Tag> ops() {
-        return host.level().registryAccess().createSerializationContext(net.minecraft.nbt.NbtOps.INSTANCE);
+    private net.minecraft.resources.RegistryOps<net.minecraft.nbt.Tag> nbtOps() {
+        return host.registryAccess().createSerializationContext(net.minecraft.nbt.NbtOps.INSTANCE);
     }
 
     @Override public void setTradingPlayer(Player player) { this.tradingPlayer = player; }

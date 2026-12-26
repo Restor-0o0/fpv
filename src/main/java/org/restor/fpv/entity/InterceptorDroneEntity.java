@@ -44,7 +44,7 @@ public class InterceptorDroneEntity extends NpcDroneEntity {
     }
 
     @Override
-    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+    protected void defineSynchedData(net.minecraft.network.syncher.SynchedEntityData.Builder builder) {
         super.defineSynchedData(builder);
         builder.define(DATA_HUNTING, false);
     }

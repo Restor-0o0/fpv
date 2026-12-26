@@ -1,7 +1,7 @@
 package org.restor.fpv.client;
 
-import net.minecraft.client.renderer.item.ItemProperties;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.client.renderer.item.ItemProperties;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -48,11 +48,13 @@ public final class ModItemProperties {
         if (data == null || !data.contains("Assembly")) return 0f;
         Item frame = DroneAssembly.load(data.copyTag().getCompound("Assembly")).frame.getItem();
         if (frame == ModComponents.FRAME_TINY_WHOOP.get()) return 1f;
+        if (frame == ModComponents.FRAME_WHOOP_75.get()) return 8f;
         if (frame == ModComponents.FRAME_CINEWHOOP.get()) return 2f;
         if (frame == ModComponents.FRAME_7INCH.get()) return 3f;
         if (frame == ModComponents.FRAME_HEXA_6INCH.get()) return 4f;
         if (frame == ModComponents.FRAME_OCTO_8INCH.get()) return 5f;
         if (frame == ModComponents.FRAME_INTERCEPTOR.get()) return 6f;
+        if (frame == ModComponents.FRAME_TOOTHPICK.get()) return 7f;
         return 0f;
     }
 }

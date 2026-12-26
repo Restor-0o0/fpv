@@ -6,7 +6,7 @@
       "conditions": {
         "items": [
           {
-            "items": "fpv:plane_delta"
+            "items": ["fpv:plane_delta"]
           }
         ]
       }

@@ -12,7 +12,7 @@ import org.restor.fpv.entity.DeltaPlaneEntity;
 import org.restor.fpv.entity.GliderPlaneEntity;
 import org.restor.fpv.entity.InterceptorPlaneEntity;
 import org.restor.fpv.entity.KamikazeWingEntity;
-import org.restor.fpv.entity.ShahedPlaneEntity;
+import org.restor.fpv.entity.LoiterPlaneEntity;
 import org.restor.fpv.entity.LongRangePlaneEntity;
 import org.restor.fpv.entity.PlaneEntity;
 import org.restor.fpv.entity.ScoutPlaneEntity;
@@ -66,7 +66,7 @@ public final class PlaneProfiles {
             return new Profile(FrameSpecs.PLANE_SPOTTER, ComponentCatalog.MOTOR_2814_1100,
                 ComponentCatalog.PROP_8X6, ComponentCatalog.BATTERY_6S_5000, ComponentCatalog.CAMERA_WIDE);
         }
-        if (entity instanceof ShahedPlaneEntity) {
+        if (entity instanceof LoiterPlaneEntity) {
             return new Profile(FrameSpecs.PLANE_LOITER, ComponentCatalog.MOTOR_4250_650,
                 ComponentCatalog.PROP_12X6, ComponentCatalog.BATTERY_6S_5000, ComponentCatalog.CAMERA_STANDARD);
         }

@@ -21,7 +21,9 @@
       "conditions": {
         "items": [
           {
-            "items": "fpv:plane"
+            "items": [
+              "fpv:plane"
+            ]
           }
         ]
       }

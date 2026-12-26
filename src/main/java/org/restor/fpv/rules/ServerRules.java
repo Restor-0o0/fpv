@@ -1,5 +1,6 @@
 package org.restor.fpv.rules;
 
+import net.neoforged.fml.common.EventBusSubscriber;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.BoolArgumentType;
 import com.mojang.brigadier.arguments.DoubleArgumentType;
@@ -16,7 +17,6 @@ import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.fml.event.config.ModConfigEvent;
 import net.neoforged.neoforge.server.ServerLifecycleHooks;
 import org.restor.fpv.CommonConfig;
@@ -238,7 +238,7 @@ public final class ServerRules {
         return rule.flag() ? "true / false" : rule.format(rule.min) + " .. " + rule.format(rule.max);
     }
 
-    @EventBusSubscriber(modid = Fpv.MODID, bus = EventBusSubscriber.Bus.MOD)
+    @EventBusSubscriber(modid = Fpv.MODID)
     public static final class ConfigListener {
         @SubscribeEvent
         public static void onReload(ModConfigEvent.Reloading event) {

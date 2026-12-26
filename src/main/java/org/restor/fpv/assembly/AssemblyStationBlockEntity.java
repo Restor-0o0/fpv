@@ -39,7 +39,7 @@ public class AssemblyStationBlockEntity extends BlockEntity implements MenuProvi
     }
 
     @Override
-    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+    protected void loadAdditional(CompoundTag tag, net.minecraft.core.HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
         var list = tag.getList("Items", 10);
         for (int i = 0; i < list.size() && i < items.getContainerSize(); i++) {
@@ -48,7 +48,7 @@ public class AssemblyStationBlockEntity extends BlockEntity implements MenuProvi
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+    protected void saveAdditional(CompoundTag tag, net.minecraft.core.HolderLookup.Provider registries) {
         super.saveAdditional(tag, registries);
         var list = new net.minecraft.nbt.ListTag();
         for (int i = 0; i < items.getContainerSize(); i++) {

@@ -1,9 +1,11 @@
 package org.restor.fpv.assembly;
 
 import net.minecraft.world.item.Item;
-import org.restor.fpv.component.ModComponents;
+import org.restor.fpv.component.ComponentCatalog;
+import org.restor.fpv.component.ComponentItem;
+import org.restor.fpv.component.ComponentStats;
 
-import java.util.HashMap;
+import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -24,7 +26,6 @@ import java.util.Map;
  * грузоподъёмность; для самолётов ещё крыло).
  */
 public final class FrameSpecs {
-    private static final Map<Item, FrameSpec> SPECS = new HashMap<>();
 
     // 5-inch: classic true-X quad, the baseline every other frame is measured against.
     public static final FrameSpec FRAME_5INCH = quad(
@@ -63,6 +64,18 @@ public final class FrameSpecs {
         FrameTuning.rotor(1.35f, 1.30f, 2.40f, 0.50f, 0.2f));
 
     // Cinewhoop: ducted, draggy and stable — a flying tripod.
+    // 75mm whoop: the tiny whoop's ducted layout stretched around a 2-inch prop set.
+    public static final FrameSpec FRAME_WHOOP_75 = quad(
+        MountPoint.fromBlockbench(12.06f, 8f, 3.94f),
+        MountPoint.fromBlockbench(3.94f, 8f, 3.94f),
+        MountPoint.fromBlockbench(12.06f, 8f, 12.06f),
+        MountPoint.fromBlockbench(3.94f, 8f, 12.06f),
+        MountPoint.fromBlockbench(8f, 9.35f, 8f),
+        MountPoint.fromBlockbench(8f, 8.4f, 5.2f),
+        MountPoint.fromBlockbench(8f, 7.3f, 8f),
+        0.36f,
+        FrameTuning.rotor(1.25f, 1.20f, 2.20f, 0.52f, 0.25f));
+
     public static final FrameSpec FRAME_CINEWHOOP = quad(
         MountPoint.fromBlockbench(12.5f, 8.5f, 3.5f),
         MountPoint.fromBlockbench(3.5f, 8.5f, 3.5f),
@@ -74,15 +87,27 @@ public final class FrameSpecs {
         0.40f,
         FrameTuning.rotor(0.80f, 0.85f, 2.00f, 1.25f, 1.5f));
 
+    // Toothpick: open-prop 3-inch micro freestyle frame, light and twitchy.
+    public static final FrameSpec FRAME_TOOTHPICK = quad(
+        MountPoint.fromBlockbench(11.9f, 8.5f, 4.1f),
+        MountPoint.fromBlockbench(4.1f, 8.5f, 4.1f),
+        MountPoint.fromBlockbench(11.9f, 8.5f, 11.9f),
+        MountPoint.fromBlockbench(4.1f, 8.5f, 11.9f),
+        MountPoint.fromBlockbench(8f, 9.5f, 8f),
+        MountPoint.fromBlockbench(8f, 8.7f, 4.6f),
+        MountPoint.fromBlockbench(8f, 7.2f, 8f),
+        0.38f,
+        FrameTuning.rotor(1.15f, 1.10f, 0.95f, 0.65f, 0.4f));
+
     // Interceptor: a torpedo that flies nose-first. Four motors ring the tail and their
     // props stand vertical, so thrust runs down the tube axis instead of straight up.
     // Mount order here is right / top / left / bottom, which keeps opposite rotors
     // counter-rotating under the even-CCW, odd-CW convention.
     public static final FrameSpec FRAME_INTERCEPTOR = new FrameSpec(4, List.of(
-        MountPoint.fromBlockbench(14.3f, 8f, 12.9f),
-        MountPoint.fromBlockbench(8f, 14.3f, 12.9f),
-        MountPoint.fromBlockbench(1.7f, 8f, 12.9f),
-        MountPoint.fromBlockbench(8f, 1.7f, 12.9f)),
+        MountPoint.fromBlockbench(14.3f, 8f, 10.45f),
+        MountPoint.fromBlockbench(8f, 14.3f, 10.45f),
+        MountPoint.fromBlockbench(1.7f, 8f, 10.45f),
+        MountPoint.fromBlockbench(8f, 1.7f, 10.45f)),
         MountPoint.fromBlockbench(8f, 8.4f, 6.5f),
         MountPoint.fromBlockbench(8f, 8f, 1.6f),
         MountPoint.fromBlockbench(8f, 8f, 4.4f),
@@ -99,7 +124,7 @@ public final class FrameSpecs {
         MountPoint.fromBlockbench(14.4f, 8.5f, 14.15f),
         MountPoint.fromBlockbench(1.6f, 8.5f, 14.15f)),
         MountPoint.fromBlockbench(8f, 9.6f, 8f),
-        MountPoint.fromBlockbench(8f, 7.0f, 6.0f),
+        MountPoint.fromBlockbench(8f, 6.55f, 6.60f),
         MountPoint.fromBlockbench(8f, 7.15f, 8f),
         0.60f,
         FrameKind.MULTIROTOR,
@@ -115,7 +140,7 @@ public final class FrameSpecs {
         MountPoint.fromBlockbench(8f, 8.5f, 15.55f),
         MountPoint.fromBlockbench(8f, 8.5f, 0.45f)),
         MountPoint.fromBlockbench(8f, 9.65f, 8f),
-        MountPoint.fromBlockbench(8f, 7.0f, 6.0f),
+        MountPoint.fromBlockbench(8f, 6.55f, 6.60f),
         MountPoint.fromBlockbench(8f, 7.1f, 8f),
         0.78f,
         FrameKind.MULTIROTOR,
@@ -159,15 +184,15 @@ public final class FrameSpecs {
     public static final FrameSpec PLANE_CARGO = plane(
         MountPoint.fromBlockbench(8f, 8f, 10.6f),
         MountPoint.fromBlockbench(8f, 7.3f, 7.0f),
-        MountPoint.fromBlockbench(8f, 7.85f, 1.85f),
+        MountPoint.fromBlockbench(8f, 8.0f, 1.80f),
         MountPoint.fromBlockbench(8f, 6.9f, 8.2f),
         1.10f,
         FrameTuning.wing(0.60f, 0.75f, 1.25f, 1.40f, 12.0f, 11.0f, 0.14f, 6.0f, 60f));
 
     public static final FrameSpec PLANE_WING = plane(
-        MountPoint.fromBlockbench(8f, 8f, 2.5f),
+        MountPoint.fromBlockbench(8f, 8f, 12.55f),
         MountPoint.fromBlockbench(8f, 7.45f, 8.0f),
-        MountPoint.fromBlockbench(8f, 8.95f, 4.85f),
+        MountPoint.fromBlockbench(8f, 8.05f, 2.35f),
         MountPoint.fromBlockbench(8f, 7.0f, 9.2f),
         0.75f,
         FrameTuning.wing(1.50f, 1.35f, 0.70f, 0.70f, 3.5f, 4.2f, 0.10f, 8.0f, 130f));
@@ -197,7 +222,7 @@ public final class FrameSpecs {
     public static final FrameSpec PLANE_CARRIER = plane(
         MountPoint.fromBlockbench(8f, 8f, 11.3f),
         MountPoint.fromBlockbench(8f, 7.7f, 7.0f),
-        MountPoint.fromBlockbench(8f, 7.9f, 1.25f),
+        MountPoint.fromBlockbench(8f, 8.0f, 1.10f),
         MountPoint.fromBlockbench(8f, 6.9f, 8.2f),
         1.30f,
         FrameTuning.wing(0.45f, 0.65f, 1.45f, 1.60f, 20.0f, 15.0f, 0.17f, 5.0f, 55f),
@@ -231,28 +256,38 @@ public final class FrameSpecs {
             FrameKind.MULTIROTOR, tuning);
     }
 
+    private static final Map<ComponentStats, FrameSpec> BY_STATS = new IdentityHashMap<>();
+
+    static {
+        BY_STATS.put(ComponentCatalog.FRAME_5INCH, FRAME_5INCH);
+        BY_STATS.put(ComponentCatalog.FRAME_7INCH, FRAME_7INCH);
+        BY_STATS.put(ComponentCatalog.FRAME_TINY_WHOOP, FRAME_TINY_WHOOP);
+        BY_STATS.put(ComponentCatalog.FRAME_WHOOP_75, FRAME_WHOOP_75);
+        BY_STATS.put(ComponentCatalog.FRAME_CINEWHOOP, FRAME_CINEWHOOP);
+        BY_STATS.put(ComponentCatalog.FRAME_TOOTHPICK, FRAME_TOOTHPICK);
+        BY_STATS.put(ComponentCatalog.FRAME_INTERCEPTOR, FRAME_INTERCEPTOR);
+        BY_STATS.put(ComponentCatalog.FRAME_HEXA_6INCH, FRAME_HEXA_6INCH);
+        BY_STATS.put(ComponentCatalog.FRAME_OCTO_8INCH, FRAME_OCTO_8INCH);
+        BY_STATS.put(ComponentCatalog.PLANE_FRAME_TRAINER, PLANE_TRAINER);
+        BY_STATS.put(ComponentCatalog.PLANE_FRAME_DELTA, PLANE_DELTA);
+        BY_STATS.put(ComponentCatalog.PLANE_FRAME_GLIDER, PLANE_GLIDER);
+        BY_STATS.put(ComponentCatalog.PLANE_FRAME_STRIKE, PLANE_STRIKE);
+        BY_STATS.put(ComponentCatalog.PLANE_FRAME_CARGO, PLANE_CARGO);
+        BY_STATS.put(ComponentCatalog.PLANE_FRAME_WING, PLANE_WING);
+        BY_STATS.put(ComponentCatalog.PLANE_FRAME_SCOUT, PLANE_SPOTTER);
+        BY_STATS.put(ComponentCatalog.PLANE_FRAME_KAMIKAZE, PLANE_KAMIKAZE);
+        BY_STATS.put(ComponentCatalog.PLANE_FRAME_CARRIER, PLANE_CARRIER);
+        BY_STATS.put(ComponentCatalog.PLANE_FRAME_LOITER, PLANE_LOITER);
+    }
+
+    /** Frame stats → its layout. Null if these stats are not a known frame. */
+    public static FrameSpec byStats(ComponentStats stats) {
+        return stats == null ? null : BY_STATS.get(stats);
+    }
+
     /** Frame item → its layout. Null if the item is not a known frame. */
     public static FrameSpec byItem(Item item) {
-        if (SPECS.isEmpty()) {
-            SPECS.put(ModComponents.FRAME_5INCH.get(), FRAME_5INCH);
-            SPECS.put(ModComponents.FRAME_7INCH.get(), FRAME_7INCH);
-            SPECS.put(ModComponents.FRAME_TINY_WHOOP.get(), FRAME_TINY_WHOOP);
-            SPECS.put(ModComponents.FRAME_CINEWHOOP.get(), FRAME_CINEWHOOP);
-            SPECS.put(ModComponents.FRAME_INTERCEPTOR.get(), FRAME_INTERCEPTOR);
-            SPECS.put(ModComponents.FRAME_HEXA_6INCH.get(), FRAME_HEXA_6INCH);
-            SPECS.put(ModComponents.FRAME_OCTO_8INCH.get(), FRAME_OCTO_8INCH);
-            SPECS.put(ModComponents.PLANE_FRAME_TRAINER.get(), PLANE_TRAINER);
-            SPECS.put(ModComponents.PLANE_FRAME_DELTA.get(), PLANE_DELTA);
-            SPECS.put(ModComponents.PLANE_FRAME_GLIDER.get(), PLANE_GLIDER);
-            SPECS.put(ModComponents.PLANE_FRAME_STRIKE.get(), PLANE_STRIKE);
-            SPECS.put(ModComponents.PLANE_FRAME_CARGO.get(), PLANE_CARGO);
-            SPECS.put(ModComponents.PLANE_FRAME_WING.get(), PLANE_WING);
-            SPECS.put(ModComponents.PLANE_FRAME_SCOUT.get(), PLANE_SPOTTER);
-            SPECS.put(ModComponents.PLANE_FRAME_KAMIKAZE.get(), PLANE_KAMIKAZE);
-            SPECS.put(ModComponents.PLANE_FRAME_CARRIER.get(), PLANE_CARRIER);
-            SPECS.put(ModComponents.PLANE_FRAME_LOITER.get(), PLANE_LOITER);
-        }
-        return SPECS.get(item);
+        return item instanceof ComponentItem component ? byStats(component.getStats()) : null;
     }
 
     private FrameSpecs() {}

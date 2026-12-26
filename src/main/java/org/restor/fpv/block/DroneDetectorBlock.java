@@ -1,6 +1,5 @@
 package org.restor.fpv.block;
 
-import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.entity.LivingEntity;
@@ -25,18 +24,20 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 public class DroneDetectorBlock extends BaseEntityBlock {
+    public static final com.mojang.serialization.MapCodec<DroneDetectorBlock> CODEC = simpleCodec(DroneDetectorBlock::new);
+
+    @Override
+    protected com.mojang.serialization.MapCodec<? extends BaseEntityBlock> codec() {
+        return CODEC;
+    }
+
     public static final BooleanProperty DETECTED = BlockStateProperties.LIT;
-    private static final MapCodec<DroneDetectorBlock> CODEC = simpleCodec(DroneDetectorBlock::new);
 
     public DroneDetectorBlock(Properties properties) {
         super(properties);
         registerDefaultState(stateDefinition.any().setValue(DETECTED, false));
     }
 
-    @Override
-    protected MapCodec<? extends BaseEntityBlock> codec() {
-        return CODEC;
-    }
 
     @Override
     public void setPlacedBy(Level level, BlockPos pos, BlockState state, @Nullable LivingEntity placer, ItemStack stack) {
@@ -86,7 +87,7 @@ public class DroneDetectorBlock extends BaseEntityBlock {
     }
 
     @Override
-    protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext ctx) {
+    public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext ctx) {
         return StationShapes.MAST;
     }
 }

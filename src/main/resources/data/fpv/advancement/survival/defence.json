@@ -21,7 +21,9 @@
       "conditions": {
         "items": [
           {
-            "items": "fpv:drone_detector"
+            "items": [
+              "fpv:drone_detector"
+            ]
           }
         ]
       }

@@ -1,0 +1,73 @@
+package org.restor.fpv.entity;
+
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.SimpleContainer;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import org.restor.fpv.component.FirmwareType;
+
+/**
+ * Capabilities shared by the land rovers and the water drone: cargo/module slots, the gun mount,
+ * firmware-driven AI and the HUD/renderer telemetry. It lets menus and renderers work with a
+ * water drone that extends Minecraft's boat entity instead of RoverEntity.
+ */
+public interface RoverUnit extends DroneCraft {
+    int SLOT_MODULE = 0;
+    int SLOT_MODULE_AUX = 1;
+    int SLOT_CARGO_0 = 2;
+    int SLOT_CARGO_1 = 3;
+    int SLOT_WEAPON = 4;
+    int SLOT_AMMO = 5;
+    int AMMO_SLOT_COUNT = 6;
+    int SLOT_AMMO_END = SLOT_AMMO + AMMO_SLOT_COUNT - 1;
+    int SLOT_COUNT = SLOT_AMMO + AMMO_SLOT_COUNT;
+    int CONTAINER_SLOTS = 4;
+
+    float MAX_AIM_YAW = 180f;
+    float MAX_AIM_UP = 85f;
+    float MAX_AIM_DOWN = 60f;
+
+    ItemStack getSlotItem(int index);
+    SimpleContainer slotItemContainer(int index);
+    SimpleContainer slotInventory(int index);
+    boolean isSlotUnlocked(int index);
+    boolean hasOpenableInSlot(int index);
+    boolean hasCargoModule();
+    boolean hasCombatModule();
+    boolean hasMineModule();
+    boolean hasAnyModule();
+    void openChestMenu(ServerPlayer player, int index);
+    void openCargoMenu(ServerPlayer player);
+    ItemStack dropItemStack();
+
+    default int findCompatibleAmmoSlot(ItemStack weapon) {
+        for (int i = SLOT_AMMO; i < SLOT_COUNT; i++) {
+            ItemStack stack = slotItemContainer(i).getItem(0);
+            if (!stack.isEmpty() && org.restor.fpv.combat.WeaponSupport.isCompatibleAmmo(weapon, stack)) return i;
+        }
+        return -1;
+    }
+
+    FirmwareType firmware();
+    DroneMode getAutoMode();
+    boolean isAutonomous();
+    void cycleMode(Player player);
+
+    float getSpeed();
+    float getSteer();
+    float getBodyPitch();
+    float getBodyRoll();
+    float getCamYaw();
+    float getCamPitch();
+    float getWheelSpinDegrees(float partialTick);
+    float getLeftWheelSpinDegrees(float partialTick);
+    float getRightWheelSpinDegrees(float partialTick);
+    float maxForwardSpeed();
+    float maxReverseSpeed();
+    float acceleration();
+    float turnRate();
+    float trackHalf();
+    float modelScale();
+    boolean isBoat();
+    boolean isTracked();
+}

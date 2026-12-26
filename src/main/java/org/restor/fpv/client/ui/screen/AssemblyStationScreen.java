@@ -700,7 +700,6 @@ public class AssemblyStationScreen extends AbstractContainerScreen<AssemblyStati
 
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-        renderBackground(g, mouseX, mouseY, partialTick);
         super.render(g, mouseX, mouseY, partialTick);
         if (isCreative()) {
             for (int i = AssemblyStationMenu.SLOT_FRAME; i <= AssemblyStationMenu.SLOT_FC; i++) {

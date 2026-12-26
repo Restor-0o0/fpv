@@ -21,6 +21,17 @@ public class ModularPlaneItem extends Item {
         super(new Item.Properties().stacksTo(16));
     }
 
+    public static ModularPlaneEntity spawn(ServerLevel level, ItemStack stack, Vec3 pos, float yRot) {
+        ModularPlaneEntity plane = ModEntities.MODULAR_PLANE.get().create(level);
+        if (plane == null) return null;
+        plane.setPos(pos);
+        plane.setYRot(yRot);
+        CustomData data = stack.get(DataComponents.CUSTOM_DATA);
+        if (data != null) plane.readFromItemTag(data.copyTag());
+        level.addFreshEntity(plane);
+        return plane;
+    }
+
     @Override
     public InteractionResult useOn(UseOnContext context) {
         Level level = context.getLevel();
@@ -53,7 +64,7 @@ public class ModularPlaneItem extends Item {
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
+    public void appendHoverText(ItemStack stack, net.minecraft.world.item.Item.TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
         CustomData data = stack.get(DataComponents.CUSTOM_DATA);
         if (data == null || !data.contains("Assembly")) return;
         DroneAssembly a = DroneAssembly.load(data.copyTag().getCompound("Assembly"));

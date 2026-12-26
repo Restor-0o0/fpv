@@ -28,7 +28,7 @@ public class WarheadItem extends Item {
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
+    public void appendHoverText(ItemStack stack, net.minecraft.world.item.Item.TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
         tooltip.add(Component.translatable("tooltip.fpv.warhead.power", String.format("%.1f", type.power()))
             .withStyle(net.minecraft.ChatFormatting.GRAY));
         tooltip.add(Component.translatable("tooltip.fpv.ordnance.terrain", String.format("%.1f", type.blockPower()))
@@ -61,7 +61,7 @@ public class WarheadItem extends Item {
         {"3.0", "entity.fpv.plane_interceptor"},
         {"4.0", "entity.fpv.plane_kamikaze"},
         {"8.0", "entity.fpv.plane_longrange"},
-        {"16.0", "entity.fpv.plane_shahed"},
+        {"16.0", "entity.fpv.plane_loiter"},
     };
 
     private Component carriers() {

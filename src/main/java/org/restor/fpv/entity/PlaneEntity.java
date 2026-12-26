@@ -10,6 +10,7 @@ import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
@@ -23,11 +24,12 @@ import org.joml.Quaternionf;
 import org.joml.Vector3f;
 import org.slf4j.Logger;
 import org.restor.fpv.rules.ServerRule;
+import org.restor.fpv.assembly.CameraViewState;
 
 // Simple fixed-wing FPV plane: thrust + airspeed-driven lift/drag, banked-turn yaw
 // coordination. Riding-only (no remote-control station like the drones have).
 public class PlaneEntity extends Entity
-    implements Pilotable, org.restor.fpv.antidrone.RadioInterferenceReceiver {
+    implements Pilotable, org.restor.fpv.antidrone.RadioInterferenceReceiver, DroneCraft {
 
     private static final Logger LOGGER = LogUtils.getLogger();
 
@@ -97,7 +99,7 @@ public class PlaneEntity extends Entity
     private float gimbalYaw, gimbalPitch;
     private boolean stabilizedGimbalView;
 
-    private Vec3 mountReturnPos;
+    private PilotReturn mountReturn;
     private java.util.UUID dummyId;
 
     private final org.restor.fpv.antidrone.RadioJamState jamState = new org.restor.fpv.antidrone.RadioJamState();
@@ -451,7 +453,19 @@ public class PlaneEntity extends Entity
         return up;
     }
 
+    private boolean restingOnGround() {
+        if (!onGround()) return false;
+        if (!level().noCollision(this, getBoundingBox().move(0.0, -0.03, 0.0))) return true;
+        setOnGround(false);
+        return false;
+    }
+
     protected void applyGravity() {
+        if (restingOnGround() && getDeltaMovement().y <= 0) {
+            Vec3 v = getDeltaMovement();
+            if (v.y < 0) setDeltaMovement(v.x, 0, v.z);
+            return;
+        }
         setDeltaMovement(getDeltaMovement().add(0, -GRAVITY * MS2_TO_BT, 0));
         Vec3 vel = getDeltaMovement();
         double max = maxSpeedBt;
@@ -462,6 +476,7 @@ public class PlaneEntity extends Entity
 
     private void applyMovement() {
         Vec3 vel = getDeltaMovement();
+        boolean grounded = restingOnGround();
         if (onGround()) {
             // Only clip the sink rate so the plane doesn't dig into the ground each tick —
             // killing horizontal speed too (as a prior version did) capped ground-roll speed
@@ -476,6 +491,7 @@ public class PlaneEntity extends Entity
             }
             vel = new Vec3(vx, vy, vz);
             setDeltaMovement(vel);
+            if (grounded && vel.lengthSqr() < 1.0e-7) return;
         }
         move(MoverType.SELF, vel);
     }
@@ -595,12 +611,12 @@ public class PlaneEntity extends Entity
      */
     @Override
     public boolean isControlledByLocalInstance() {
-        return !level().isClientSide && super.isControlledByLocalInstance();
+        return !level().isClientSide() && super.isControlledByLocalInstance();
     }
 
     @Override
     public void lerpTo(double x, double y, double z, float yRot, float xRot, int steps) {
-        if (level().isClientSide && (predAge <= 5 || entityData.get(DATA_ORBIT))) {
+        if (level().isClientSide() && (predAge <= 5 || entityData.get(DATA_ORBIT))) {
             serverSyncPos = new Vec3(x, y, z);
             serverSyncPending = true;
             return;
@@ -629,8 +645,20 @@ public class PlaneEntity extends Entity
 
     @Override
     public InteractionResult interact(Player player, InteractionHand hand) {
+        if (org.restor.fpv.entity.CargoCarry.tryPickupCraft(player, hand, this)) return net.minecraft.world.InteractionResult.sidedSuccess(player.level().isClientSide);
         if (player.isSecondaryUseActive()) return InteractionResult.PASS;
-        if (!level().isClientSide && !hasPassenger(player)) {
+        net.minecraft.world.item.ItemStack transmitter = player.getItemInHand(hand);
+        if (transmitter.getItem() instanceof org.restor.fpv.item.RcTransmitterItem) {
+            if (!level().isClientSide() && player instanceof ServerPlayer sp) {
+                if (org.restor.fpv.item.RcLink.isBindable(this)) {
+                    org.restor.fpv.item.RcLink.toggleBinding(sp, transmitter, this);
+                } else {
+                    org.restor.fpv.item.RcLink.sayNotReady(sp, this);
+                }
+            }
+            return InteractionResult.SUCCESS;
+        }
+        if (!level().isClientSide() && !hasPassenger(player)) {
             if (player instanceof ServerPlayer sp) {
                 if (!org.restor.fpv.item.RcLink.hasTransmitter(sp)) {
                     sp.displayClientMessage(Component.translatable("msg.fpv.need_transmitter"), true);
@@ -647,34 +675,38 @@ public class PlaneEntity extends Entity
     public boolean mountPilot(ServerPlayer player) {
         if (level().isClientSide || hasAnyPilot()) return false;
         if (!org.restor.fpv.item.RcLink.hasGoggles(player)) return false;
-        Vec3 boardPos = safeReturnPos(player);
+        PilotReturn boardPos = PilotReturn.capture(player, this);
         if (!player.startRiding(this)) return false;
-        mountReturnPos = boardPos;
-        PilotSessions.open(player, this);
+        mountReturn = boardPos;
+        PilotSessions.open(player, this, boardPos);
         player.setInvisible(true);
         PilotSessions.syncFlagsToSelf(player);
-        spawnDummy(player, boardPos);
+        spawnDummy(player, boardPos.pos());
         return true;
     }
 
     @Override
     protected void removePassenger(Entity passenger) {
         super.removePassenger(passenger);
-        if (!level().isClientSide && passenger instanceof ServerPlayer sp) {
+        if (!level().isClientSide() && passenger instanceof ServerPlayer sp) {
+            PilotReturn home = pilotHome(sp);
             PilotSessions.close(sp);
             sp.setInvisible(false);
             PilotSessions.syncFlagsToSelf(sp);
             discardDummy();
-            if (mountReturnPos != null && sp.level() == level()) {
-                sp.teleportTo(mountReturnPos.x, mountReturnPos.y, mountReturnPos.z);
-            }
+            if (home != null) home.send(sp);
         }
     }
 
-    /** Boarding spot to come back to; never the plane itself, which would strand the pilot midair. */
-    protected Vec3 safeReturnPos(Player player) {
-        Vec3 pos = player.position();
-        return pos.distanceToSqr(position()) < 1.0E-4 ? pos.add(0, 1.0, 0) : pos;
+    // The plane is usually destroyed at the very moment a session ends, so fall back to the
+    // operator dummy standing at the launch point, then to the copy the session itself kept.
+    private PilotReturn pilotHome(ServerPlayer pilot) {
+        if (mountReturn != null) return mountReturn;
+        if (dummyId != null && level() instanceof net.minecraft.server.level.ServerLevel sl
+            && sl.getEntity(dummyId) instanceof OperatorDummyEntity dummy) {
+            return PilotReturn.at(dummy);
+        }
+        return PilotSessions.home(pilot);
     }
 
     private void spawnDummy(ServerPlayer player, Vec3 at) {
@@ -965,12 +997,17 @@ public class PlaneEntity extends Entity
 
     @Override
     public Vec3 getDismountLocationForPassenger(LivingEntity passenger) {
-        return mountReturnPos != null ? mountReturnPos : position().add(0, 1.5, 0);
+        return mountReturn != null ? mountReturn.pos() : position().add(0, 1.5, 0);
     }
 
     @Override
     protected void positionRider(Entity passenger, Entity.MoveFunction moveFunction) {
         if (hasPassenger(passenger)) {
+            if (level().isClientSide() && CameraViewState.isExternal()) {
+                Vec3 eye = externalCameraPosition(false, 1f);
+                moveFunction.accept(passenger, eye.x, eye.y - passenger.getEyeHeight(), eye.z);
+                return;
+            }
             // Belly-mounted camera: below and slightly forward of center. Pitch/roll/yaw
             // orientation is applied by the FPV overlay — only position here.
             double yaw = Math.toRadians(getYRot());
@@ -982,11 +1019,37 @@ public class PlaneEntity extends Entity
         }
     }
 
+
+    // ---- recording camera views (client visual only) ----
+    private Vec3 externalCameraPosition(boolean partial, float pt) {
+        CameraViewState.View view = CameraViewState.get();
+        float yaw = partial ? Mth.rotLerp(pt, yRotO, getYRot()) : getYRot();
+        float pitch = partial ? Mth.lerp(pt, xRotO, getXRot()) : getXRot();
+        float roll = partial ? Mth.lerp(pt, getPrevRoll(), getRoll()) : getRoll();
+        double cx = partial ? Mth.lerp(pt, xOld, getX()) : getX();
+        double cy = (partial ? Mth.lerp(pt, yOld, getY()) : getY()) + getBbHeight() * 0.5;
+        double cz = partial ? Mth.lerp(pt, zOld, getZ()) : getZ();
+        double span = 1.95 * getModelScale();
+        double[] off = CameraViewState.localOffset(view, true, span, getBbHeight());
+        double[] w = CameraViewState.rotateOffset(off, yaw, pitch, roll);
+        return new Vec3(cx + w[0], cy + w[1], cz + w[2]);
+    }
+
+    public Vec3 recordingCameraPosition(float partialTicks) {
+        return externalCameraPosition(true, partialTicks);
+    }
+
     @Override
     public boolean isPickable() { return true; }
 
     @Override
-    public boolean isPushable() { return !isFlightReady(); }
+    public boolean isPushable() { return true; }
+
+    @Override
+    public void push(Entity pusher) {
+        if (DroneCraft.handleEntityPush(this, pusher)) return;
+        super.push(pusher);
+    }
 
     @Override
     public boolean hurt(net.minecraft.world.damagesource.DamageSource source, float amount) {
@@ -1090,14 +1153,15 @@ public class PlaneEntity extends Entity
     // Belly-camera gimbal limits: full 360° pan (yaw wraps freely) and unrestricted look-down
     // (to nearly straight down). Only the up direction is capped — that's the belly-mount
     // limit (the camera can't look up through the aircraft body).
-    public static final float GIMBAL_PITCH_MIN = -180f; // full lower hemisphere, including straight down/behind
-    public static final float GIMBAL_PITCH_MAX = 20f;   // limited upward look above the horizon
+    public static final float GIMBAL_YAW_LIMIT = 105f;  // nose canopy camera pan limit
+    public static final float GIMBAL_PITCH_MIN = -70f;  // limited down tilt so the nose hull never fills the view
+    public static final float GIMBAL_PITCH_MAX = 30f;   // limited upward look above the horizon
 
     public float getGimbalYaw()   { return gimbalYaw; }
     public float getGimbalPitch() { return gimbalPitch; }
     public boolean isStabilizedGimbalView() { return stabilizedGimbalView; }
     public void setGimbal(float yaw, float pitch) {
-        gimbalYaw = wrapDegrees(yaw);
+        gimbalYaw = clamp(wrapDegrees(yaw), -GIMBAL_YAW_LIMIT, GIMBAL_YAW_LIMIT);
         gimbalPitch = clamp(pitch, GIMBAL_PITCH_MIN, GIMBAL_PITCH_MAX);
     }
     public void setStabilizedGimbalView(boolean stabilized) { stabilizedGimbalView = stabilized; }
@@ -1125,24 +1189,14 @@ public class PlaneEntity extends Entity
         entityData.set(DATA_ARMED, armed);
         // Persist the launch point so a save/reload mid-flight doesn't lose it (which used
         // to leave the pilot dumped at the plane's position on dismount/detonation).
-        if (tag.contains("ReturnX")) {
-            mountReturnPos = new Vec3(tag.getDouble("ReturnX"), tag.getDouble("ReturnY"), tag.getDouble("ReturnZ"));
-        }
+        mountReturn = PilotReturn.load(tag, "Return", level());
     }
 
     @Override
     protected void addAdditionalSaveData(CompoundTag tag) {
         tag.putFloat("Roll", entityData.get(DATA_ROLL));
         tag.putBoolean("Armed", armed);
-        if (mountReturnPos != null) {
-            tag.putDouble("ReturnX", mountReturnPos.x);
-            tag.putDouble("ReturnY", mountReturnPos.y);
-            tag.putDouble("ReturnZ", mountReturnPos.z);
-        }
+        if (mountReturn != null) mountReturn.save(tag, "Return");
     }
 
-    @Override
-    public Packet<ClientGamePacketListener> getAddEntityPacket(net.minecraft.server.level.ServerEntity entity) {
-        return new ClientboundAddEntityPacket(this, entity);
-    }
 }

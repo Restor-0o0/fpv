@@ -106,14 +106,14 @@ public class DroneNestBlockEntity extends BlockEntity {
     }
 
     @Override
-    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+    protected void loadAdditional(CompoundTag tag, net.minecraft.core.HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
         if (tag.contains("Cooldown")) cooldown = tag.getInt("Cooldown");
         if (tag.hasUUID("NestId")) nestId = tag.getUUID("NestId");
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+    protected void saveAdditional(CompoundTag tag, net.minecraft.core.HolderLookup.Provider registries) {
         super.saveAdditional(tag, registries);
         tag.putInt("Cooldown", cooldown);
         tag.putUUID("NestId", nestId);

@@ -69,11 +69,10 @@ public class DroneCodeScreen extends Screen {
 
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        renderBackground(graphics, mouseX, mouseY, partialTick);
+        super.render(graphics, mouseX, mouseY, partialTick);
         graphics.drawCenteredString(font, title, width / 2, height / 2 - 45, 0xFFFFFF);
         graphics.drawCenteredString(font, Component.translatable("screen.fpv.set_code_hint"),
             width / 2, height / 2 - 33, 0xAAAAAA);
-        super.render(graphics, mouseX, mouseY, partialTick);
     }
 
     @Override

@@ -1,29 +1,17 @@
-# Gradle
 /.gradle/
 /build/
-/buildSrc/build/
-gradle-app.setting
-
-# Runtime
+/out/
 /run/
-/runs/
-/repo/
-
-# IDE
+/run-data/
 /.idea/
 *.iml
-*.ipr
-*.iws
 /.vscode/
-/.settings/
-/.classpath
-/.project
 /bin/
-/out/
-
-# OS
-.DS_Store
-Thumbs.db
-
-# Decompiled vanilla sources kept locally for reference
-/nfsnd/
+/.claude/settings.local.json
+/misc/
+/tools/
+/FPV_IDEAS.md
+/IMPLEMENTATION_CHECKLIST.md
+/rc_transmitter_spec.md
+/FPV_Drone_Physics_Spec*.md
+/logs/

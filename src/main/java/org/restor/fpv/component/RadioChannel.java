@@ -1,11 +1,9 @@
 package org.restor.fpv.component;
 
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.world.item.component.CustomData;
 import net.minecraft.network.chat.Component;
-import net.minecraft.core.component.DataComponents;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.component.CustomData;
-import net.minecraft.world.item.component.CustomData;
 
 /**
  * The casual side of the radio link: no bands, no MHz, just eight numbered channels a
@@ -25,14 +23,12 @@ public final class RadioChannel {
     }
 
     public static int of(ItemStack stack) {
-        CustomData data = stack.isEmpty() ? null : stack.get(DataComponents.CUSTOM_DATA);
+        CustomData data = stack.get(DataComponents.CUSTOM_DATA);
         return data == null ? DEFAULT : clamp(data.copyTag().getInt(KEY));
     }
 
     public static void set(ItemStack stack, int channel) {
-        if (!stack.isEmpty()) {
-            CustomData.update(DataComponents.CUSTOM_DATA, stack, tag -> tag.putInt(KEY, clamp(channel)));
-        }
+        if (!stack.isEmpty()) CustomData.update(DataComponents.CUSTOM_DATA, stack, t -> t.putInt(KEY, clamp(channel)));
     }
 
     public static int next(int channel) {

@@ -1,5 +1,6 @@
 package org.restor.fpv.client;
 
+import net.neoforged.fml.common.EventBusSubscriber;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -11,7 +12,6 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RenderGuiEvent;
 import net.neoforged.neoforge.event.level.LevelEvent;
@@ -76,7 +76,7 @@ public final class ReplayManager {
     @SubscribeEvent
     public static void onRenderGui(RenderGuiEvent.Post event) {
         if (playback == null || timeline == null) return;
-        renderHud(event.getGuiGraphics(), event.getPartialTick().getGameTimeDeltaPartialTick(true));
+        renderHud(event.getGuiGraphics(), event.getPartialTick().getGameTimeDeltaPartialTick(false));
     }
 
     public static ReplayRecording playback() {
@@ -196,7 +196,7 @@ public final class ReplayManager {
     }
 
     private static void startReplayCamera() {
-        previousCameraEntity = MC.getCameraEntity();
+        previousCameraEntity = FpvCameraAnchor.viewEntity(MC);
         previousCameraType = MC.options.getCameraType();
         replayCamera = new ArmorStand(MC.level, 0.0, 0.0, 0.0);
         replayCamera.setInvisible(true);

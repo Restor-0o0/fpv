@@ -1,7 +1,7 @@
 package org.restor.fpv.entity;
 
-import com.mojang.logging.LogUtils;
 import net.minecraft.core.component.DataComponents;
+import com.mojang.logging.LogUtils;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
@@ -25,6 +25,7 @@ import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import org.restor.fpv.CommonConfig;
+import org.restor.fpv.assembly.CameraViewState;
 import org.restor.fpv.antidrone.AntiDronePolicy;
 import org.restor.fpv.antidrone.RadioInterferenceReceiver;
 import org.restor.fpv.data.Battery;
@@ -37,7 +38,7 @@ import org.joml.Vector3f;
 import org.slf4j.Logger;
 import org.restor.fpv.rules.ServerRule;
 
-public class DroneEntity extends Entity implements Pilotable, RadioInterferenceReceiver {
+public class DroneEntity extends Entity implements Pilotable, RadioInterferenceReceiver, DroneCraft {
 
     private static final Logger LOGGER = LogUtils.getLogger();
     // Log every N server ticks while flying (20 = once/sec, 1 = every tick)
@@ -117,12 +118,15 @@ public class DroneEntity extends Entity implements Pilotable, RadioInterferenceR
     // Heavy-lift rigs fly on a vertical-speed stick instead of a collective: centred = hold.
     private static final float MAX_CLIMB_RATE = 4.0f;   // m/s at full stick
     private static final float CLIMB_TAU = 0.6f;        // s to settle on the commanded rate
+    // Props spun backwards are the wrong way round for their aerofoil and bite far less air.
+    private static final float TURTLE_THRUST_FACTOR = 0.6f;
     private static final float PROP_STRIKE_JOULES_PER_DAMAGE = 25.0f;
     private static final float PROP_STRIKE_MAX_DAMAGE = 8.0f;
     private static final int PROP_STRIKE_COOLDOWN_TICKS = 10;
 
     public DroneData droneData;
     public FlightController flightController;
+    private FlightMode turtleReturnMode = FlightMode.ACRO;
     public Battery battery;
     public float rssi = 1.0f;
 
@@ -168,14 +172,14 @@ public class DroneEntity extends Entity implements Pilotable, RadioInterferenceR
 
     private java.util.UUID remotePilotId;
     private java.util.UUID dummyId;
-    private Vec3 stationReturnPos;
+    private PilotReturn stationReturn;
     private boolean remoteFpv = true;
-    private Vec3 mountReturnPos;
+    private PilotReturn mountReturn;
     private ServerPlayer activePilot;
     private boolean pilotWasInvulnerable;
-    // Chunks force-loaded around the drone during a remote session (vanilla forceload,
-    // ticking). Guarantees the drone keeps simulating wherever it flies.
-    private final java.util.Set<Long> forcedChunks = new java.util.HashSet<>();
+    // Player-like chunk radius kept loaded and ticking around the drone during any
+    // remote session (FPV camera on drone OR camera on the pilot).
+    private final CraftChunkLoader remoteChunkLoader = new CraftChunkLoader();
     // Manual chunk streaming to the pilot's client. Vanilla only streams chunks
     // around the player, and that path proved unreliable with a detached camera —
     // so while piloted, the drone itself sends chunk packets around its position
@@ -186,7 +190,6 @@ public class DroneEntity extends Entity implements Pilotable, RadioInterferenceR
     private static final int MAX_STREAM_SENDS_SLOW_TICK = 64;
     private static final int MAX_STREAM_TICKETS = 6;
     private long lastStreamCenter = Long.MIN_VALUE;
-    private long lastForcedCenter = Long.MIN_VALUE;
     // Diagnostics for the [CHUNKSTREAM] log line — filled in by streamChunksToPilot().
     private int lastStreamSentThisTick = 0;
     private int lastStreamPendingThisTick = 0;
@@ -201,6 +204,7 @@ public class DroneEntity extends Entity implements Pilotable, RadioInterferenceR
     private Vec3 clientImpact = Vec3.ZERO;
     private final java.util.List<Vec3> poseTrail = new java.util.ArrayList<>();
     private java.util.List<Vec3> lastTickTrail = java.util.List.of();
+    private double poseBudget;
     private boolean predArmed;
     private int predArmTicks;
     private boolean poseHoriz;
@@ -229,7 +233,7 @@ public class DroneEntity extends Entity implements Pilotable, RadioInterferenceR
     }
 
     @Override
-    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+    protected void defineSynchedData(net.minecraft.network.syncher.SynchedEntityData.Builder builder) {
         builder.define(DATA_ROLL,        0f);
         builder.define(DATA_VISUAL_THR,  0f);
         builder.define(DATA_FLIGHT_MODE, 0);
@@ -318,6 +322,7 @@ public class DroneEntity extends Entity implements Pilotable, RadioInterferenceR
     // -------------------------------------------------------------------------
 
     private void serverTick() {
+        poseBudget = Math.min(poseBudget + poseStep(), poseStep() * POSE_BUDGET_TICKS);
         if (poseTrail.isEmpty()) {
             lastTickTrail = java.util.List.of();
         } else {
@@ -337,6 +342,8 @@ public class DroneEntity extends Entity implements Pilotable, RadioInterferenceR
         if (weaponCooldown > 0) weaponCooldown--;
         ServerPlayer pilot = getControllingPassenger() instanceof ServerPlayer sp ? sp : resolveRemotePilot();
         activePilot = pilot;
+        if (remotePilotId != null) updateForcedChunks();
+        else clearForcedChunks();
         boolean hasPilot = pilot != null;
         boolean projectedPilot = getControllingPassenger() != null || remoteFpv;
         if (hasPilot && projectedPilot) {
@@ -460,7 +467,7 @@ public class DroneEntity extends Entity implements Pilotable, RadioInterferenceR
                         String.format("%.0f", getX()), String.format("%.0f", getY()), String.format("%.0f", getZ()),
                         String.format("%.0f", activePilot.getX()), String.format("%.0f", activePilot.getY()), String.format("%.0f", activePilot.getZ()),
                         String.format("%.1f", distanceTo(activePilot)),
-                        forcedChunks.size(),
+                        remoteChunkLoader.radius(),
                         org.restor.fpv.Config.DEV_CHUNK_RADIUS.get());
                 }
                 if (activePilot != null) {
@@ -510,6 +517,10 @@ public class DroneEntity extends Entity implements Pilotable, RadioInterferenceR
             applyMovement(0.05f);
         }
 
+        if (flightController.getMode() == FlightMode.TURTLE && isUpright() && onGround()) {
+            exitTurtle();
+        }
+
         // Sync state to clients
         Vec3 vel = getDeltaMovement();
         entityData.set(DATA_VISUAL_THR,  motorSpool);
@@ -536,6 +547,9 @@ public class DroneEntity extends Entity implements Pilotable, RadioInterferenceR
 
     private void clientTick() {
         float dt = 0.05f;
+        // Mode lives on the server; prediction has to fly the same control law or the
+        // corrective slerp fights it every tick.
+        flightController.setMode(getFlightMode());
         float target = entityData.get(DATA_VISUAL_THR);
         throttleInput += (target - throttleInput) * 0.4f;
 
@@ -661,6 +675,12 @@ public class DroneEntity extends Entity implements Pilotable, RadioInterferenceR
         return cur.subtract(travelDirection().scale(remaining));
     }
 
+    private static final int POSE_BUDGET_TICKS = 10;
+
+    private static double poseStep() {
+        return ServerRule.MAX_SPEED.value() / 20.0 * 1.5 + 0.5;
+    }
+
     private static boolean clientPhysics() {
         return CommonConfig.SPEC.isLoaded() && CommonConfig.CLIENT_PHYSICS.get();
     }
@@ -689,6 +709,13 @@ public class DroneEntity extends Entity implements Pilotable, RadioInterferenceR
         return level().isClientSide ? displayRoll : entityData.get(DATA_ROLL);
     }
 
+    /** Client-side: push the final predicted pose, then stop local prediction before dismounting. */
+    public void prepareClientDismount() {
+        if (level() == null || !level().isClientSide()) return;
+        if (predAge <= 5 && clientPhysics()) sendClientPose();
+        predAge = 100;
+    }
+
     private void sendClientPose() {
         Vec3 pos = position();
         Vec3 vel = getDeltaMovement();
@@ -714,6 +741,29 @@ public class DroneEntity extends Entity implements Pilotable, RadioInterferenceR
             || !Float.isFinite(vx) || !Float.isFinite(vy) || !Float.isFinite(vz)
             || !Float.isFinite(avr) || !Float.isFinite(avp) || !Float.isFinite(avy)) return;
         if (distanceToSqr(x, y, z) > 512.0 * 512.0) return;
+
+        // A pilot's client may run ahead of the server, but never faster than the speed cap:
+        // anything beyond the accumulated budget is a modified client, so it only gets the budget.
+        Vec3 from = position();
+        Vec3 to = new Vec3(x, y, z);
+        double dist = to.distanceTo(from);
+        if (dist > poseBudget) {
+            to = from.add(to.subtract(from).scale(poseBudget / dist));
+            dist = poseBudget;
+        }
+        if (!level().noCollision(this, getBoundingBox().move(to.subtract(from)).deflate(0.05))) return;
+        poseBudget -= dist;
+        x = to.x;
+        y = to.y;
+        z = to.z;
+        double maxVel = ServerRule.MAX_SPEED.value() / 20.0;
+        double vel = Math.sqrt((double) vx * vx + (double) vy * vy + (double) vz * vz);
+        if (vel > maxVel) {
+            float k = (float) (maxVel / vel);
+            vx *= k;
+            vy *= k;
+            vz *= k;
+        }
 
         // The velocity that arrives after a hit is already damped along the wall, so the
         // impact vector (the part that was killed) is the only honest approach direction.
@@ -766,7 +816,7 @@ public class DroneEntity extends Entity implements Pilotable, RadioInterferenceR
         }
 
         if (state == RadioFailsafe.State.ARMED && ctrlModeSwitch && !prevCtrlMode && controlCooldown <= 0) {
-            flightController.cycleMode();
+            cycleFlightMode();
             controlCooldown = 5;
         }
         prevCtrlMode = ctrlModeSwitch;
@@ -819,11 +869,22 @@ public class DroneEntity extends Entity implements Pilotable, RadioInterferenceR
         return CommonConfig.SPEC.isLoaded() ? CommonConfig.PHYSICS_SUBSTEPS.get() : 4;
     }
 
+    private boolean restingOnGround() {
+        if (!onGround()) return false;
+        if (!level().noCollision(this, getBoundingBox().move(0.0, -0.03, 0.0))) return true;
+        setOnGround(false);
+        return false;
+    }
+
     private void applyMovement(float dt) {
         Vec3 vel = getDeltaMovement();
-        if (onGround() && vel.y < 0) {
+        if (restingOnGround() && vel.y <= 0) {
             double keep = Math.exp(-GROUND_FRICTION_RATE * dt);
             vel = new Vec3(vel.x * keep, 0, vel.z * keep);
+            if (Math.abs(vel.x) < 1.0e-4 && Math.abs(vel.z) < 1.0e-4) {
+                setDeltaMovement(Vec3.ZERO);
+                return;
+            }
             setDeltaMovement(vel);
         }
         moveWithBlockCollisionDamping(vel, dt);
@@ -947,8 +1008,16 @@ public class DroneEntity extends Entity implements Pilotable, RadioInterferenceR
         Vector3f up = new Vector3f(0, 1, 0);
         rot.transform(up);
 
+        boolean turtle = flightController.getMode() == FlightMode.TURTLE;
+        if (turtle) {
+            // Reversed props: thrust leaves through the belly, which is what levers a drone
+            // lying on its back over. Ground effect and prop inflow do not apply upside down.
+            up.mul(-1f);
+            groundEffect = 1.0f;
+        }
+
         float thrustAccel = totalFrac * groundEffect * getBatteryPowerFactor()
-            * inflowThrustFactor(up) * effMotorPower() / mass();
+            * (turtle ? TURTLE_THRUST_FACTOR : inflowThrustFactor(up)) * effMotorPower() / mass();
 
         float dv = thrustAccel * dt * MS_TO_BT;
         setDeltaMovement(getDeltaMovement().add(up.x * dv, up.y * dv, up.z * dv));
@@ -985,9 +1054,14 @@ public class DroneEntity extends Entity implements Pilotable, RadioInterferenceR
     private float integrateRotation(float dt, float ro, float po, float yo, float curRoll) {
         // Target angular rates in °/s from stick output, scaled by this drone's multipliers.
         // Yaw negated: Minecraft yRot increases to the right, so positive yaw output = yRot decreasing = left.
-        float rateRoll  = entityData.get(DATA_RATE_ROLL);
-        float ratePitch = entityData.get(DATA_RATE_PITCH);
-        float rateYaw   = entityData.get(DATA_RATE_YAW);
+        FlightMode mode = flightController.getMode();
+        // The levelling law already converted an angle error into a fraction of the airframe's
+        // own maximum rate, so the pilot's rate multipliers must not scale it again — doubling
+        // the loop gain that way makes a self-levelling drone hunt around level.
+        boolean rawRates = mode.selfLevelling() || mode == FlightMode.TURTLE;
+        float rateRoll  = rawRates ? 1f : entityData.get(DATA_RATE_ROLL);
+        float ratePitch = rawRates ? 1f : entityData.get(DATA_RATE_PITCH);
+        float rateYaw   = rawRates ? 1f : entityData.get(DATA_RATE_YAW);
         // Trim hooks (°/s): modular drones add a constant bias here when their motor
         // thrust is imbalanced (e.g. a weaker prop on one corner).
         float targetRollRate  =  clamp(ro, -1f, 1f) * droneData.maxRollRate  * rateRoll  + trimRollRate();
@@ -1140,6 +1214,11 @@ public class DroneEntity extends Entity implements Pilotable, RadioInterferenceR
     }
 
     private void applyGravity(float dt) {
+        if (restingOnGround() && getDeltaMovement().y <= 0) {
+            Vec3 v = getDeltaMovement();
+            if (v.y < 0) setDeltaMovement(v.x, 0, v.z);
+            return;
+        }
         // Constant g: every mass falls at the same acceleration. Heavier drones fall FASTER in
         // practice because thrust (÷mass) can't hold them and drag (÷mass) brakes them less —
         // that emerges from the thrust/drag terms, not from scaling g.
@@ -1153,9 +1232,21 @@ public class DroneEntity extends Entity implements Pilotable, RadioInterferenceR
 
     @Override
     public InteractionResult interact(Player player, InteractionHand hand) {
+        if (org.restor.fpv.entity.CargoCarry.tryPickupCraft(player, hand, this)) return net.minecraft.world.InteractionResult.sidedSuccess(player.level().isClientSide);
         if (!level().isClientSide) {
             if (!canPlayerAccess(player)) return InteractionResult.FAIL;
             claimOwner(player);
+        }
+        net.minecraft.world.item.ItemStack transmitter = player.getItemInHand(hand);
+        if (transmitter.getItem() instanceof org.restor.fpv.item.RcTransmitterItem) {
+            if (!level().isClientSide && player instanceof ServerPlayer sp) {
+                if (org.restor.fpv.item.RcLink.isBindable(this)) {
+                    org.restor.fpv.item.RcLink.toggleBinding(sp, transmitter, this);
+                } else {
+                    org.restor.fpv.item.RcLink.sayNotReady(sp, this);
+                }
+            }
+            return InteractionResult.sidedSuccess(level().isClientSide);
         }
         // Sneak + drop charge in hand loads the payload slot; sneak + empty hand toggles
         // companion (follow) mode.
@@ -1170,14 +1261,14 @@ public class DroneEntity extends Entity implements Pilotable, RadioInterferenceR
                 return InteractionResult.sidedSuccess(level().isClientSide);
             }
             if (held.isEmpty()) {
-                if (!level().isClientSide && !unloadOrdnance(player)) cycleMode(player);
+                if (!level().isClientSide() && !unloadOrdnance(player)) cycleMode(player);
                 return InteractionResult.sidedSuccess(level().isClientSide);
             }
             return InteractionResult.PASS;
         }
         // While flying itself, right-click talks to the firmware (trades, cargo box) instead of riding.
         if (autoMode.isAutonomous()) {
-            if (!level().isClientSide && !autonomousInteract(player)) openStorage(player);
+            if (!level().isClientSide() && !autonomousInteract(player)) openStorage(player);
             return InteractionResult.sidedSuccess(level().isClientSide);
         }
         if (!level().isClientSide) {
@@ -1185,7 +1276,7 @@ public class DroneEntity extends Entity implements Pilotable, RadioInterferenceR
                 if (player instanceof ServerPlayer sp) startPilotSession(sp);
                 return InteractionResult.SUCCESS;
             } else if (flightController.isArmed()) {
-                flightController.cycleMode();
+                cycleFlightMode(player);
                 return InteractionResult.SUCCESS;
             }
         }
@@ -1213,30 +1304,29 @@ public class DroneEntity extends Entity implements Pilotable, RadioInterferenceR
     /** Starts the same mounted FPV session as right-clicking a regular racing drone. */
     public boolean beginRidingControl(ServerPlayer player) {
         if (level().isClientSide || hasAnyPilot() || !canPlayerAccess(player)) return false;
-        Vec3 boardPos = safeReturnPos(player);
+        PilotReturn boardPos = safeReturn(player);
         // Forced mounting lets launch stations use RemoteDroneEntity subclasses while
         // their normal right-click remains reserved for link-code configuration.
         if (!player.startRiding(this, true)) return false;
         claimOwner(player);
-        mountReturnPos = boardPos;
-        PilotSessions.open(player, this);
+        mountReturn = boardPos;
+        PilotSessions.open(player, this, boardPos);
         player.setInvisible(true);
         PilotSessions.syncFlagsToSelf(player);
-        spawnDummy(player, boardPos);
+        spawnDummy(player, boardPos.pos());
         return true;
     }
 
     @Override
     protected void removePassenger(Entity passenger) {
         super.removePassenger(passenger);
-        if (!level().isClientSide && passenger instanceof ServerPlayer sp) {
+        if (!level().isClientSide() && passenger instanceof ServerPlayer sp) {
+            PilotReturn home = pilotHome(mountReturn, sp);
             PilotSessions.close(sp);
             sp.setInvisible(false);
             PilotSessions.syncFlagsToSelf(sp);
             discardDummy();
-            if (mountReturnPos != null && sp.level() == level()) {
-                sp.teleportTo(mountReturnPos.x, mountReturnPos.y, mountReturnPos.z);
-            }
+            if (home != null) home.send(sp);
         }
     }
 
@@ -1255,12 +1345,17 @@ public class DroneEntity extends Entity implements Pilotable, RadioInterferenceR
     @Override
     protected void positionRider(Entity passenger, Entity.MoveFunction moveFunction) {
         if (hasPassenger(passenger)) {
+            if (level().isClientSide() && CameraViewState.isExternal()) {
+                Vec3 eye = externalCameraPosition(false, 1f);
+                moveFunction.accept(passenger, eye.x, eye.y - passenger.getEyeHeight(), eye.z);
+                return;
+            }
             // Camera position: forward from center along the drone's heading (yaw only).
             // Pitch/roll orientation is applied by FpvCamera — don't rotate position here.
-            double yaw = Math.toRadians(getYRot());
             // FPV camera sits at the drone camera area (yaw-only placement; pitch/roll and
             // uptilt come from the FpvCamera event). The self-view renderer aligns the
             // drone's real camera mount to this view camera.
+            double yaw = Math.toRadians(getYRot());
             double forward = getBbWidth() * 0.05;
             double x = getX() - Math.sin(yaw) * forward;
             double z = getZ() + Math.cos(yaw) * forward;
@@ -1268,6 +1363,25 @@ public class DroneEntity extends Entity implements Pilotable, RadioInterferenceR
             double cameraY = getY() + getBbHeight() * camFrac - passenger.getEyeHeight();
             moveFunction.accept(passenger, x, cameraY, z);
         }
+    }
+
+
+    // ---- recording camera views (client visual only) ----
+    private Vec3 externalCameraPosition(boolean partial, float pt) {
+        CameraViewState.View view = CameraViewState.get();
+        float yaw = partial ? Mth.rotLerp(pt, yRotO, getYRot()) : getYRot();
+        float pitch = partial ? Mth.lerp(pt, xRotO, getXRot()) : getXRot();
+        float roll = partial ? Mth.lerp(pt, getPrevRoll(), getRoll()) : getRoll();
+        double cx = partial ? Mth.lerp(pt, xOld, getX()) : getX();
+        double cy = (partial ? Mth.lerp(pt, yOld, getY()) : getY()) + getBbHeight() * 0.5;
+        double cz = partial ? Mth.lerp(pt, zOld, getZ()) : getZ();
+        double[] off = CameraViewState.localOffset(view, false, getBbWidth(), getBbHeight());
+        double[] w = CameraViewState.rotateOffset(off, yaw, pitch, roll);
+        return new Vec3(cx + w[0], cy + w[1], cz + w[2]);
+    }
+
+    public Vec3 recordingCameraPosition(float partialTicks) {
+        return externalCameraPosition(true, partialTicks);
     }
 
     @Override
@@ -1279,10 +1393,11 @@ public class DroneEntity extends Entity implements Pilotable, RadioInterferenceR
     public net.minecraft.world.entity.EntityDimensions getDimensions(net.minecraft.world.entity.Pose pose) {
         net.minecraft.world.entity.EntityDimensions d = super.getDimensions(pose);
         float s = (float) org.restor.fpv.Config.DEV_HITBOX_SCALE.get().doubleValue();
-        float w = d.width() * s;
-        float h = d.height() * s;
-        float eyeHeight = h * (float) org.restor.fpv.Config.FPV_CAMERA_HEIGHT.get().doubleValue();
-        return net.minecraft.world.entity.EntityDimensions.scalable(w, h).withEyeHeight(eyeHeight);
+        return withCameraEye(net.minecraft.world.entity.EntityDimensions.scalable(d.width() * s, d.height() * s));
+    }
+
+    protected static net.minecraft.world.entity.EntityDimensions withCameraEye(net.minecraft.world.entity.EntityDimensions d) {
+        return d.withEyeHeight(d.height() * (float) org.restor.fpv.Config.FPV_CAMERA_HEIGHT.get().doubleValue());
     }
 
     @Override
@@ -1292,16 +1407,28 @@ public class DroneEntity extends Entity implements Pilotable, RadioInterferenceR
     }
 
     @Override
-    public boolean isPushable() { return false; }
+    public boolean isPushable() { return true; }
 
     @Override
-    public Packet<ClientGamePacketListener> getAddEntityPacket(net.minecraft.server.level.ServerEntity entity) {
-        return new ClientboundAddEntityPacket(this, entity);
+    public void push(Entity pusher) {
+        if (remotePilotId != null) return;
+        if (DroneCraft.handleEntityPush(this, pusher)) return;
+        super.push(pusher);
     }
 
     @Override
+    public boolean isAutonomousCraft() { return autoMode.isAutonomous(); }
+
+    @Override
+    public java.util.UUID getDroneOwnerId() { return companionOwnerId; }
+
+    @Override
+    public void claimDroneOwner(Player player) { claimOwner(player); }
+
+
+    @Override
     public Vec3 getDismountLocationForPassenger(LivingEntity passenger) {
-        return mountReturnPos != null ? mountReturnPos : position().add(0, 1.5, 0);
+        return mountReturn != null ? mountReturn.pos() : position().add(0, 1.5, 0);
     }
 
     @Override
@@ -1359,7 +1486,8 @@ public class DroneEntity extends Entity implements Pilotable, RadioInterferenceR
             radioFailsafe.forceDisarm();
             flightController.armed = false;
             entityData.set(DATA_ARMED, false);
-            // Saved FlightMode intentionally ignored: single-mode build (ACRO only).
+            FlightMode saved = FlightMode.byOrdinal(tag.getInt("FlightMode"));
+            flightController.setMode(availableModes().contains(saved) ? saved : defaultFlightMode());
         }
         // CamV2 marks saves made after racing uptilt changed 35°→20°; older saved angles
         // are dropped once so existing drones pick up the new default from droneData.
@@ -1380,10 +1508,8 @@ public class DroneEntity extends Entity implements Pilotable, RadioInterferenceR
             : tag.getBoolean("Follow") ? DroneMode.FOLLOW : DroneMode.OFF;
         if (tag.contains("Anchor")) anchor = net.minecraft.core.BlockPos.of(tag.getLong("Anchor"));
         if (tag.hasUUID("CompanionOwner")) companionOwnerId = tag.getUUID("CompanionOwner");
-        if (tag.contains("MountReturnX")) mountReturnPos = new Vec3(
-            tag.getDouble("MountReturnX"), tag.getDouble("MountReturnY"), tag.getDouble("MountReturnZ"));
-        if (tag.contains("StationReturnX")) stationReturnPos = new Vec3(
-            tag.getDouble("StationReturnX"), tag.getDouble("StationReturnY"), tag.getDouble("StationReturnZ"));
+        mountReturn = PilotReturn.load(tag, "MountReturn", level());
+        stationReturn = PilotReturn.load(tag, "StationReturn", level());
         entityData.set(DATA_FLIGHT_MODE, flightController.getMode().ordinal());
     }
 
@@ -1407,22 +1533,24 @@ public class DroneEntity extends Entity implements Pilotable, RadioInterferenceR
         tag.putInt("AutoMode", autoMode.ordinal());
         if (anchor != null) tag.putLong("Anchor", anchor.asLong());
         if (companionOwnerId != null) tag.putUUID("CompanionOwner", companionOwnerId);
-        if (mountReturnPos != null) {
-            tag.putDouble("MountReturnX", mountReturnPos.x);
-            tag.putDouble("MountReturnY", mountReturnPos.y);
-            tag.putDouble("MountReturnZ", mountReturnPos.z);
-        }
-        if (stationReturnPos != null) {
-            tag.putDouble("StationReturnX", stationReturnPos.x);
-            tag.putDouble("StationReturnY", stationReturnPos.y);
-            tag.putDouble("StationReturnZ", stationReturnPos.z);
-        }
+        if (mountReturn != null) mountReturn.save(tag, "MountReturn");
+        if (stationReturn != null) stationReturn.save(tag, "StationReturn");
     }
 
     /** Boarding spot to come back to; never the drone itself, which would strand the pilot midair. */
-    protected Vec3 safeReturnPos(ServerPlayer player) {
-        Vec3 pos = player.position();
-        return pos.distanceToSqr(position()) < 1.0E-4 ? pos.add(0, 1.0, 0) : pos;
+    protected PilotReturn safeReturn(ServerPlayer player) {
+        return PilotReturn.capture(player, this);
+    }
+
+    // The craft is usually destroyed at the very moment a session ends, so fall back to the
+    // operator dummy standing at the launch point, then to the copy the session itself kept.
+    private PilotReturn pilotHome(PilotReturn stored, ServerPlayer pilot) {
+        if (stored != null) return stored;
+        if (dummyId != null && level() instanceof net.minecraft.server.level.ServerLevel sl
+            && sl.getEntity(dummyId) instanceof OperatorDummyEntity dummy) {
+            return PilotReturn.at(dummy);
+        }
+        return pilot == null ? null : PilotSessions.home(pilot);
     }
 
     // -------------------------------------------------------------------------
@@ -1452,8 +1580,8 @@ public class DroneEntity extends Entity implements Pilotable, RadioInterferenceR
         if (++rssiUpdateTick < CommonConfig.RADIO_RSSI_UPDATE_TICKS.get()) return;
         rssiUpdateTick = 0;
 
-        Vec3 source = remotePilotId != null && stationReturnPos != null
-            ? stationReturnPos.add(0, 1.0, 0) : pilot.getEyePosition();
+        Vec3 source = remotePilotId != null && stationReturn != null
+            ? stationReturn.pos().add(0, 1.0, 0) : pilot.getEyePosition();
         double range = CommonConfig.RADIO_BASE_RANGE.get() * radioRangeMultiplier();
         float sample = clamp01((float) (1.0 - position().distanceTo(source) / Math.max(1.0, range)));
         if (sample > 0.0f && level().clip(new ClipContext(getEyePosition(), source,
@@ -1573,7 +1701,7 @@ public class DroneEntity extends Entity implements Pilotable, RadioInterferenceR
     }
 
     public void claimOwner(Player player) {
-        if (!level().isClientSide && companionOwnerId == null) companionOwnerId = player.getUUID();
+        if (!level().isClientSide() && companionOwnerId == null) companionOwnerId = player.getUUID();
     }
 
     protected boolean isAuthorizedPlayerDamage(net.minecraft.world.damagesource.DamageSource source) {
@@ -1900,7 +2028,7 @@ public class DroneEntity extends Entity implements Pilotable, RadioInterferenceR
             weaponCooldown = WEAPON_COOLDOWN;
             net.minecraft.world.entity.projectile.Arrow dart =
                 new net.minecraft.world.entity.projectile.Arrow(level(), getX(), getY(), getZ(),
-                    net.minecraft.world.item.ItemStack.EMPTY, null);
+                    new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.ARROW), null);
             dart.setBaseDamage(2.0);
             dart.pickup = net.minecraft.world.entity.projectile.AbstractArrow.Pickup.DISALLOWED;
             launchProjectile(pilot, dart, 2.6f, 0.6f);
@@ -1964,7 +2092,7 @@ public class DroneEntity extends Entity implements Pilotable, RadioInterferenceR
         // While this client predicts its own drone it sends pose packets and the server
         // skips its own physics step, so the synced DATA_VISUAL_THR stays stale/zero.
         // Use the locally predicted motorSpool in that case (smooth, throttle-accurate).
-        if (level() != null && level().isClientSide && predAge <= 5
+        if (level() != null && level().isClientSide() && predAge <= 5
             && !entityData.get(DATA_POSE_LOCK) && clientPhysics()) {
             return clamp(motorSpool, 0f, 1f);
         }
@@ -1978,7 +2106,7 @@ public class DroneEntity extends Entity implements Pilotable, RadioInterferenceR
         return org.restor.fpv.component.ComponentCatalog.CAMERA_STANDARD;
     }
 
-    public FlightMode getFlightMode(){ return FlightMode.values()[entityData.get(DATA_FLIGHT_MODE)]; }
+    public FlightMode getFlightMode(){ return FlightMode.byOrdinal(entityData.get(DATA_FLIGHT_MODE)); }
     public float getBatteryPercent() { return entityData.get(DATA_BATTERY); }
     public float getRssi()           { return entityData.get(DATA_RSSI); }
     public java.util.UUID getRadioOwnerId() { return companionOwnerId; }
@@ -2005,21 +2133,91 @@ public class DroneEntity extends Entity implements Pilotable, RadioInterferenceR
     /** Six motors and up: flown like a camera drone — sticks move it, the mouse aims the cam. */
     public boolean isHeavyLift() { return false; }
 
+    // -------------------------------------------------------------------------
+    //  Flight modes
+    // -------------------------------------------------------------------------
+
+    private static final java.util.List<FlightMode> QUAD_MODES =
+        java.util.List.of(FlightMode.ACRO, FlightMode.ANGLE, FlightMode.HORIZON, FlightMode.ALT_HOLD);
+    // A camera rig that size is never flown on rates, and it cannot right itself off its back.
+    private static final java.util.List<FlightMode> HEAVY_MODES =
+        java.util.List.of(FlightMode.ALT_HOLD, FlightMode.ANGLE);
+
+    /** Modes this airframe can be switched between; TURTLE is contextual and not in the list. */
+    public java.util.List<FlightMode> availableModes() {
+        return isHeavyLift() ? HEAVY_MODES : QUAD_MODES;
+    }
+
+    public FlightMode defaultFlightMode() {
+        return availableModes().get(0);
+    }
+
+    private float bodyUpY() {
+        Vector3f up = new Vector3f(0, 1, 0);
+        attitudeQuat(getYRot(), getXRot(), bodyRoll()).transform(up);
+        return up.y;
+    }
+
+    public boolean isUpright() { return bodyUpY() > 0.7f; }
+
+    /** Upside down and resting on the ground — the only state turtle mode is any use in. */
+    public boolean isCrashedInverted() {
+        return (onGround() || verticalCollision) && bodyUpY() < 0.2f;
+    }
+
+    public void setFlightMode(FlightMode mode) {
+        if (flightController.getMode() == mode) return;
+        flightController.setMode(mode);
+        angVelRoll = 0;
+        angVelPitch = 0;
+        angVelYaw = 0;
+        if (!level().isClientSide) entityData.set(DATA_FLIGHT_MODE, mode.ordinal());
+    }
+
+    /** Radio mode switch: steps through the airframe's modes, or in/out of turtle after a crash. */
+    public void cycleFlightMode() {
+        FlightMode current = flightController.getMode();
+        if (current == FlightMode.TURTLE) {
+            exitTurtle();
+            return;
+        }
+        if (isCrashedInverted()) {
+            turtleReturnMode = current;
+            setFlightMode(FlightMode.TURTLE);
+            return;
+        }
+        java.util.List<FlightMode> modes = availableModes();
+        int next = (modes.indexOf(current) + 1) % modes.size();
+        setFlightMode(modes.get(next));
+    }
+
+    private void exitTurtle() {
+        setFlightMode(availableModes().contains(turtleReturnMode) ? turtleReturnMode : defaultFlightMode());
+    }
+
+    public void cycleFlightMode(Player player) {
+        cycleFlightMode();
+        player.displayClientMessage(net.minecraft.network.chat.Component.translatable(
+            "msg.fpv.flight_mode_set",
+            net.minecraft.network.chat.Component.translatable(flightController.getMode().translationKey())), true);
+    }
+
     /** Tailsitter airframes stand on their tail: thrust leaves through the nose. */
     public boolean isTailsitter() { return false; }
 
     /** A slender fuselage resists sideways travel far more than travel along its own axis. */
     protected float planarDragMult() { return isTailsitter() ? 2.4f : 1f; }
 
-    /** Heavy-lift rigs: the throttle stick commands climb rate, not motor power. */
-    public boolean altitudeHold() { return false; }
+    /** ALT_HOLD: the throttle stick commands climb rate, not motor power. */
+    public boolean altitudeHold() { return flightController.getMode().holdsAltitude(); }
 
     protected float resolveThrottle(float stick) {
         return altitudeHold() ? altitudeHoldThrottle(stick) : clamp(stick, 0f, 1f);
     }
 
-    // Undoes the throttle^EXP curve applyFlightPhysics puts back on, and divides out the
-    // body-up tilt that steals vertical lift while the rig translates.
+    // Turns a vertical-speed stick (0..1, 0.5 = hold) into the motor throttle that flies it,
+    // undoing the throttle^EXP curve applyFlightPhysics puts back on and compensating the tilt
+    // that steals vertical lift while the rig translates.
     private float altitudeHoldThrottle(float stick) {
         float cmd = clamp(stick, 0f, 1f) * 2f - 1f;
         if (Math.abs(cmd) < 0.06f) cmd = 0f;
@@ -2050,7 +2248,7 @@ public class DroneEntity extends Entity implements Pilotable, RadioInterferenceR
     }
 
     /** Stick that holds altitude: thrust = mass·g solved through the throttle² curve. */
-    protected float hoverStick() {
+    public float hoverStick() {
         float ceiling = droneData.maxThrottle * droneData.motorPower / Math.max(0.01f, droneData.mass);
         if (ceiling <= GRAVITY) return 0.95f;
         return (float) Math.pow(GRAVITY / ceiling, 1f / THROTTLE_EXP);
@@ -2062,8 +2260,8 @@ public class DroneEntity extends Entity implements Pilotable, RadioInterferenceR
 
     // Belly-camera gimbal of the heavy rigs, in the camera's own frame: yaw pans, pitch is an
     // uptilt. Client-only — it steers the view, never the physics.
-    public static final float GIMBAL_YAW_LIMIT = 180f;
-    public static final float GIMBAL_PITCH_MIN = -90f;
+    public static final float GIMBAL_YAW_LIMIT = 95f;   // belly turret pan, keeps the pod out of the arms
+    public static final float GIMBAL_PITCH_MIN = -88f;
     public static final float GIMBAL_PITCH_MAX = 0f;
 
     private float gimbalYaw, gimbalPitch;
@@ -2072,7 +2270,7 @@ public class DroneEntity extends Entity implements Pilotable, RadioInterferenceR
     public float getGimbalPitch() { return gimbalPitch; }
 
     public void setGimbal(float yaw, float pitch) {
-        gimbalYaw = Mth.wrapDegrees(yaw);
+        gimbalYaw = clamp(Mth.wrapDegrees(yaw), -GIMBAL_YAW_LIMIT, GIMBAL_YAW_LIMIT);
         gimbalPitch = clamp(pitch, GIMBAL_PITCH_MIN, GIMBAL_PITCH_MAX);
     }
 
@@ -2105,7 +2303,7 @@ public class DroneEntity extends Entity implements Pilotable, RadioInterferenceR
         lastControlSeq = seq;
         if (!Float.isFinite(throttle) || !Float.isFinite(pitch)
             || !Float.isFinite(roll) || !Float.isFinite(yaw)) return;
-        if (!level().isClientSide && isRadioReceptionBlocked()) return;
+        if (!level().isClientSide() && isRadioReceptionBlocked()) return;
         useController   = true;
         ctrlThrottle    = clamp(throttle, 0, 1);
         ctrlPitch       = clamp(pitch, -1, 1);
@@ -2162,12 +2360,14 @@ public class DroneEntity extends Entity implements Pilotable, RadioInterferenceR
     public void beginRemoteControl(ServerPlayer player) { beginRemoteControl(player, true); }
 
     public void beginRemoteControl(ServerPlayer player, boolean fpv) {
+        LOGGER.info("[FPV-REMOTE] beginRemoteControl player={} fpv={} access={} pilot={}",
+            player.getGameProfile().getName(), fpv, canPlayerAccess(player), remotePilotId);
         if (level().isClientSide || !canPlayerAccess(player)) return;
         clearControllerInput();
         claimOwner(player);
         remotePilotId = player.getUUID();
         remoteFpv = fpv;
-        stationReturnPos = safeReturnPos(player);
+        stationReturn = safeReturn(player);
         if (!fpv) {
             // Line of sight: the pilot keeps their own body and camera and just watches
             // the drone fly, so none of the projection machinery applies.
@@ -2177,18 +2377,61 @@ public class DroneEntity extends Entity implements Pilotable, RadioInterferenceR
         }
         // The pilot's body follows the drone (that's what streams chunks to the
         // client) — keep it invisible and invulnerable for the duration.
-        PilotSessions.open(player, this);
+        PilotSessions.open(player, this, stationReturn);
         pilotWasInvulnerable = player.isInvulnerable();
         player.setInvulnerable(true);
         player.setInvisible(true);
         PilotSessions.syncFlagsToSelf(player);
-        spawnDummy(player, stationReturnPos);
+        spawnDummy(player, stationReturn.pos());
         // Vanilla camera-follow: teleports the pilot along with the drone and resets
         // the camera on sneak (wantsToStopRiding).
         player.setCamera(this);
     }
 
     public boolean isLineOfSightPilot() { return remotePilotId != null && !remoteFpv; }
+
+    /** Remote pilot swaps between the drone feed (FPV) and their own body camera (LOS). */
+    public void toggleRemoteCamera(ServerPlayer player) {
+        LOGGER.info("[FPV-REMOTE] toggleRemoteCamera player={} isPilot={} remoteFpv={} goggles={}",
+            player.getGameProfile().getName(), isRemotePilot(player), remoteFpv,
+            org.restor.fpv.item.RcLink.hasGoggles(player));
+        if (level().isClientSide || !isRemotePilot(player)) return;
+        if (!remoteFpv) {
+            if (!org.restor.fpv.item.RcLink.hasGoggles(player)) {
+                player.displayClientMessage(
+                    net.minecraft.network.chat.Component.translatable("msg.fpv.need_goggles"), true);
+                return;
+            }
+            net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(player,
+                new org.restor.fpv.network.LineOfSightPacket(-1));
+            remoteFpv = true;
+            PilotSessions.open(player, this, stationReturn);
+            pilotWasInvulnerable = player.isInvulnerable();
+            player.setInvulnerable(true);
+            player.setInvisible(true);
+            PilotSessions.syncFlagsToSelf(player);
+            if (stationReturn != null) spawnDummy(player, stationReturn.pos());
+            else spawnDummy(player, player.position());
+            player.setCamera(this);
+            player.displayClientMessage(
+                net.minecraft.network.chat.Component.translatable("msg.fpv.camera_drone"), true);
+        } else {
+            remoteFpv = false;
+            PilotReturn home = pilotHome(stationReturn, player);
+            PilotSessions.close(player);
+            player.setInvulnerable(pilotWasInvulnerable);
+            player.setInvisible(false);
+            PilotSessions.syncFlagsToSelf(player);
+            clearChunkStreaming();
+            discardDummy();
+            if (home != null) home.send(player);
+            else if (player.getCamera() == this) player.setCamera(player);
+            net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(player,
+                new org.restor.fpv.network.LineOfSightPacket(getId()));
+            player.displayClientMessage(
+                net.minecraft.network.chat.Component.translatable("msg.fpv.camera_player"), true);
+        }
+    }
 
     // Validates the session each tick; ends it (and teleports the pilot back to the
     // station) when the pilot left, disconnected, or pressed sneak (vanilla resets
@@ -2202,7 +2445,8 @@ public class DroneEntity extends Entity implements Pilotable, RadioInterferenceR
             return null;
         }
         if (!remoteFpv) {
-            double range = org.restor.fpv.item.RcLink.range(org.restor.fpv.item.RcLink.heldTransmitter(p));
+            var activeTx = org.restor.fpv.item.RcLink.activeTransmitter(p);
+            double range = org.restor.fpv.item.RcLink.range(activeTx);
             if (!org.restor.fpv.item.RcLink.hasTransmitter(p) || p.level() != level() || distanceTo(p) > range) {
                 endRemoteControl();
                 return null;
@@ -2218,9 +2462,11 @@ public class DroneEntity extends Entity implements Pilotable, RadioInterferenceR
     }
 
     public void endRemoteControl() {
+        LOGGER.info("[FPV-REMOTE] endRemoteControl pilot={} fpv={}", remotePilotId, remoteFpv);
         if (remotePilotId == null) return;
         ServerPlayer p = level().getServer() != null
             ? level().getServer().getPlayerList().getPlayer(remotePilotId) : null;
+        PilotReturn home = pilotHome(stationReturn, p);
         PilotSessions.forget(remotePilotId);
         remotePilotId = null;
         clearForcedChunks();
@@ -2229,20 +2475,18 @@ public class DroneEntity extends Entity implements Pilotable, RadioInterferenceR
         if (p != null) {
             if (remoteFpv) {
                 PilotSessions.close(p);
-                if (stationReturnPos != null && p.level() == level()) {
-                    p.teleportTo(stationReturnPos.x, stationReturnPos.y, stationReturnPos.z);
-                }
-                if (p.getCamera() == this) p.setCamera(p);
                 p.setInvulnerable(pilotWasInvulnerable);
                 p.setInvisible(false);
                 PilotSessions.syncFlagsToSelf(p);
+                if (home != null) home.send(p);
+                else if (p.getCamera() == this) p.setCamera(p);
             } else {
                 net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(p,
                     new org.restor.fpv.network.LineOfSightPacket(-1));
             }
         }
         remoteFpv = true;
-        stationReturnPos = null;
+        stationReturn = null;
     }
 
     // Visible pilot stand-in (rendered with the pilot's skin) at the given spot.
@@ -2377,53 +2621,17 @@ public class DroneEntity extends Entity implements Pilotable, RadioInterferenceR
         streamTickets.clear();
     }
 
-    // Vanilla forceload tickets in a radius around the drone, moved as it flies —
-    // keeps the drone's own chunks ENTITY-TICKING (streaming tickets above only
-    // load chunks, they don't tick entities). Capped small: ticking is expensive.
+    // Player-like loaded/ticking area around the drone (moved as it flies).
     private void updateForcedChunks() {
-        if (!(level() instanceof net.minecraft.server.level.ServerLevel sl)) return;
-        int r = Math.min(1, org.restor.fpv.Config.DEV_CHUNK_RADIUS.get());
-        if (r < 0) { clearForcedChunks(); return; }
-        long center = net.minecraft.world.level.ChunkPos.asLong(
-            blockPosition().getX() >> 4, blockPosition().getZ() >> 4);
-        if (center == lastForcedCenter && !forcedChunks.isEmpty()) return;
-        lastForcedCenter = center;
-        int cx = net.minecraft.world.level.ChunkPos.getX(center);
-        int cz = net.minecraft.world.level.ChunkPos.getZ(center);
-        java.util.Set<Long> want = new java.util.HashSet<>();
-        for (int dx = -r; dx <= r; dx++) {
-            for (int dz = -r; dz <= r; dz++) {
-                want.add(net.minecraft.world.level.ChunkPos.asLong(cx + dx, cz + dz));
-            }
+        if (level() instanceof net.minecraft.server.level.ServerLevel sl) {
+            remoteChunkLoader.update(sl, chunkPosition());
         }
-        if (want.equals(forcedChunks)) return;
-        for (long c : forcedChunks) {
-            if (!want.contains(c)) setEntityTicking(sl, c, false);
-        }
-        for (long c : want) {
-            if (!forcedChunks.contains(c)) setEntityTicking(sl, c, true);
-        }
-        forcedChunks.clear();
-        forcedChunks.addAll(want);
-    }
-
-    // Entity-ticking ticket (level 31) around the drone. Deliberately not
-    // ServerLevel#setChunkForced: that persists into ForcedChunksSavedData and marks it
-    // dirty every time the bubble moves, which a flying drone does constantly.
-    private static void setEntityTicking(net.minecraft.server.level.ServerLevel sl, long key, boolean add) {
-        net.minecraft.world.level.ChunkPos cp = new net.minecraft.world.level.ChunkPos(
-            net.minecraft.world.level.ChunkPos.getX(key), net.minecraft.world.level.ChunkPos.getZ(key));
-        if (add) sl.getChunkSource().addRegionTicket(net.minecraft.server.level.TicketType.FORCED, cp, 2, cp);
-        else sl.getChunkSource().removeRegionTicket(net.minecraft.server.level.TicketType.FORCED, cp, 2, cp);
     }
 
     private void clearForcedChunks() {
-        lastForcedCenter = Long.MIN_VALUE;
-        if (forcedChunks.isEmpty()) return;
         if (level() instanceof net.minecraft.server.level.ServerLevel sl) {
-            for (long c : forcedChunks) setEntityTicking(sl, c, false);
+            remoteChunkLoader.release(sl);
         }
-        forcedChunks.clear();
     }
 
     @Override
@@ -2445,7 +2653,7 @@ public class DroneEntity extends Entity implements Pilotable, RadioInterferenceR
     // them over the local simulation was the visible stutter.
     @Override
     public void lerpMotion(double x, double y, double z) {
-        if (level().isClientSide && predAge <= 5 && clientPhysics()) return;
+        if (level().isClientSide() && predAge <= 5 && clientPhysics()) return;
         super.lerpMotion(x, y, z);
     }
 
@@ -2458,7 +2666,7 @@ public class DroneEntity extends Entity implements Pilotable, RadioInterferenceR
 
     @Override
     public void lerpTo(double x, double y, double z, float yRot, float xRot, int steps) {
-        if (level().isClientSide && (predAge <= 5 || entityData.get(DATA_POSE_LOCK))) {
+        if (level().isClientSide() && (predAge <= 5 || entityData.get(DATA_POSE_LOCK))) {
             serverSyncPos = new Vec3(x, y, z);
             return;
         }

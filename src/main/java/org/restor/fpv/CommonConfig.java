@@ -126,9 +126,8 @@ public final class CommonConfig {
             .comment("Loggers to quiet down at startup, as \"prefix\" or \"prefix=LEVEL\" (default level WARN).",
                      "Some physics mods log every sub-level move at INFO, which stalls the server thread on disk I/O.",
                      "Leave the list empty to touch nothing.")
-            .defineListAllowEmpty("quietLoggers",
-                java.util.List.of("dev.ryanhcode.sable=WARN"),
-                () -> "",
+            .defineListAllowEmpty(java.util.List.of("quietLoggers"),
+                () -> java.util.List.of("dev.ryanhcode.sable=WARN"),
                 o -> o instanceof String s && !s.isBlank());
         CLIENT_PHYSICS = BUILDER
             .comment("Simulate the drone you pilot on your own client and send the resulting pose to the server.",
