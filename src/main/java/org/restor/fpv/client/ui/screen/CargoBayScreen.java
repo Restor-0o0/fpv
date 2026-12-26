@@ -23,7 +23,6 @@ public class CargoBayScreen extends AbstractContainerScreen<CargoBayMenu> {
 
     @Override
     public void extractBackground(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
-        super.extractBackground(g, mouseX, mouseY, partialTick);
         int x = leftPos;
         int y = topPos;
         GuiPanels.panel(g, x, y, imageWidth, imageHeight);
@@ -40,5 +39,11 @@ public class CargoBayScreen extends AbstractContainerScreen<CargoBayMenu> {
         super.extractLabels(g, mouseX, mouseY);
         g.text(font, Component.translatable("screen.fpv.cargo_bay.mass",
             String.format("%.1f", menu.cargoMass())), 8, 20, GuiPanels.LABEL, false);
+    }
+
+    @Override
+    public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+        super.extractRenderState(g, mouseX, mouseY, partialTick);
+        extractTooltip(g, mouseX, mouseY);
     }
 }

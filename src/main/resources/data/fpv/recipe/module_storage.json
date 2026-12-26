@@ -6,9 +6,15 @@
     "III"
   ],
   "key": {
-    "I": "minecraft:iron_ingot",
-    "L": "minecraft:leather",
-    "C": "minecraft:chest"
+    "I": {
+      "item": "minecraft:iron_ingot"
+    },
+    "L": {
+      "item": "minecraft:leather"
+    },
+    "C": {
+      "item": "minecraft:chest"
+    }
   },
   "result": {
     "id": "fpv:module_storage"

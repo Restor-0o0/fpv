@@ -14,7 +14,7 @@
     "has_the_recipe": {
       "trigger": "minecraft:recipe_unlocked",
       "conditions": {
-        "recipes": "fpv:tiny_whoop"
+        "recipe": "fpv:tiny_whoop"
       }
     }
   },

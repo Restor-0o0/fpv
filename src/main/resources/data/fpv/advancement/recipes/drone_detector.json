@@ -14,7 +14,7 @@
     "has_the_recipe": {
       "trigger": "minecraft:recipe_unlocked",
       "conditions": {
-        "recipes": "fpv:drone_detector"
+        "recipe": "fpv:drone_detector"
       }
     }
   },

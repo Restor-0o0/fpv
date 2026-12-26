@@ -14,7 +14,7 @@
     "has_the_recipe": {
       "trigger": "minecraft:recipe_unlocked",
       "conditions": {
-        "recipes": "fpv:remote_racing_drone"
+        "recipe": "fpv:remote_racing_drone"
       }
     }
   },

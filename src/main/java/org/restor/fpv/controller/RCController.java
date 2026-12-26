@@ -1,8 +1,14 @@
 package org.restor.fpv.controller;
 
 import com.mojang.logging.LogUtils;
+import org.lwjgl.glfw.GLFW;
+import org.lwjgl.glfw.GLFWGamepadState;
 import org.restor.fpv.Config;
 import org.slf4j.Logger;
+
+import java.nio.ByteBuffer;
+import java.nio.FloatBuffer;
+import java.util.Locale;
 
 public class RCController {
     public static final int AXIS_THROTTLE = 0;
@@ -12,10 +18,17 @@ public class RCController {
     public static final int BTN_ARM = 0;
     public static final int BTN_MODE = 1;
 
+    public enum DeviceKind {
+        NONE,
+        TRANSMITTER,
+        GAMEPAD
+    }
+
     private static int currentJoystick = -1;
     private static String controllerName = "";
     private static boolean connected = false;
     private static boolean isRCTransmitter = false;
+    private static DeviceKind deviceKind = DeviceKind.NONE;
     private static int lastButtonState = 0;
 
     private static final int[] axisMap = new int[]{-1, -1, -1, -1};
@@ -29,35 +42,43 @@ public class RCController {
     private static boolean armAxisFormatKnown;
     private static boolean armAxisBipolar;
     private static int logCounter;
+    private static GLFWGamepadState gamepadState;
+    private static boolean gamepadArmLatch;
+    private static boolean prevGamepadArm;
 
     private static final Logger LOGGER = LogUtils.getLogger();
 
     public static void scan() {
-        int[] joystickIds = Joysticks.ids();
-        for (int jid : joystickIds) {
-            String name = Joysticks.name(jid);
-            if (name != null && (name.toLowerCase().contains("tx") || name.toLowerCase().contains("radio")
-                || name.toLowerCase().contains("transmitter") || name.toLowerCase().contains("joystick")
-                || name.toLowerCase().contains("gamepad") || name.toLowerCase().contains("controller")
-                || name.toLowerCase().contains("radiomaster") || name.toLowerCase().contains("pocket")
-                || name.toLowerCase().contains("boxer") || name.toLowerCase().contains("zorro")
-                || name.toLowerCase().contains("t-lite") || name.toLowerCase().contains("t-pro")
-                || name.toLowerCase().contains("commander") || name.toLowerCase().contains("elrs")
-                || name.toLowerCase().contains("jumper") || name.toLowerCase().contains("betaflight")
-                || name.toLowerCase().contains("ethos") || name.toLowerCase().contains("frsky"))) {
-                setupController(jid, name);
-                return;
+        int bestJid = -1;
+        String bestName = null;
+        DeviceKind bestKind = DeviceKind.NONE;
+        int bestScore = -1;
+
+        for (int jid = GLFW.GLFW_JOYSTICK_1; jid <= GLFW.GLFW_JOYSTICK_LAST; jid++) {
+            if (!GLFW.glfwJoystickPresent(jid)) continue;
+            String name = GLFW.glfwGetJoystickName(jid);
+            if (name == null) name = "Unknown";
+            FloatBuffer axes = GLFW.glfwGetJoystickAxes(jid);
+            int axisCount = axes != null ? axes.remaining() : 0;
+            if (axisCount < 4) continue;
+
+            DeviceKind kind = classify(jid, name);
+            int override = Config.CONTROLLER_PROFILE.get();
+            if (override == 1 && kind != DeviceKind.TRANSMITTER) continue;
+            if (override == 2 && kind != DeviceKind.GAMEPAD) continue;
+
+            int score = scoreDevice(kind, name);
+            if (score > bestScore) {
+                bestScore = score;
+                bestJid = jid;
+                bestName = name;
+                bestKind = kind;
             }
         }
 
-        // Fallback: pick first joystick with 4+ axes
-        for (int jid : joystickIds) {
-            float[] axes = Joysticks.axes(jid);
-            if (axes != null && axes.length >= 4) {
-                String name = Joysticks.name(jid);
-                setupController(jid, name != null ? name : "Unknown");
-                return;
-            }
+        if (bestJid >= 0) {
+            setupController(bestJid, bestName, bestKind);
+            return;
         }
 
         if (connected) {
@@ -65,38 +86,83 @@ public class RCController {
         }
         connected = false;
         isRCTransmitter = false;
+        deviceKind = DeviceKind.NONE;
         currentJoystick = -1;
         controllerName = "";
         axisCenter = null;
+        lastRawAxes = null;
+        lastProcessedAxes = null;
+        gamepadArmLatch = false;
+        prevGamepadArm = false;
         resetArmAxisState();
     }
 
-    private static void setupController(int jid, String name) {
-        if (jid == currentJoystick && connected) return;
+    private static DeviceKind classify(int jid, String name) {
+        int override = Config.CONTROLLER_PROFILE.get();
+        if (override == 1) return DeviceKind.TRANSMITTER;
+        if (override == 2) return DeviceKind.GAMEPAD;
+
+        String lower = name.toLowerCase(Locale.ROOT);
+        if (looksLikeTransmitter(lower)) return DeviceKind.TRANSMITTER;
+        if (looksLikeGamepad(lower) || GLFW.glfwJoystickIsGamepad(jid)) return DeviceKind.GAMEPAD;
+        // Generic 4+ axis joystick: EdgeTX/OpenTX transmitters named "<board> Joystick"
+        // and virtual test devices such as vJoy use this path.
+        return DeviceKind.TRANSMITTER;
+    }
+
+    private static boolean looksLikeTransmitter(String lower) {
+        return lower.contains("radiomaster") || lower.contains("boxer") || lower.contains("tx16")
+            || lower.contains("tx12") || lower.contains("zorro") || lower.contains("pocket")
+            || lower.contains("mt12") || lower.contains("jumper") || lower.contains("t-lite")
+            || lower.contains("t pro") || lower.contains("t-pro") || lower.contains("t15")
+            || lower.contains("frsky") || lower.contains("taranis") || lower.contains("horus")
+            || lower.contains("flysky") || lower.contains("paladin") || lower.contains("nv14")
+            || lower.contains("el18") || lower.contains("betafpv") || lower.contains("literadio")
+            || lower.contains("edgetx") || lower.contains("opentx") || lower.contains("elrs")
+            || lower.contains("transmitter") || lower.contains("radio") || lower.contains("joystick")
+            || lower.contains("ethos");
+    }
+
+    private static boolean looksLikeGamepad(String lower) {
+        return lower.contains("xbox") || lower.contains("xinput") || lower.contains("dualsense")
+            || lower.contains("dualshock") || lower.contains("playstation") || lower.contains("ps4")
+            || lower.contains("ps5") || lower.contains("nintendo") || lower.contains("switch")
+            || lower.contains("gamepad") || lower.contains("8bitdo") || lower.contains("logitech")
+            || lower.contains("game controller");
+    }
+
+    private static int scoreDevice(DeviceKind kind, String name) {
+        String lower = name.toLowerCase(Locale.ROOT);
+        if (kind == DeviceKind.TRANSMITTER) {
+            if (looksLikeTransmitter(lower)) return 30;
+            return 10;
+        }
+        if (kind == DeviceKind.GAMEPAD) {
+            if (looksLikeGamepad(lower)) return 25;
+            return 20;
+        }
+        return 0;
+    }
+
+    private static void setupController(int jid, String name, DeviceKind kind) {
+        if (jid == currentJoystick && connected && deviceKind == kind) return;
         currentJoystick = jid;
         controllerName = name;
         connected = true;
+        deviceKind = kind;
+        isRCTransmitter = kind == DeviceKind.TRANSMITTER;
+        gamepadArmLatch = false;
+        prevGamepadArm = false;
         resetArmAxisState();
-        LOGGER.info("Connected to controller: \"{}\" (joystick #{})", name, jid);
+        LOGGER.info("Connected to controller: \"{}\" (joystick #{}, profile={})", name, jid, kind);
 
-        // Auto-detect axis mapping and device type based on name
-        String lower = name.toLowerCase();
-        if (lower.contains("tx") || lower.contains("radio") || lower.contains("transmitter")
-            || lower.contains("radiomaster") || lower.contains("pocket") || lower.contains("boxer")
-            || lower.contains("zorro") || lower.contains("elrs") || lower.contains("jumper")
-            || lower.contains("frsky") || lower.contains("ethos")) {
-            // RC transmitter Mode 2: Left Y=Throttle, Left X=Yaw, Right Y=Pitch, Right X=Roll
-            isRCTransmitter = true;
-        } else {
-            isRCTransmitter = false;
+        if (isRCTransmitter) {
+            applyConfiguredAxisMap();
         }
-        applyConfiguredAxisMap();
+        axisCenter = null;
 
-        axisCenter = null; // will be calibrated on first readAxes call
-
-        // Auto-detect buttons
-        boolean[] buttons = Joysticks.buttons(jid);
-        int btnCount = buttons != null ? buttons.length : 0;
+        ByteBuffer buttons = GLFW.glfwGetJoystickButtons(jid);
+        int btnCount = buttons != null ? buttons.remaining() : 0;
         if (btnCount >= 2) {
             armButton = 0;
             modeButton = 1;
@@ -111,92 +177,106 @@ public class RCController {
 
     public static float[] readAxes() {
         if (!connected || currentJoystick < 0) return null;
+        if (isRCTransmitter) return readTransmitterAxes();
+        return readGamepadAxes();
+    }
+
+    private static float[] readTransmitterAxes() {
         if (applyConfiguredAxisMap()) axisCenter = null;
 
-        float[] raw = Joysticks.axes(currentJoystick);
-        if (raw == null || raw.length < 4) {
+        FloatBuffer axes = GLFW.glfwGetJoystickAxes(currentJoystick);
+        if (axes == null || axes.remaining() < 4) {
             connected = false;
+            deviceKind = DeviceKind.NONE;
             return null;
         }
 
         float[] values = new float[4];
+        float[] raw = new float[axes.remaining()];
+        for (int i = 0; i < raw.length; i++) raw[i] = axes.get(i);
         lastRawAxes = raw;
 
-        if (isRCTransmitter) {
-            // RC transmitter: throttle rests at bottom (-1 raw), top (+1 raw).
-            // Map linearly: bottom → 0, top → 1.
-            int thrIdx = axisMap[AXIS_THROTTLE];
-            float rawThr = thrIdx >= 0 && thrIdx < raw.length ? raw[thrIdx] : -1f;
-            if (Config.RC_INVERT_THROTTLE.get()) rawThr = -rawThr;
-            float thr01 = thrIdx >= 0 ? Math.max(0f, Math.min(1f, (rawThr + 1f) / 2f)) : 0f;
-            values[AXIS_THROTTLE] = applyThrottleMid(thr01, Config.RC_THROTTLE_MID.get().floatValue());
+        // RC transmitter: throttle rests at bottom (-1 raw), top (+1 raw).
+        // Map linearly: bottom -> 0, top -> 1.
+        int thrIdx = axisMap[AXIS_THROTTLE];
+        float rawThr = thrIdx >= 0 && thrIdx < raw.length ? raw[thrIdx] : -1f;
+        if (Config.RC_INVERT_THROTTLE.get()) rawThr = -rawThr;
+        float thr01 = thrIdx >= 0 ? Math.max(0f, Math.min(1f, (rawThr + 1f) / 2f)) : 0f;
+        values[AXIS_THROTTLE] = applyThrottleMid(thr01, Config.RC_THROTTLE_MID.get().floatValue());
 
-            // Calibrate centers for stick axes (pitch/roll/yaw) on first read
-            if (axisCenter == null) {
-                axisCenter = new float[4];
-                for (int i = 0; i < 4; i++) {
-                    if (i == AXIS_THROTTLE) { axisCenter[i] = 0; continue; }
-                    int idx = axisMap[i];
-                    axisCenter[i] = idx >= 0 && idx < raw.length ? raw[idx] : 0;
-                }
-                LOGGER.info("RC TX centers: roll={} pitch={} yaw={} (throttle not centered)",
-                    String.format("%.3f", axisCenter[AXIS_ROLL]),
-                    String.format("%.3f", axisCenter[AXIS_PITCH]),
-                    String.format("%.3f", axisCenter[AXIS_YAW]));
-            }
-
-            // Stick axes: center-normalized to [-1, 1]
+        // Calibrate centers for stick axes (pitch/roll/yaw) on first read.
+        if (axisCenter == null) {
+            axisCenter = new float[4];
             for (int i = 0; i < 4; i++) {
-                if (i == AXIS_THROTTLE) continue;
-                if (axisMap[i] < 0 || axisMap[i] == axisMap[AXIS_THROTTLE]) {
-                    values[i] = 0f;
-                    continue;
-                }
-                float rawVal = axisMap[i] >= 0 && axisMap[i] < raw.length ? raw[axisMap[i]] : 0;
-                rawVal = applyInvert(i, rawVal);
-                float center = axisCenter[i];
-                float centered = rawVal - center;
-                float scale = 1f - Math.abs(center);
-                if (scale < 0.01f) scale = 0.01f;
-                values[i] = shapeAxis(Math.max(-1f, Math.min(1f, centered / scale)));
+                if (i == AXIS_THROTTLE) { axisCenter[i] = 0; continue; }
+                int idx = axisMap[i];
+                axisCenter[i] = idx >= 0 && idx < raw.length ? raw[idx] : 0;
             }
-        } else {
-            // Generic gamepad: auto-center all axes on first read
-            if (axisCenter == null) {
-                axisCenter = new float[4];
-                for (int i = 0; i < 4; i++) {
-                    int idx = axisMap[i];
-                    axisCenter[i] = idx >= 0 && idx < raw.length ? raw[idx] : 0;
-                }
-                LOGGER.info("Gamepad centers: thr={} roll={} pitch={} yaw={}",
-                    String.format("%.3f", axisCenter[AXIS_THROTTLE]),
-                    String.format("%.3f", axisCenter[AXIS_ROLL]),
-                    String.format("%.3f", axisCenter[AXIS_PITCH]),
-                    String.format("%.3f", axisCenter[AXIS_YAW]));
-            }
+            LOGGER.info("RC TX centers: roll={} pitch={} yaw={} (throttle not centered)",
+                String.format("%.3f", axisCenter[AXIS_ROLL]),
+                String.format("%.3f", axisCenter[AXIS_PITCH]),
+                String.format("%.3f", axisCenter[AXIS_YAW]));
+        }
 
-            for (int i = 0; i < 4; i++) {
-                float rawVal = axisMap[i] >= 0 && axisMap[i] < raw.length ? raw[axisMap[i]] : 0;
-                if (axisMap[i] < 0 || i != AXIS_THROTTLE && axisMap[i] == axisMap[AXIS_THROTTLE]) {
-                    values[i] = 0f;
-                    continue;
-                }
-                rawVal = applyInvert(i, rawVal);
-                float center = axisCenter[i];
-                float centered = rawVal - center;
-                float scale = 1f + Math.abs(center);
-                if (scale < 0.01f) scale = 0.01f;
-                values[i] = shapeAxis(Math.max(-1f, Math.min(1f, centered / scale)));
+        // Stick axes: center-normalized to [-1, 1].
+        for (int i = 0; i < 4; i++) {
+            if (i == AXIS_THROTTLE) continue;
+            if (axisMap[i] < 0 || axisMap[i] == axisMap[AXIS_THROTTLE]) {
+                values[i] = 0f;
+                continue;
             }
-
-            // Gamepad throttle: LY up=-1 is full throttle; invert and remap to [0,1]
-            values[AXIS_THROTTLE] = axisMap[AXIS_THROTTLE] >= 0
-                ? Math.max(0f, Math.min(1f, (-values[AXIS_THROTTLE] + 1f) / 2f))
-                : 0f;
+            float rawVal = axisMap[i] >= 0 && axisMap[i] < raw.length ? raw[axisMap[i]] : 0;
+            rawVal = applyInvert(i, rawVal);
+            float center = axisCenter[i];
+            float centered = rawVal - center;
+            float scale = 1f - Math.abs(center);
+            if (scale < 0.01f) scale = 0.01f;
+            values[i] = shapeAxis(Math.max(-1f, Math.min(1f, centered / scale)));
         }
 
         lastProcessedAxes = values.clone();
         return values;
+    }
+
+    private static float[] readGamepadAxes() {
+        float lx, ly, rx, ry;
+        if (GLFW.glfwJoystickIsGamepad(currentJoystick) && readGamepadState()) {
+            FloatBuffer axes = gamepadState.axes();
+            lx = axes.get(GLFW.GLFW_GAMEPAD_AXIS_LEFT_X);
+            ly = axes.get(GLFW.GLFW_GAMEPAD_AXIS_LEFT_Y);
+            rx = axes.get(GLFW.GLFW_GAMEPAD_AXIS_RIGHT_X);
+            ry = axes.get(GLFW.GLFW_GAMEPAD_AXIS_RIGHT_Y);
+        } else {
+            FloatBuffer rawBuf = GLFW.glfwGetJoystickAxes(currentJoystick);
+            if (rawBuf == null || rawBuf.remaining() < 4) {
+                connected = false;
+                deviceKind = DeviceKind.NONE;
+                return null;
+            }
+            float[] raw = new float[rawBuf.remaining()];
+            for (int i = 0; i < raw.length; i++) raw[i] = rawBuf.get(i);
+            lastRawAxes = raw;
+            lx = raw[0];
+            ly = raw[1];
+            rx = raw[2];
+            ry = raw[3];
+        }
+
+        float[] values = new float[4];
+        float thr = applyThrottleMid(Math.max(0f, Math.min(1f, (1f - ly) / 2f)),
+            Config.RC_THROTTLE_MID.get().floatValue());
+        values[AXIS_THROTTLE] = thr;
+        values[AXIS_ROLL] = shapeAxis(rx);
+        values[AXIS_PITCH] = shapeAxis(-ry);
+        values[AXIS_YAW] = shapeAxis(-lx);
+        lastProcessedAxes = values.clone();
+        return values;
+    }
+
+    private static boolean readGamepadState() {
+        if (currentJoystick < 0) return false;
+        if (gamepadState == null) gamepadState = GLFWGamepadState.create();
+        return GLFW.glfwGetGamepadState(currentJoystick, gamepadState);
     }
 
     public static float[] getLastProcessedAxes() {
@@ -243,7 +323,7 @@ public class RCController {
     }
 
     // Two-segment throttle curve: at 50% stick the output is `mid`.
-    // 0..0.5 stick → 0..mid output; 0.5..1 stick → mid..1 output.
+    // 0..0.5 stick -> 0..mid output; 0.5..1 stick -> mid..1 output.
     // mid=0.5 is linear; mid=0.4 gives more precision at idle, raises hover stick position.
     static float applyThrottleMid(float t, float mid) {
         if (t <= 0.5f) return t * mid * 2f;
@@ -264,31 +344,68 @@ public class RCController {
         return lastRawAxes;
     }
 
+    /** Raw vehicle controls: [0] = throttle (-1..1, forward positive), [1] = steering (-1..1, right positive). */
+    public static float[] readVehicleInputs() {
+        float[] axes = readAxes();
+        if (axes == null) return null;
+        float throttle = Math.max(-1f, Math.min(1f, axes[AXIS_PITCH]));
+        float steer = Math.max(-1f, Math.min(1f, -axes[AXIS_YAW]));
+        return new float[]{ throttle, steer };
+    }
+
     public static boolean[] readButtons() {
         if (!connected || currentJoystick < 0) return null;
+        if (!isRCTransmitter && GLFW.glfwJoystickIsGamepad(currentJoystick) && readGamepadState()) {
+            ByteBuffer buttons = gamepadState.buttons();
+            boolean a = buttons.get(GLFW.GLFW_GAMEPAD_BUTTON_A) == GLFW.GLFW_PRESS;
+            if (a && !prevGamepadArm) gamepadArmLatch = !gamepadArmLatch;
+            prevGamepadArm = a;
+            boolean[] state = new boolean[2];
+            state[0] = gamepadArmLatch;
+            state[1] = buttons.get(GLFW.GLFW_GAMEPAD_BUTTON_B) == GLFW.GLFW_PRESS;
+            return state;
+        }
 
-        boolean[] buttons = Joysticks.buttons(currentJoystick);
-        if (buttons == null || buttons.length == 0) return null;
+        ByteBuffer buttons = GLFW.glfwGetJoystickButtons(currentJoystick);
+        if (buttons == null || buttons.remaining() == 0) return null;
 
         boolean[] state = new boolean[2];
-        int btnCount = buttons.length;
+        int btnCount = buttons.remaining();
 
         if (armButton >= 0 && armButton < btnCount) {
-            state[0] = buttons[armButton];
+            state[0] = buttons.get(armButton) == GLFW.GLFW_PRESS;
         }
         if (modeButton >= 0 && modeButton < btnCount) {
-            state[1] = buttons[modeButton];
+            state[1] = buttons.get(modeButton) == GLFW.GLFW_PRESS;
         }
-
         return state;
     }
 
+    public static boolean isGamepadButtonDown(int button) {
+        if (!connected || currentJoystick < 0 || isRCTransmitter) return false;
+        if (GLFW.glfwJoystickIsGamepad(currentJoystick) && readGamepadState()) {
+            ByteBuffer b = gamepadState.buttons();
+            return button >= 0 && button < b.remaining() && b.get(button) == GLFW.GLFW_PRESS;
+        }
+        ByteBuffer b = GLFW.glfwGetJoystickButtons(currentJoystick);
+        return b != null && button >= 0 && button < b.remaining() && b.get(button) == GLFW.GLFW_PRESS;
+    }
+
+    public static float getGamepadAxis(int axis) {
+        if (!connected || currentJoystick < 0 || isRCTransmitter) return 0f;
+        if (GLFW.glfwJoystickIsGamepad(currentJoystick) && readGamepadState()) {
+            FloatBuffer a = gamepadState.axes();
+            return axis >= 0 && axis < a.remaining() ? a.get(axis) : 0f;
+        }
+        FloatBuffer a = GLFW.glfwGetJoystickAxes(currentJoystick);
+        return a != null && axis >= 0 && axis < a.remaining() ? a.get(axis) : 0f;
+    }
+
     // RC transmitters expose their arm switch as an AUX axis (rest ~-1, flipped ~+1),
-    // not a joystick button — so the button-based arm path never fires for them. Read the
-    // configured arm axis; when unset (-1), auto-detect the first non-gimbal axis the
-    // user flips high and persist it so future reads use it directly.
+    // not a GLFW button. Read the configured arm axis; when unset (-1), auto-detect
+    // the first non-gimbal axis the user flips high and persist it.
     public static boolean isArmSwitchOn() {
-        if (!connected) return false;
+        if (!connected || !isRCTransmitter) return false;
         float[] raw = lastRawAxes;
         if (raw == null) return false;
         boolean invert = Config.RC_INVERT_ARM.get();
@@ -304,18 +421,14 @@ public class RCController {
                 armAxisFormatKnown = true;
             } else if (rawValue < -0.2f) {
                 // Most transmitter switches report -1/+1. Some HID profiles report 0/1.
-                // Detect the format so the neutral/off position is handled correctly.
                 armAxisBipolar = true;
             }
 
             float value = invert ? -rawValue : rawValue;
             if (armAxisBipolar) {
-                // Leave a dead zone around the switch midpoint so small HID noise cannot
-                // repeatedly disarm and re-arm the flight controller.
                 if (value >= 0.35f) armSwitchOn = true;
                 else if (value <= -0.35f) armSwitchOn = false;
             } else {
-                // Unipolar switches commonly report 0/1 instead of -1/+1.
                 if (value >= 0.75f) armSwitchOn = true;
                 else if (value <= 0.25f) armSwitchOn = false;
             }
@@ -361,7 +474,47 @@ public class RCController {
         return isRCTransmitter;
     }
 
+    public static boolean isGamepad() {
+        return connected && !isRCTransmitter;
+    }
+
+    public static DeviceKind getDeviceKind() {
+        return deviceKind;
+    }
+
     public static int getCurrentJoystick() {
         return currentJoystick;
+    }
+
+    /** Snapshot of every raw button for the controller diagnostic screen. */
+    public static boolean[] getRawButtonStates() {
+        if (!connected || currentJoystick < 0) return new boolean[0];
+        if (!isRCTransmitter && GLFW.glfwJoystickIsGamepad(currentJoystick) && readGamepadState()) {
+            ByteBuffer b = gamepadState.buttons();
+            boolean[] out = new boolean[b.remaining()];
+            for (int i = 0; i < out.length; i++) out[i] = b.get(i) == GLFW.GLFW_PRESS;
+            return out;
+        }
+        ByteBuffer b = GLFW.glfwGetJoystickButtons(currentJoystick);
+        if (b == null) return new boolean[0];
+        boolean[] out = new boolean[b.remaining()];
+        for (int i = 0; i < out.length; i++) out[i] = b.get(i) == GLFW.GLFW_PRESS;
+        return out;
+    }
+
+    /** Raw joystick axes refreshed for diagnostics without changing mapping state. */
+    public static float[] readRawAxesSnapshot() {
+        if (!connected || currentJoystick < 0) return new float[0];
+        if (!isRCTransmitter && GLFW.glfwJoystickIsGamepad(currentJoystick) && readGamepadState()) {
+            FloatBuffer a = gamepadState.axes();
+            float[] out = new float[a.remaining()];
+            for (int i = 0; i < out.length; i++) out[i] = a.get(i);
+            return out;
+        }
+        FloatBuffer a = GLFW.glfwGetJoystickAxes(currentJoystick);
+        if (a == null) return new float[0];
+        float[] out = new float[a.remaining()];
+        for (int i = 0; i < out.length; i++) out[i] = a.get(i);
+        return out;
     }
 }

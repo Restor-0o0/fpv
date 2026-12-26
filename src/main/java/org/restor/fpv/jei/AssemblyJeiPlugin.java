@@ -61,7 +61,7 @@ public final class AssemblyJeiPlugin implements IModPlugin {
     @Override
     public void registerRecipes(IRecipeRegistration registration) {
         List<Item> frames = items(ModComponents.FRAME_5INCH, ModComponents.FRAME_7INCH,
-            ModComponents.FRAME_TINY_WHOOP, ModComponents.FRAME_CINEWHOOP, ModComponents.FRAME_INTERCEPTOR,
+            ModComponents.FRAME_TINY_WHOOP, ModComponents.FRAME_WHOOP_75, ModComponents.FRAME_CINEWHOOP, ModComponents.FRAME_TOOTHPICK, ModComponents.FRAME_INTERCEPTOR,
             ModComponents.FRAME_HEXA_6INCH, ModComponents.FRAME_OCTO_8INCH,
             ModComponents.PLANE_FRAME_TRAINER, ModComponents.PLANE_FRAME_DELTA,
             ModComponents.PLANE_FRAME_GLIDER, ModComponents.PLANE_FRAME_STRIKE,
@@ -77,7 +77,7 @@ public final class AssemblyJeiPlugin implements IModPlugin {
         List<Item> planeMotors = items(ModComponents.MOTOR_2814_1100,
             ModComponents.MOTOR_3548_900, ModComponents.MOTOR_4250_650);
         List<Item> quadProps = items(ModComponents.PROP_3X2X3, ModComponents.PROP_5X4X2,
-            ModComponents.PROP_5X4X3, ModComponents.PROP_65MM);
+            ModComponents.PROP_5X4X3, ModComponents.PROP_65MM, ModComponents.PROP_2INCH);
         List<Item> planeProps = items(ModComponents.PROP_8X6, ModComponents.PROP_10X5, ModComponents.PROP_12X6);
         List<Item> modules = items(ModComponents.MODULE_PAYLOAD_BAY, ModComponents.MODULE_WARHEAD,
             ModComponents.MODULE_DART_GUN, ModComponents.MODULE_STORAGE,

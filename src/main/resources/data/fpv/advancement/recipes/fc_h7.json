@@ -14,7 +14,7 @@
     "has_the_recipe": {
       "trigger": "minecraft:recipe_unlocked",
       "conditions": {
-        "recipes": "fpv:fc_h7"
+        "recipe": "fpv:fc_h7"
       }
     }
   },

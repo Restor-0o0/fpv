@@ -2,7 +2,7 @@
   "parent": "minecraft:block/block",
   "ambientocclusion": false,
   "textures": {
-    "p0_frame": "fpv:block/item/frame_cinewhoop",
+    "p0_frame": "fpv:item/frame_cinewhoop",
     "p0_carbon": "minecraft:block/black_concrete",
     "p0_edge": "minecraft:block/deepslate_tiles",
     "p0_metal": "minecraft:block/iron_block",
@@ -11,7 +11,7 @@
     "p0_grip": "minecraft:block/gray_wool",
     "p0_rubber": "minecraft:block/black_wool",
     "p0_plug": "minecraft:block/yellow_concrete",
-    "p1_pcb": "fpv:block/item/fc_f411",
+    "p1_pcb": "fpv:item/fc_f411",
     "p1_chip": "minecraft:block/black_concrete",
     "p1_metal": "minecraft:block/iron_block",
     "p1_copper": "minecraft:block/copper_block",
@@ -19,7 +19,7 @@
     "p1_antenna": "minecraft:block/red_concrete",
     "p1_cap": "minecraft:block/blue_concrete",
     "p1_led": "minecraft:block/lime_concrete",
-    "p2_pcb": "fpv:block/item/vtx_200mw",
+    "p2_pcb": "fpv:item/vtx_200mw",
     "p2_chip": "minecraft:block/black_concrete",
     "p2_metal": "minecraft:block/iron_block",
     "p2_copper": "minecraft:block/copper_block",
@@ -27,7 +27,7 @@
     "p2_antenna": "minecraft:block/red_concrete",
     "p2_cap": "minecraft:block/blue_concrete",
     "p2_led": "minecraft:block/lime_concrete",
-    "p3_pack": "fpv:block/item/battery_4s_650",
+    "p3_pack": "fpv:item/battery_4s_650",
     "p3_strap": "minecraft:block/black_concrete",
     "p3_label": "minecraft:block/yellow_concrete",
     "p3_plug": "minecraft:block/yellow_concrete",
@@ -35,33 +35,33 @@
     "p3_accent": "minecraft:block/red_concrete",
     "p3_lead": "minecraft:block/white_concrete",
     "p3_edge": "minecraft:block/black_concrete",
-    "p4_shell": "fpv:block/item/camera_wide",
+    "p4_shell": "fpv:item/camera_wide",
     "p4_dark": "minecraft:block/black_concrete",
     "p4_lens": "minecraft:block/blue_stained_glass",
     "p4_metal": "minecraft:block/iron_block",
     "p4_accent": "minecraft:block/orange_concrete",
-    "p5_main": "fpv:block/item/motor_1404_4500kv",
+    "p5_main": "fpv:item/motor_1404_4500kv",
     "p5_dark": "minecraft:block/black_concrete",
     "p5_metal": "minecraft:block/iron_block",
     "p5_copper": "minecraft:block/copper_block",
     "p6_blade": "minecraft:block/light_gray_concrete",
     "p6_hub": "minecraft:block/iron_block",
     "p6_nut": "minecraft:block/black_concrete",
-    "p7_main": "fpv:block/item/motor_1404_4500kv",
+    "p7_main": "fpv:item/motor_1404_4500kv",
     "p7_dark": "minecraft:block/black_concrete",
     "p7_metal": "minecraft:block/iron_block",
     "p7_copper": "minecraft:block/copper_block",
     "p8_blade": "minecraft:block/light_gray_concrete",
     "p8_hub": "minecraft:block/iron_block",
     "p8_nut": "minecraft:block/black_concrete",
-    "p9_main": "fpv:block/item/motor_1404_4500kv",
+    "p9_main": "fpv:item/motor_1404_4500kv",
     "p9_dark": "minecraft:block/black_concrete",
     "p9_metal": "minecraft:block/iron_block",
     "p9_copper": "minecraft:block/copper_block",
     "p10_blade": "minecraft:block/light_gray_concrete",
     "p10_hub": "minecraft:block/iron_block",
     "p10_nut": "minecraft:block/black_concrete",
-    "p11_main": "fpv:block/item/motor_1404_4500kv",
+    "p11_main": "fpv:item/motor_1404_4500kv",
     "p11_dark": "minecraft:block/black_concrete",
     "p11_metal": "minecraft:block/iron_block",
     "p11_copper": "minecraft:block/copper_block",
@@ -4743,12 +4743,12 @@
     },
     {
       "from": [
-        6.45,
+        6.442,
         9.35,
         6.45
       ],
       "to": [
-        9.55,
+        9.558,
         9.55,
         6.95
       ],
@@ -4775,12 +4775,12 @@
     },
     {
       "from": [
-        6.45,
+        6.442,
         9.35,
         9.05
       ],
       "to": [
-        9.55,
+        9.558,
         9.55,
         9.55
       ],
@@ -4871,12 +4871,12 @@
     },
     {
       "from": [
-        6.15,
+        6.142,
         9.4,
         4.8
       ],
       "to": [
-        9.85,
+        9.858,
         9.7,
         6.1
       ],
@@ -7013,8 +7013,8 @@
       ],
       "to": [
         6.934,
-        8.963,
-        4.845
+        8.9663,
+        4.853
       ],
       "rotation": {
         "origin": [
@@ -7055,8 +7055,8 @@
       ],
       "to": [
         9.228,
-        8.963,
-        4.845
+        8.9663,
+        4.853
       ],
       "rotation": {
         "origin": [
@@ -7793,7 +7793,7 @@
     },
     {
       "from": [
-        12.402,
+        12.394,
         9.9,
         4.808
       ],
@@ -7830,7 +7830,7 @@
         4.808
       ],
       "to": [
-        12.598,
+        12.606,
         9.9,
         5.755
       ],
@@ -7946,9 +7946,9 @@
         3.049
       ],
       "to": [
-        14.755,
+        14.7517,
         10.013,
-        3.598
+        3.606
       ],
       "rotation": {
         "origin": [
@@ -7983,9 +7983,9 @@
     },
     {
       "from": [
-        13.808,
+        13.8113,
         9.787,
-        3.402
+        3.394
       ],
       "to": [
         14.755,
@@ -8114,9 +8114,9 @@
         1.245
       ],
       "to": [
-        12.598,
+        12.606,
         10.013,
-        2.192
+        2.2
       ],
       "rotation": {
         "origin": [
@@ -8151,9 +8151,9 @@
     },
     {
       "from": [
-        12.402,
+        12.394,
         9.787,
-        1.245
+        1.237
       ],
       "to": [
         12.951,
@@ -8917,7 +8917,7 @@
     },
     {
       "from": [
-        3.402,
+        3.394,
         9.9,
         4.808
       ],
@@ -8954,7 +8954,7 @@
         4.808
       ],
       "to": [
-        3.598,
+        3.606,
         9.9,
         5.755
       ],
@@ -9070,9 +9070,9 @@
         3.049
       ],
       "to": [
-        5.755,
+        5.7517,
         10.013,
-        3.598
+        3.606
       ],
       "rotation": {
         "origin": [
@@ -9107,9 +9107,9 @@
     },
     {
       "from": [
-        4.808,
+        4.8113,
         9.787,
-        3.402
+        3.394
       ],
       "to": [
         5.755,
@@ -9238,9 +9238,9 @@
         1.245
       ],
       "to": [
-        3.598,
+        3.606,
         10.013,
-        2.192
+        2.2
       ],
       "rotation": {
         "origin": [
@@ -9275,9 +9275,9 @@
     },
     {
       "from": [
-        3.402,
+        3.394,
         9.787,
-        1.245
+        1.237
       ],
       "to": [
         3.951,
@@ -10041,7 +10041,7 @@
     },
     {
       "from": [
-        12.402,
+        12.394,
         9.9,
         13.808
       ],
@@ -10078,7 +10078,7 @@
         13.808
       ],
       "to": [
-        12.598,
+        12.606,
         9.9,
         14.755
       ],
@@ -10194,9 +10194,9 @@
         12.049
       ],
       "to": [
-        14.755,
+        14.7517,
         10.013,
-        12.598
+        12.606
       ],
       "rotation": {
         "origin": [
@@ -10231,9 +10231,9 @@
     },
     {
       "from": [
-        13.808,
+        13.8113,
         9.787,
-        12.402
+        12.394
       ],
       "to": [
         14.755,
@@ -10362,9 +10362,9 @@
         10.245
       ],
       "to": [
-        12.598,
+        12.606,
         10.013,
-        11.192
+        11.2
       ],
       "rotation": {
         "origin": [
@@ -10399,9 +10399,9 @@
     },
     {
       "from": [
-        12.402,
+        12.394,
         9.787,
-        10.245
+        10.237
       ],
       "to": [
         12.951,
@@ -11165,7 +11165,7 @@
     },
     {
       "from": [
-        3.402,
+        3.394,
         9.9,
         13.808
       ],
@@ -11202,7 +11202,7 @@
         13.808
       ],
       "to": [
-        3.598,
+        3.606,
         9.9,
         14.755
       ],
@@ -11318,9 +11318,9 @@
         12.049
       ],
       "to": [
-        5.755,
+        5.7517,
         10.013,
-        12.598
+        12.606
       ],
       "rotation": {
         "origin": [
@@ -11355,9 +11355,9 @@
     },
     {
       "from": [
-        4.808,
+        4.8113,
         9.787,
-        12.402
+        12.394
       ],
       "to": [
         5.755,
@@ -11486,9 +11486,9 @@
         10.245
       ],
       "to": [
-        3.598,
+        3.606,
         10.013,
-        11.192
+        11.2
       ],
       "rotation": {
         "origin": [
@@ -11523,9 +11523,9 @@
     },
     {
       "from": [
-        3.402,
+        3.394,
         9.787,
-        10.245
+        10.237
       ],
       "to": [
         3.951,

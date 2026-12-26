@@ -14,7 +14,7 @@
     "has_the_recipe": {
       "trigger": "minecraft:recipe_unlocked",
       "conditions": {
-        "recipes": "fpv:motor_2806_1300kv"
+        "recipe": "fpv:motor_2806_1300kv"
       }
     }
   },

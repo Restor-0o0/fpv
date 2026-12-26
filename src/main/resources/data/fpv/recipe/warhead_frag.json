@@ -6,9 +6,15 @@
     " F "
   ],
   "key": {
-    "I": "minecraft:iron_ingot",
-    "G": "minecraft:gunpowder",
-    "F": "minecraft:flint"
+    "I": {
+      "item": "minecraft:iron_ingot"
+    },
+    "G": {
+      "item": "minecraft:gunpowder"
+    },
+    "F": {
+      "item": "minecraft:flint"
+    }
   },
   "result": {
     "count": 2,

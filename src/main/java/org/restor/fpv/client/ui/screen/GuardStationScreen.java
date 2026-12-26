@@ -26,7 +26,6 @@ public class GuardStationScreen extends AbstractContainerScreen<GuardStationMenu
 
     @Override
     public void extractBackground(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
-        super.extractBackground(g, mouseX, mouseY, partialTick);
         int x = leftPos;
         int y = topPos;
         GuiPanels.panel(g, x, y, imageWidth, imageHeight);
@@ -58,5 +57,11 @@ public class GuardStationScreen extends AbstractContainerScreen<GuardStationMenu
             g.text(font, line, 8, y, GuiPanels.LABEL, false);
             y += 10;
         }
+    }
+
+    @Override
+    public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+        super.extractRenderState(g, mouseX, mouseY, partialTick);
+        extractTooltip(g, mouseX, mouseY);
     }
 }

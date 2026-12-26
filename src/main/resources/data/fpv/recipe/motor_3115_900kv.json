@@ -6,9 +6,15 @@
     "CBC"
   ],
   "key": {
-    "C": "minecraft:copper_block",
-    "B": "minecraft:iron_block",
-    "N": "minecraft:iron_ingot"
+    "C": {
+      "item": "minecraft:copper_block"
+    },
+    "B": {
+      "item": "minecraft:iron_block"
+    },
+    "N": {
+      "item": "minecraft:iron_ingot"
+    }
   },
   "result": {
     "count": 2,

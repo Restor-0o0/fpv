@@ -14,7 +14,7 @@
     "has_the_recipe": {
       "trigger": "minecraft:recipe_unlocked",
       "conditions": {
-        "recipes": "fpv:module_payload_bay"
+        "recipe": "fpv:module_payload_bay"
       }
     }
   },

@@ -33,6 +33,12 @@ public record DroneDismountPacket(int droneId) implements CustomPacketPayload {
             if (player.level().getEntity(pkt.droneId()) instanceof org.restor.fpv.entity.DroneEntity drone
                 && drone.isRemotePilot(player)) {
                 drone.endRemoteControl();
+            } else if (player.level().getEntity(pkt.droneId()) instanceof org.restor.fpv.entity.DroneBoatEntity boat
+                && boat.isRemotePilot(player)) {
+                boat.endRemoteControl();
+            } else if (player.level().getEntity(pkt.droneId()) instanceof org.restor.fpv.entity.RoverEntity rover
+                && rover.isRemotePilot(player)) {
+                rover.endRemoteControl();
             }
         });
     }

@@ -1,15 +1,13 @@
 package org.restor.fpv.track;
 
-import net.minecraft.resources.Identifier;
-import net.neoforged.fml.common.EventBusSubscriber;
 import com.mojang.logging.LogUtils;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.CommandSourceStack;
-import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
+import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
@@ -17,7 +15,9 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.AddServerReloadListenersEvent;
+import net.minecraft.resources.Identifier;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import net.neoforged.neoforge.event.level.ChunkEvent;
 import net.neoforged.neoforge.event.level.LevelEvent;
@@ -91,7 +91,7 @@ public final class NaturalTrackGenerator {
 
     private static int generateCommand(CommandSourceStack source, TrackProfile requested, int count, boolean forceLoad) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
         ServerPlayer player = source.getPlayerOrException();
-        ServerLevel level = player.level();
+        ServerLevel level = (ServerLevel) player.level();
         SplittableRandom random = new SplittableRandom(level.getSeed() ^ player.blockPosition().asLong() ^ level.getGameTime());
         int generated = 0;
         int failed = 0;
@@ -284,7 +284,7 @@ public final class NaturalTrackGenerator {
         public RoutePlanner.Surface surface(int x, int z) {
             int airY = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
             int groundY = airY - 1;
-            if (groundY < level.getMinY() || groundY >= level.getMaxY()) {
+            if (groundY < level.getMinY() || groundY >= level.getMaxY() - 1) {
                 return new RoutePlanner.Surface(groundY, false);
             }
             BlockPos ground = new BlockPos(x, groundY, z);
@@ -297,14 +297,14 @@ public final class NaturalTrackGenerator {
 
         @Override
         public boolean isClear(int x, int y, int z) {
-            if (y < level.getMinY() || y > level.getMaxY()) return false;
+            if (y < level.getMinY() || y >= level.getMaxY()) return false;
             BlockPos pos = new BlockPos(x, y, z);
             return level.getFluidState(pos).isEmpty() && level.getBlockState(pos).getCollisionShape(level, pos).isEmpty();
         }
 
         @Override
         public boolean canPlaceAnchor(int x, int y, int z) {
-            if (y < level.getMinY() || y > level.getMaxY()) return false;
+            if (y < level.getMinY() || y >= level.getMaxY()) return false;
             BlockPos pos = new BlockPos(x, y, z);
             return level.getFluidState(pos).isEmpty() && level.getBlockState(pos).canBeReplaced();
         }

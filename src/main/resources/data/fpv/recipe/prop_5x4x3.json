@@ -6,8 +6,12 @@
     " S "
   ],
   "key": {
-    "S": "minecraft:honeycomb",
-    "I": "minecraft:iron_ingot"
+    "S": {
+      "item": "minecraft:honeycomb"
+    },
+    "I": {
+      "item": "minecraft:iron_ingot"
+    }
   },
   "result": {
     "count": 4,

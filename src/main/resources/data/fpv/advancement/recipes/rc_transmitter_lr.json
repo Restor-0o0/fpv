@@ -14,7 +14,7 @@
     "has_the_recipe": {
       "trigger": "minecraft:recipe_unlocked",
       "conditions": {
-        "recipes": "fpv:rc_transmitter_lr"
+        "recipe": "fpv:rc_transmitter_lr"
       }
     }
   },

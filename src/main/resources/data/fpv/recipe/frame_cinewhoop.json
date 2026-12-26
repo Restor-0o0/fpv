@@ -6,9 +6,15 @@
     "SIS"
   ],
   "key": {
-    "S": "minecraft:leather",
-    "I": "minecraft:iron_ingot",
-    "C": "minecraft:copper_ingot"
+    "S": {
+      "item": "minecraft:leather"
+    },
+    "I": {
+      "item": "minecraft:iron_ingot"
+    },
+    "C": {
+      "item": "minecraft:copper_ingot"
+    }
   },
   "result": {
     "id": "fpv:frame_cinewhoop"

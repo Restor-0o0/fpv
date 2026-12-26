@@ -2,7 +2,7 @@
   "parent": "minecraft:block/block",
   "ambientocclusion": false,
   "textures": {
-    "p0_frame": "fpv:block/item/frame_7inch",
+    "p0_frame": "fpv:item/frame_7inch",
     "p0_carbon": "minecraft:block/black_concrete",
     "p0_edge": "minecraft:block/deepslate_tiles",
     "p0_metal": "minecraft:block/iron_block",
@@ -11,7 +11,7 @@
     "p0_grip": "minecraft:block/gray_wool",
     "p0_rubber": "minecraft:block/black_wool",
     "p0_plug": "minecraft:block/yellow_concrete",
-    "p1_pcb": "fpv:block/item/fc_h7",
+    "p1_pcb": "fpv:item/fc_h7",
     "p1_chip": "minecraft:block/black_concrete",
     "p1_metal": "minecraft:block/iron_block",
     "p1_copper": "minecraft:block/copper_block",
@@ -19,7 +19,7 @@
     "p1_antenna": "minecraft:block/red_concrete",
     "p1_cap": "minecraft:block/blue_concrete",
     "p1_led": "minecraft:block/lime_concrete",
-    "p2_pcb": "fpv:block/item/vtx_800mw",
+    "p2_pcb": "fpv:item/vtx_800mw",
     "p2_chip": "minecraft:block/black_concrete",
     "p2_metal": "minecraft:block/iron_block",
     "p2_copper": "minecraft:block/copper_block",
@@ -27,7 +27,7 @@
     "p2_antenna": "minecraft:block/red_concrete",
     "p2_cap": "minecraft:block/blue_concrete",
     "p2_led": "minecraft:block/lime_concrete",
-    "p3_pack": "fpv:block/item/battery_6s_1100",
+    "p3_pack": "fpv:item/battery_6s_1100",
     "p3_strap": "minecraft:block/black_concrete",
     "p3_label": "minecraft:block/yellow_concrete",
     "p3_plug": "minecraft:block/yellow_concrete",
@@ -35,7 +35,7 @@
     "p3_accent": "minecraft:block/red_concrete",
     "p3_lead": "minecraft:block/white_concrete",
     "p3_edge": "minecraft:block/black_concrete",
-    "p4_shell": "fpv:block/item/camera_standard",
+    "p4_shell": "fpv:item/camera_standard",
     "p4_dark": "minecraft:block/black_concrete",
     "p4_lens": "minecraft:block/blue_stained_glass",
     "p4_metal": "minecraft:block/iron_block",
@@ -49,42 +49,42 @@
     "p5_brown": "minecraft:block/brown_concrete",
     "p5_lens": "minecraft:block/light_blue_stained_glass",
     "p5_yellow": "minecraft:block/yellow_concrete",
-    "p6_main": "fpv:block/item/motor_2306_1700kv",
+    "p6_main": "fpv:item/motor_2306_1700kv",
     "p6_dark": "minecraft:block/black_concrete",
     "p6_metal": "minecraft:block/iron_block",
     "p6_copper": "minecraft:block/copper_block",
     "p7_blade": "minecraft:block/black_concrete",
     "p7_hub": "minecraft:block/iron_block",
     "p7_nut": "minecraft:block/black_concrete",
-    "p8_main": "fpv:block/item/motor_2306_1700kv",
+    "p8_main": "fpv:item/motor_2306_1700kv",
     "p8_dark": "minecraft:block/black_concrete",
     "p8_metal": "minecraft:block/iron_block",
     "p8_copper": "minecraft:block/copper_block",
     "p9_blade": "minecraft:block/black_concrete",
     "p9_hub": "minecraft:block/iron_block",
     "p9_nut": "minecraft:block/black_concrete",
-    "p10_main": "fpv:block/item/motor_2306_1700kv",
+    "p10_main": "fpv:item/motor_2306_1700kv",
     "p10_dark": "minecraft:block/black_concrete",
     "p10_metal": "minecraft:block/iron_block",
     "p10_copper": "minecraft:block/copper_block",
     "p11_blade": "minecraft:block/black_concrete",
     "p11_hub": "minecraft:block/iron_block",
     "p11_nut": "minecraft:block/black_concrete",
-    "p12_main": "fpv:block/item/motor_2306_1700kv",
+    "p12_main": "fpv:item/motor_2306_1700kv",
     "p12_dark": "minecraft:block/black_concrete",
     "p12_metal": "minecraft:block/iron_block",
     "p12_copper": "minecraft:block/copper_block",
     "p13_blade": "minecraft:block/black_concrete",
     "p13_hub": "minecraft:block/iron_block",
     "p13_nut": "minecraft:block/black_concrete",
-    "p14_main": "fpv:block/item/motor_2306_1700kv",
+    "p14_main": "fpv:item/motor_2306_1700kv",
     "p14_dark": "minecraft:block/black_concrete",
     "p14_metal": "minecraft:block/iron_block",
     "p14_copper": "minecraft:block/copper_block",
     "p15_blade": "minecraft:block/black_concrete",
     "p15_hub": "minecraft:block/iron_block",
     "p15_nut": "minecraft:block/black_concrete",
-    "p16_main": "fpv:block/item/motor_2306_1700kv",
+    "p16_main": "fpv:item/motor_2306_1700kv",
     "p16_dark": "minecraft:block/black_concrete",
     "p16_metal": "minecraft:block/iron_block",
     "p16_copper": "minecraft:block/copper_block",
@@ -3784,12 +3784,12 @@
     },
     {
       "from": [
-        6.45,
+        6.442,
         9.35,
         6.45
       ],
       "to": [
-        9.55,
+        9.558,
         9.55,
         6.95
       ],
@@ -3816,12 +3816,12 @@
     },
     {
       "from": [
-        6.45,
+        6.442,
         9.35,
         9.05
       ],
       "to": [
-        9.55,
+        9.558,
         9.55,
         9.55
       ],
@@ -3848,7 +3848,7 @@
     },
     {
       "from": [
-        6.15,
+        6.142,
         7.8,
         3.05
       ],
@@ -3885,7 +3885,7 @@
         3.05
       ],
       "to": [
-        9.85,
+        9.858,
         9.65,
         5.4
       ],
@@ -3912,12 +3912,12 @@
     },
     {
       "from": [
-        6.15,
+        6.134,
         9.4,
         3.1
       ],
       "to": [
-        9.85,
+        9.866,
         9.7,
         4.4
       ],
@@ -7518,8 +7518,8 @@
       ],
       "to": [
         7.05,
-        8.866,
-        5.12
+        8.8693,
+        5.128
       ],
       "rotation": {
         "origin": [
@@ -7560,8 +7560,8 @@
       ],
       "to": [
         9.138,
-        8.866,
-        5.12
+        8.8693,
+        5.128
       ],
       "rotation": {
         "origin": [
@@ -8330,12 +8330,12 @@
     },
     {
       "from": [
-        6.869,
+        6.861,
         6.86,
         6.362
       ],
       "to": [
-        9.131,
+        9.139,
         7.11,
         6.635
       ],
@@ -9002,7 +9002,7 @@
     },
     {
       "from": [
-        14.318,
+        14.31,
         10.4,
         3.428
       ],
@@ -9039,7 +9039,7 @@
         3.428
       ],
       "to": [
-        14.482,
+        14.49,
         10.4,
         4.57
       ],
@@ -9203,9 +9203,9 @@
         1.306
       ],
       "to": [
-        17.12,
+        17.1167,
         10.536,
-        1.932
+        1.94
       ],
       "rotation": {
         "origin": [
@@ -9264,9 +9264,9 @@
     },
     {
       "from": [
-        15.978,
+        15.9813,
         10.264,
-        1.768
+        1.76
       ],
       "to": [
         17.12,
@@ -9419,9 +9419,9 @@
         -0.87
       ],
       "to": [
-        14.482,
+        14.49,
         10.536,
-        0.272
+        0.28
       ],
       "rotation": {
         "origin": [
@@ -9480,9 +9480,9 @@
     },
     {
       "from": [
-        14.318,
+        14.31,
         10.264,
-        -0.87
+        -0.878
       ],
       "to": [
         14.944,
@@ -10270,7 +10270,7 @@
     },
     {
       "from": [
-        1.518,
+        1.51,
         10.4,
         3.428
       ],
@@ -10307,7 +10307,7 @@
         3.428
       ],
       "to": [
-        1.682,
+        1.69,
         10.4,
         4.57
       ],
@@ -10423,9 +10423,9 @@
         1.306
       ],
       "to": [
-        4.32,
+        4.3167,
         10.536,
-        1.932
+        1.94
       ],
       "rotation": {
         "origin": [
@@ -10460,9 +10460,9 @@
     },
     {
       "from": [
-        3.178,
+        3.1813,
         10.264,
-        1.768
+        1.76
       ],
       "to": [
         4.32,
@@ -10591,9 +10591,9 @@
         -0.87
       ],
       "to": [
-        1.682,
+        1.69,
         10.536,
-        0.272
+        0.28
       ],
       "rotation": {
         "origin": [
@@ -10652,9 +10652,9 @@
     },
     {
       "from": [
-        1.518,
+        1.51,
         10.264,
-        -0.87
+        -0.878
       ],
       "to": [
         2.144,
@@ -11658,7 +11658,7 @@
     },
     {
       "from": [
-        15.418,
+        15.41,
         10.4,
         9.578
       ],
@@ -11719,7 +11719,7 @@
         9.578
       ],
       "to": [
-        15.582,
+        15.59,
         10.4,
         10.72
       ],
@@ -11883,9 +11883,9 @@
         7.456
       ],
       "to": [
-        18.22,
+        18.2167,
         10.536,
-        8.082
+        8.09
       ],
       "rotation": {
         "origin": [
@@ -11944,9 +11944,9 @@
     },
     {
       "from": [
-        17.078,
+        17.0813,
         10.264,
-        7.918
+        7.91
       ],
       "to": [
         18.22,
@@ -12123,9 +12123,9 @@
         5.28
       ],
       "to": [
-        15.582,
+        15.59,
         10.536,
-        6.422
+        6.43
       ],
       "rotation": {
         "origin": [
@@ -12160,9 +12160,9 @@
     },
     {
       "from": [
-        15.418,
+        15.41,
         10.264,
-        5.28
+        5.272
       ],
       "to": [
         16.044,
@@ -13166,7 +13166,7 @@
     },
     {
       "from": [
-        0.418,
+        0.41,
         10.4,
         9.578
       ],
@@ -13203,7 +13203,7 @@
         9.578
       ],
       "to": [
-        0.582,
+        0.59,
         10.4,
         10.72
       ],
@@ -13343,9 +13343,9 @@
         7.456
       ],
       "to": [
-        3.22,
+        3.2167,
         10.536,
-        8.082
+        8.09
       ],
       "rotation": {
         "origin": [
@@ -13380,9 +13380,9 @@
     },
     {
       "from": [
-        2.078,
+        2.0813,
         10.264,
-        7.918
+        7.91
       ],
       "to": [
         3.22,
@@ -13535,9 +13535,9 @@
         5.28
       ],
       "to": [
-        0.582,
+        0.59,
         10.536,
-        6.422
+        6.43
       ],
       "rotation": {
         "origin": [
@@ -13596,9 +13596,9 @@
     },
     {
       "from": [
-        0.418,
+        0.41,
         10.264,
-        5.28
+        5.272
       ],
       "to": [
         1.044,
@@ -14362,7 +14362,7 @@
     },
     {
       "from": [
-        14.318,
+        14.31,
         10.4,
         15.728
       ],
@@ -14423,7 +14423,7 @@
         15.728
       ],
       "to": [
-        14.482,
+        14.49,
         10.4,
         16.87
       ],
@@ -14611,9 +14611,9 @@
         13.606
       ],
       "to": [
-        17.12,
+        17.1167,
         10.536,
-        14.232
+        14.24
       ],
       "rotation": {
         "origin": [
@@ -14672,9 +14672,9 @@
     },
     {
       "from": [
-        15.978,
+        15.9813,
         10.264,
-        14.068
+        14.06
       ],
       "to": [
         17.12,
@@ -14827,9 +14827,9 @@
         11.43
       ],
       "to": [
-        14.482,
+        14.49,
         10.536,
-        12.572
+        12.58
       ],
       "rotation": {
         "origin": [
@@ -14864,9 +14864,9 @@
     },
     {
       "from": [
-        14.318,
+        14.31,
         10.264,
-        11.43
+        11.422
       ],
       "to": [
         14.944,
@@ -15630,7 +15630,7 @@
     },
     {
       "from": [
-        1.518,
+        1.51,
         10.4,
         15.728
       ],
@@ -15691,7 +15691,7 @@
         15.728
       ],
       "to": [
-        1.682,
+        1.69,
         10.4,
         16.87
       ],
@@ -15831,9 +15831,9 @@
         13.606
       ],
       "to": [
-        4.32,
+        4.3167,
         10.536,
-        14.232
+        14.24
       ],
       "rotation": {
         "origin": [
@@ -15868,9 +15868,9 @@
     },
     {
       "from": [
-        3.178,
+        3.1813,
         10.264,
-        14.068
+        14.06
       ],
       "to": [
         4.32,
@@ -15999,9 +15999,9 @@
         11.43
       ],
       "to": [
-        1.682,
+        1.69,
         10.536,
-        12.572
+        12.58
       ],
       "rotation": {
         "origin": [
@@ -16036,9 +16036,9 @@
     },
     {
       "from": [
-        1.518,
+        1.51,
         10.264,
-        11.43
+        11.422
       ],
       "to": [
         2.144,

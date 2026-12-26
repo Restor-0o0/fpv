@@ -14,7 +14,7 @@
     "has_the_recipe": {
       "trigger": "minecraft:recipe_unlocked",
       "conditions": {
-        "recipes": "fpv:kamikaze_station"
+        "recipe": "fpv:kamikaze_station"
       }
     }
   },

@@ -34,7 +34,7 @@ public final class PilotSessions {
         ACTIVE.put(player.getUUID(), craft);
         CompoundTag data = player.getPersistentData();
         data.putBoolean(FLAG, true);
-        data.putBoolean(WAS_INVULNERABLE, player.isPermanentlyInvulnerable());
+        data.putBoolean(WAS_INVULNERABLE, player.isInvulnerable());
         if (home != null) data.store(HOME, PilotReturn.CODEC, home);
     }
 
@@ -97,6 +97,10 @@ public final class PilotSessions {
         if (event.getLevel().isClientSide()) return;
         if (event.getEntity() instanceof DroneEntity drone && drone.hasRemotePilot()) {
             drone.endRemoteControl();
+        } else if (event.getEntity() instanceof RoverEntity rover && rover.hasRemotePilot()) {
+            rover.endRemoteControl();
+        } else if (event.getEntity() instanceof DroneBoatEntity boat && boat.hasRemotePilot()) {
+            boat.endRemoteControl();
         }
     }
 
@@ -104,6 +108,8 @@ public final class PilotSessions {
     private static void abort(ServerPlayer player) {
         Entity craft = ACTIVE.remove(player.getUUID());
         if (craft instanceof DroneEntity drone) drone.endRemoteControl();
+        if (craft instanceof RoverEntity rover) rover.endRemoteControl();
+        if (craft instanceof DroneBoatEntity boat) boat.endRemoteControl();
         if (player.getVehicle() instanceof Pilotable) player.stopRiding();
         repair(player, false);
     }
