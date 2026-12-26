@@ -18,11 +18,13 @@ public final class FpvCamera {
         if (!PilotView.isFpvActive()) return;
         float pt = (float) event.getPartialTick();
 
-        RoverEntity rover = PilotView.currentRover();
+        org.restor.fpv.entity.RoverUnit rover = PilotView.currentRoverUnit();
         if (rover != null) {
-            if (CameraViewState.get() == CameraViewState.View.CHASE) {
-                Vec3 eye = rover.chaseCameraPosition(pt);
-                Vec3 target = rover.chaseTargetPosition(pt);
+            if (rover instanceof RoverEntity re && CameraViewState.get() == CameraViewState.View.CHASE
+                && net.minecraft.client.Minecraft.getInstance().player != null
+                && net.minecraft.client.Minecraft.getInstance().player.getVehicle() == re) {
+                Vec3 eye = re.chaseCameraPosition(pt);
+                Vec3 target = re.chaseTargetPosition(pt);
                 double dx = target.x - eye.x, dy = target.y - eye.y, dz = target.z - eye.z;
                 double len = Math.sqrt(dx * dx + dy * dy + dz * dz);
                 if (len > 1.0e-5) { dx /= len; dy /= len; dz /= len; }
@@ -32,9 +34,19 @@ public final class FpvCamera {
                 event.setRoll(0f);
                 return;
             }
+            // Remote craft camera: drive the view with the pilot's mouse, like the leased camera.
+            net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
+            if (mc.player != null && mc.player.getVehicle() != rover) {
+                // Remote camera entity (rover/boat): vanilla feeds the craft's own rotation,
+                // so drive the view from the pilot's mouse look instead.
+                event.setYaw(mc.player.getYRot());
+                event.setPitch(Mth.clamp(mc.player.getXRot(), -85f, 60f));
+                event.setRoll(0f);
+                return;
+            }
             // Free mouse yaw and free look-up; only the steep look-down is limited
             // so the mast camera cannot see through the rover hull.
-            event.setPitch(Mth.clamp(event.getPitch(), -85f, 30f));
+            event.setPitch(Mth.clamp(event.getPitch(), -85f, 60f));
             event.setRoll(0f);
             return;
         }

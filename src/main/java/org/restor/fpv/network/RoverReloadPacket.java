@@ -21,6 +21,12 @@ public record RoverReloadPacket(int roverId) implements CustomPacketPayload {
             if (!(context.player() instanceof ServerPlayer player)) return;
             if (player.getVehicle() instanceof RoverEntity rover && rover.getId() == pkt.roverId()) {
                 rover.reloadCombatWeapon(player);
+            } else if (player.level().getEntity(pkt.roverId()) instanceof RoverEntity rover
+                && rover.isRemotePilot(player)) {
+                rover.reloadCombatWeapon(player);
+            } else if (player.level().getEntity(pkt.roverId()) instanceof org.restor.fpv.entity.DroneBoatEntity boat
+                && boat.isRemotePilot(player)) {
+                boat.reloadCombatWeapon(player);
             }
         });
     }

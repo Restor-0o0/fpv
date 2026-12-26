@@ -98,7 +98,7 @@ public final class MotorSoundHandler {
     }
 
     private static boolean isPilotView(Minecraft mc, Entity craft) {
-        Entity camera = mc.getCameraEntity();
+        Entity camera = org.restor.fpv.client.FpvCameraAnchor.viewEntity(mc);
         return camera != null && (camera == craft || camera.getVehicle() == craft);
     }
 

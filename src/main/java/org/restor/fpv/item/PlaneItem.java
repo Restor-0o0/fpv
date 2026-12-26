@@ -20,6 +20,15 @@ public class PlaneItem extends Item {
         this.type = type;
     }
 
+    public PlaneEntity spawn(net.minecraft.server.level.ServerLevel level, Vec3 pos, float yRot) {
+        PlaneEntity plane = type.get().create(level, net.minecraft.world.entity.EntitySpawnReason.SPAWN_ITEM_USE);
+        if (plane == null) return null;
+        plane.setPos(pos);
+        plane.setYRot(yRot);
+        level.addFreshEntity(plane);
+        return plane;
+    }
+
     @Override
     public InteractionResult useOn(UseOnContext context) {
         Level level = context.getLevel();

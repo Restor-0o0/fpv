@@ -18,6 +18,7 @@ import org.restor.fpv.client.ui.screen.settings.FpvSettingsScreen;
 import org.restor.fpv.controller.RCController;
 import org.restor.fpv.entity.DroneEntity;
 import org.restor.fpv.entity.PlaneEntity;
+import org.restor.fpv.entity.RoverEntity;
 import org.restor.fpv.network.CameraAnglePacket;
 import org.restor.fpv.network.ControllerPacket;
 import org.restor.fpv.network.CycleModePacket;
@@ -103,6 +104,7 @@ public class ClientEventHandler {
     private static int controlSeq;
     private static boolean prevSneakKey;
     private static boolean prevRoverSneakKey;
+    private static boolean prevControllerFire;
 
     public static int getControlSeq() { return controlSeq; }
 
@@ -112,15 +114,45 @@ public class ClientEventHandler {
     public static void onClientTickPre(ClientTickEvent.Pre event) {
         if (MC.player == null) return;
         RoverInputGuard.tickMouse();
-        if (MC.screen != null) return;
-        // Rover: E opens the cargo bay (chest slot + installed chest) instead of the
-        // player inventory. Drained before vanilla handleKeybinds sees the click.
-        if (MC.player.getVehicle() instanceof org.restor.fpv.entity.RoverEntity rover) {
+        if (MC.screen != null) {
+            RoverEntity.setClientExternalInput(false, 0f, 0f);
+            prevControllerFire = false;
+            return;
+        }
+        org.restor.fpv.entity.CarriedCargoEntity carried =
+            org.restor.fpv.entity.CargoCarry.findCarried(MC.player);
+        if (carried != null) {
+            if (MC.options.keyInventory.consumeClick()) {
+                ClientPacketDistributor.sendToServer(
+                    new org.restor.fpv.network.CargoCarryPacket(carried.getId(),
+                        org.restor.fpv.network.CargoCarryPacket.ACTION_OPEN));
+            }
+            while (MC.options.keyAttack.consumeClick()) {
+                ClientPacketDistributor.sendToServer(
+                    new org.restor.fpv.network.CargoCarryPacket(carried.getId(),
+                        MC.player.isShiftKeyDown()
+                            ? org.restor.fpv.network.CargoCarryPacket.ACTION_PLACE
+                            : org.restor.fpv.network.CargoCarryPacket.ACTION_DROP));
+            }
+            return;
+        }
+        // Rover/boat controller driving: sticks override keyboard only while deflected.
+        if (MC.player.getVehicle() instanceof RoverEntity rover) {
+            float[] vi = RCController.readVehicleInputs();
+            if (vi != null && (Math.abs(vi[0]) > 0.02f || Math.abs(vi[1]) > 0.02f)) {
+                RoverEntity.setClientExternalInput(true, vi[0], vi[1]);
+            } else {
+                RoverEntity.setClientExternalInput(false, 0f, 0f);
+            }
+            // E opens the cargo bay (chest slot + installed chest) instead of the
+            // player inventory. Drained before vanilla handleKeybinds sees the click.
             while (MC.options.keyInventory.consumeClick()) {
                 ClientPacketDistributor.sendToServer(new org.restor.fpv.network.RoverCargoPacket(rover.getId()));
             }
             return;
         }
+        RoverEntity.setClientExternalInput(false, 0f, 0f);
+        prevControllerFire = false;
         if (!heavyDroneActive) return;
         while (MC.options.keyDrop.consumeClick()) { }
         while (MC.options.keyInventory.consumeClick()) { }
@@ -129,6 +161,7 @@ public class ClientEventHandler {
     @SubscribeEvent
     public static void onClientTick(ClientTickEvent.Post event) {
         if (MC.player == null || MC.level == null) return;
+        FpvCameraAnchor.tick(MC);
 
         // Dev stub: model stand. Works on foot and in flight, so every part can be checked in-game.
         if (MC.screen == null && ModKeyBindings.OPEN_MODEL_VIEWER.consumeClick()) {
@@ -152,7 +185,7 @@ public class ClientEventHandler {
         if (!ridingPlane && !ridingDrone && !ridingRover) {
             org.restor.fpv.assembly.CameraViewState.reset();
         }
-        if (MC.player.getVehicle() instanceof org.restor.fpv.entity.RoverEntity rover) {
+        if (MC.player.getVehicle() instanceof RoverEntity rover) {
             boolean roverSneak = MC.options.keyShift.isDown();
             if (roverSneak && !prevRoverSneakKey) {
                 prevRoverSneakKey = true;
@@ -163,16 +196,29 @@ public class ClientEventHandler {
             }
             prevRoverSneakKey = roverSneak;
             boolean freshClick = RoverInputGuard.consumeAttackClick() || MC.options.keyAttack.consumeClick();
-            if (rover.hasCombatModule() && (freshClick || RoverInputGuard.isAttackDown()
+            boolean controllerFire = RCController.isGamepad()
+                && (RCController.isGamepadButtonDown(org.lwjgl.glfw.GLFW.GLFW_GAMEPAD_BUTTON_RIGHT_BUMPER)
+                    || RCController.getGamepadAxis(org.lwjgl.glfw.GLFW.GLFW_GAMEPAD_AXIS_RIGHT_TRIGGER) > 0.5f);
+            boolean controllerFresh = controllerFire && !prevControllerFire;
+            prevControllerFire = controllerFire;
+            if (rover.hasCombatModule() && (freshClick || controllerFire || RoverInputGuard.isAttackDown()
                     || MC.options.keyAttack.isDown())) {
-                ClientPacketDistributor.sendToServer(new org.restor.fpv.network.RoverRemotePacket(rover.getId(), freshClick));
+                ClientPacketDistributor.sendToServer(new org.restor.fpv.network.RoverRemotePacket(rover.getId(), freshClick || controllerFresh, org.restor.fpv.client.render.RoverRenderer.muzzleWorld(rover.getId())));
             }
             if (ModKeyBindings.FIRE_WEAPON.consumeClick()) {
-                ClientPacketDistributor.sendToServer(new org.restor.fpv.network.RoverRemotePacket(rover.getId(), true));
+                ClientPacketDistributor.sendToServer(new org.restor.fpv.network.RoverRemotePacket(rover.getId(), true, org.restor.fpv.client.render.RoverRenderer.muzzleWorld(rover.getId())));
                 return;
             }
             if (ModKeyBindings.RELOAD_WEAPON.consumeClick()) {
                 ClientPacketDistributor.sendToServer(new org.restor.fpv.network.RoverReloadPacket(rover.getId()));
+                return;
+            }
+            if (ModKeyBindings.DROP_MINE.consumeClick()) {
+                ClientPacketDistributor.sendToServer(new org.restor.fpv.network.RoverMinePacket(rover.getId()));
+                return;
+            }
+            if (ModKeyBindings.DEPLOY_DRONE.consumeClick()) {
+                ClientPacketDistributor.sendToServer(new org.restor.fpv.network.DeployDronePacket(rover.getId()));
                 return;
             }
             if (ModKeyBindings.TOGGLE_HUD.consumeClick()) {
@@ -250,7 +296,7 @@ public class ClientEventHandler {
         DroneEntity drone = null;
         boolean lineOfSight = false;
         if (MC.player.getVehicle() instanceof DroneEntity d) drone = d;
-        else if (MC.getCameraEntity() instanceof DroneEntity d) drone = d;
+        else if (FpvCameraAnchor.viewEntity(MC) instanceof DroneEntity d) drone = d;
         else if (LineOfSightSession.drone() != null) { drone = LineOfSightSession.drone(); lineOfSight = true; }
 
         if (drone != null) {
@@ -343,11 +389,78 @@ public class ClientEventHandler {
                 }
             }
 
+            if (ModKeyBindings.SWAP_CAMERA.consumeClick()
+                && (lineOfSight || FpvCameraAnchor.viewEntity(MC) == drone)) {
+                ClientPacketDistributor.sendToServer(
+                    new org.restor.fpv.network.ToggleRemoteCameraPacket(drone.getId()));
+            }
             boolean cycleDown = ModKeyBindings.CYCLE_MODE.isDown();
             if (cycleDown && !prevCycleKey) {
                 ClientPacketDistributor.sendToServer(new CycleModePacket(drone.getId()));
             }
             prevCycleKey = cycleDown;
+            return;
+        }
+        // Transmitter-driven water drone: camera stays on the pilot, WASD/sticks pilot the boat.
+        org.restor.fpv.entity.RoverUnit remoteUnit = LineOfSightSession.boat();
+        if (remoteUnit == null) remoteUnit = LineOfSightSession.rover();
+        if (remoteUnit != null) {
+            net.minecraft.world.entity.Entity remoteBoat = (net.minecraft.world.entity.Entity) remoteUnit;
+            boolean sneakDown = MC.options.keyShift.isDown();
+            if (sneakDown && !prevSneakKey) {
+                prevSneakKey = true;
+                ClientPacketDistributor.sendToServer(new org.restor.fpv.network.DroneDismountPacket(remoteBoat.getId()));
+                LineOfSightSession.clear();
+                return;
+            }
+            prevSneakKey = sneakDown;
+            float throttle = (MC.options.keyUp.isDown() ? 1f : 0f) - (MC.options.keyDown.isDown() ? 1f : 0f);
+            float steer = (MC.options.keyRight.isDown() ? 1f : 0f) - (MC.options.keyLeft.isDown() ? 1f : 0f);
+            float[] vi = RCController.readVehicleInputs();
+            if (vi != null && (Math.abs(vi[0]) > 0.02f || Math.abs(vi[1]) > 0.02f)) {
+                throttle = vi[0];
+                steer = vi[1];
+            }
+            ClientPacketDistributor.sendToServer(
+                new org.restor.fpv.network.RoverDrivePacket(remoteBoat.getId(), throttle, steer));
+            boolean freshClick = RoverInputGuard.consumeAttackClick() || MC.options.keyAttack.consumeClick();
+            boolean controllerFire = RCController.isGamepad()
+                && (RCController.isGamepadButtonDown(org.lwjgl.glfw.GLFW.GLFW_GAMEPAD_BUTTON_RIGHT_BUMPER)
+                    || RCController.getGamepadAxis(org.lwjgl.glfw.GLFW.GLFW_GAMEPAD_AXIS_RIGHT_TRIGGER) > 0.5f);
+            boolean controllerFresh = controllerFire && !prevControllerFire;
+            prevControllerFire = controllerFire;
+            net.minecraft.world.phys.Vec3 remoteMuzzle = org.restor.fpv.client.render.RoverRenderer.muzzleWorld(remoteBoat.getId());
+            if (((org.restor.fpv.entity.RoverUnit) remoteBoat).hasCombatModule() && (freshClick || controllerFire || RoverInputGuard.isAttackDown()
+                    || MC.options.keyAttack.isDown())) {
+                ClientPacketDistributor.sendToServer(new org.restor.fpv.network.RoverRemotePacket(
+                    remoteBoat.getId(), freshClick || controllerFresh, remoteMuzzle));
+            }
+            if (ModKeyBindings.FIRE_WEAPON.consumeClick()) {
+                ClientPacketDistributor.sendToServer(
+                    new org.restor.fpv.network.RoverRemotePacket(remoteBoat.getId(), true, remoteMuzzle));
+            }
+            if (ModKeyBindings.RELOAD_WEAPON.consumeClick()) {
+                ClientPacketDistributor.sendToServer(new org.restor.fpv.network.RoverReloadPacket(remoteBoat.getId()));
+            }
+            if (MC.player.tickCount % 20 == 0) {
+                net.minecraft.world.entity.Entity cam = FpvCameraAnchor.viewEntity(MC);
+                LOGGER.info("[FPV-CAM] cam={} camPos=({},{},{}) camEye={} type={} fpv={} roverUnit={} veh={} ppos=({},{},{}) pInv={}",
+                    cam == null ? "null" : cam.getType(),
+                    cam == null ? 0 : String.format("%.2f", cam.getX()), cam == null ? 0 : String.format("%.2f", cam.getY()),
+                    cam == null ? 0 : String.format("%.2f", cam.getZ()),
+                    cam == null ? -1f : cam.getEyeHeight(), MC.options.getCameraType(), PilotView.isFpvActive(),
+                    PilotView.currentRoverUnit(), MC.player.getVehicle() == null ? "null" : MC.player.getVehicle().getType(),
+                    String.format("%.2f", MC.player.getX()), String.format("%.2f", MC.player.getY()),
+                    String.format("%.2f", MC.player.getZ()), MC.player.isInvisible());
+            }
+            if (ModKeyBindings.SWAP_CAMERA.consumeClick()) {
+                ClientPacketDistributor.sendToServer(
+                    new org.restor.fpv.network.ToggleRemoteCameraPacket(remoteBoat.getId()));
+            }
+            if (ModKeyBindings.TOGGLE_HUD.consumeClick()) FpvHud.toggle();
+            if (MC.screen == null && ModKeyBindings.OPEN_SETTINGS.consumeClick()) {
+                MC.setScreen(new FpvSettingsScreen(null));
+            }
             return;
         }
         keyboardInitialized = false;
@@ -385,6 +498,9 @@ public class ClientEventHandler {
         }
         if (ModKeyBindings.TOGGLE_HUD.consumeClick()) {
             FpvHud.toggle();
+        }
+        if (ModKeyBindings.DEPLOY_DRONE.consumeClick()) {
+            ClientPacketDistributor.sendToServer(new org.restor.fpv.network.DeployDronePacket(plane.getId()));
         }
 
         boolean rcConnected = RCController.isConnected();
@@ -1136,7 +1252,7 @@ public class ClientEventHandler {
         if (MC.player == null) return false;
         return MC.player.getVehicle() instanceof PlaneEntity
             || MC.player.getVehicle() instanceof DroneEntity
-            || MC.getCameraEntity() instanceof DroneEntity;
+            || FpvCameraAnchor.viewEntity(MC) instanceof DroneEntity;
     }
 
     @SubscribeEvent
@@ -1185,7 +1301,7 @@ public class ClientEventHandler {
     public static void onComputeFov(ViewportEvent.ComputeFov event) {
         if (!fpvActive()) { fpvZoom = 1f; return; }
         // Rover camera uses the normal first-person FOV; never inherit a drone zoom.
-        if (PilotView.currentRover() != null) { fpvZoom = 1f; return; }
+        if (PilotView.currentRoverUnit() != null) { fpvZoom = 1f; return; }
         float fov = (float) event.getFOV();
         org.restor.fpv.component.ComponentStats camera = null;
         DroneEntity drone = PilotView.currentDrone();
@@ -1255,9 +1371,11 @@ public class ClientEventHandler {
         net.minecraft.world.entity.Entity player = MC.level.getEntity(event.getRenderState().id);
         if (player == null) return;
         if (player.getVehicle() instanceof org.restor.fpv.entity.Pilotable
+            || (MC.player != null && player == MC.player && FpvCameraAnchor.isAnchorActive())
             || (MC.player != null && player == MC.player
-                && MC.getCameraEntity() != MC.player
-                && MC.getCameraEntity() instanceof org.restor.fpv.entity.Pilotable)) {
+                && FpvCameraAnchor.viewEntity(MC) != MC.player
+                && FpvCameraAnchor.viewEntity(MC) instanceof org.restor.fpv.entity.Pilotable
+                && !(FpvCameraAnchor.viewEntity(MC) instanceof org.restor.fpv.entity.RoverUnit))) {
             event.setCanceled(true);
         }
     }
@@ -1267,9 +1385,12 @@ public class ClientEventHandler {
         // Piloting a drone (riding or remote) shows the drone's own FPV camera feed —
         // the player's held item/arm should never appear in front of it.
         if (MC.player != null
-            && (MC.player.getVehicle() instanceof DroneEntity || MC.getCameraEntity() instanceof DroneEntity
+            && (MC.player.getVehicle() instanceof DroneEntity || FpvCameraAnchor.viewEntity(MC) instanceof DroneEntity
                 || MC.player.getVehicle() instanceof PlaneEntity
-                || MC.player.getVehicle() instanceof org.restor.fpv.entity.RoverEntity)) {
+                || MC.player.getVehicle() instanceof org.restor.fpv.entity.RoverEntity
+                || FpvCameraAnchor.viewEntity(MC) instanceof org.restor.fpv.entity.RoverUnit
+                || PilotView.currentRoverUnit() != null
+                || org.restor.fpv.entity.CargoCarry.findCarried(MC.player) != null)) {
             event.setCanceled(true);
         }
     }
@@ -1280,7 +1401,7 @@ public class ClientEventHandler {
         // stands at the station — WASD must fly the drone, not walk the body.
         // shiftKeyDown is deliberately kept: vanilla uses it to exit the camera.
         if (MC.player != null && !(MC.player.getVehicle() instanceof DroneEntity)
-            && MC.getCameraEntity() instanceof DroneEntity) {
+            && FpvCameraAnchor.viewEntity(MC) instanceof DroneEntity) {
             var input = event.getInput();
             input.keyPresses = new net.minecraft.world.entity.player.Input(false, false, false, false, false, input.keyPresses.shift(), false);
             input.moveVector = net.minecraft.world.phys.Vec2.ZERO;

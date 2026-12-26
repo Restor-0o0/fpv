@@ -16,7 +16,7 @@ public final class PilotView {
     public static DroneEntity currentDrone() {
         if (MC.player == null) return null;
         if (MC.player.getVehicle() instanceof DroneEntity d) return d;
-        if (MC.getCameraEntity() instanceof DroneEntity d) return d;
+        if (FpvCameraAnchor.viewEntity(MC) instanceof DroneEntity d) return d;
         return null;
     }
 
@@ -29,11 +29,19 @@ public final class PilotView {
     public static RoverEntity currentRover() {
         if (MC.player == null) return null;
         if (MC.player.getVehicle() instanceof RoverEntity r) return r;
+        if (FpvCameraAnchor.viewEntity(MC) instanceof RoverEntity r) return r;
+        return null;
+    }
+
+    public static org.restor.fpv.entity.RoverUnit currentRoverUnit() {
+        if (MC.player == null) return null;
+        if (MC.player.getVehicle() instanceof org.restor.fpv.entity.RoverUnit r) return r;
+        if (FpvCameraAnchor.viewEntity(MC) instanceof org.restor.fpv.entity.RoverUnit r) return r;
         return null;
     }
 
     public static boolean isFpvActive() {
-        return (currentDrone() != null || currentPlane() != null || currentRover() != null)
+        return (currentDrone() != null || currentPlane() != null || currentRoverUnit() != null)
             && MC.options.getCameraType() == CameraType.FIRST_PERSON;
     }
 }

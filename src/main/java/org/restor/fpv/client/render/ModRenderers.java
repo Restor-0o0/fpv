@@ -19,6 +19,12 @@ public class ModRenderers {
         event.registerEntityRenderer(ModEntities.OPERATOR_DUMMY.get(), OperatorDummyRenderer::new);
         event.registerEntityRenderer(ModEntities.MODULAR.get(), ModularDroneRenderer::new);
         event.registerEntityRenderer(ModEntities.ROVER.get(), RoverRenderer::new);
+        event.registerEntityRenderer(ModEntities.ROVER_TRACKED.get(), RoverRenderer::new);
+        event.registerEntityRenderer(ModEntities.DRONE_BOAT.get(), RoverRenderer::new);
+        event.registerEntityRenderer(ModEntities.CARRIED_CARGO.get(), CarriedCargoRenderer::new);
+        event.registerEntityRenderer(ModEntities.LOITER_MUNITION.get(), PlaneRenderer::new);
+        event.registerEntityRenderer(ModEntities.MINE.get(), MineRenderer::new);
+        event.registerEntityRenderer(ModEntities.SHELL_CASING.get(), ShellCasingRenderer::new);
         event.registerEntityRenderer(ModEntities.PLANE.get(), PlaneRenderer::new);
         event.registerEntityRenderer(ModEntities.MODULAR_PLANE.get(), ModularPlaneRenderer::new);
         event.registerEntityRenderer(ModEntities.PLANE_SCOUT.get(), PlaneRenderer::new);

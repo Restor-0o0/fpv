@@ -18,11 +18,18 @@ public final class RoverInputGuard {
 
     private RoverInputGuard() {}
 
+    /** Riding a rover or remotely steering a rover/boat: the mouse belongs to the vehicle. */
+    private static boolean controlsVehicle(Minecraft mc) {
+        if (mc.player == null) return false;
+        if (mc.player.getVehicle() instanceof RoverEntity) return true;
+        return LineOfSightSession.boat() != null || LineOfSightSession.rover() != null;
+    }
+
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public static void onMouseButton(InputEvent.MouseButton.Pre event) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || mc.screen != null) return;
-        if (!(mc.player.getVehicle() instanceof RoverEntity)) return;
+        if (!controlsVehicle(mc)) return;
         if (event.getButton() == 0) {
             if (event.getAction() == org.lwjgl.glfw.GLFW.GLFW_PRESS) {
                 attackDown = true;
@@ -38,8 +45,7 @@ public final class RoverInputGuard {
     @SubscribeEvent
     public static void onInteractionKey(InputEvent.InteractionKeyMappingTriggered event) {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.player != null && mc.player.getVehicle() instanceof RoverEntity
-            && (event.isAttack() || event.isUseItem())) {
+        if (controlsVehicle(mc) && (event.isAttack() || event.isUseItem())) {
             event.setCanceled(true);
             event.setSwingHand(false);
         }
@@ -57,7 +63,7 @@ public final class RoverInputGuard {
     public static void tickMouse() {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null) return;
-        if (mc.screen != null || !(mc.player.getVehicle() instanceof RoverEntity)) {
+        if (mc.screen != null || !controlsVehicle(mc)) {
             attackDown = false;
             attackClick = false;
             return;

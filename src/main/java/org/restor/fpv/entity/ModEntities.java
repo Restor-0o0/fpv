@@ -132,6 +132,27 @@ public class ModEntities {
             .updateInterval(1)
             .build(key("rover")));
 
+    public static final DeferredHolder<EntityType<?>, EntityType<MineEntity>> MINE = ENTITIES.register("mine",
+        () -> EntityType.Builder.<MineEntity>of(MineEntity::new, MobCategory.MISC)
+            .sized(0.75f, 0.25f)
+            .clientTrackingRange(64)
+            .updateInterval(4)
+            .build(key("mine")));
+
+    public static final DeferredHolder<EntityType<?>, EntityType<TrackedRoverEntity>> ROVER_TRACKED = ENTITIES.register("rover_tracked",
+        () -> EntityType.Builder.<TrackedRoverEntity>of(TrackedRoverEntity::new, MobCategory.MISC)
+            .sized(2.05f, 1.45f)
+            .clientTrackingRange(64)
+            .updateInterval(1)
+            .build(key("rover_tracked")));
+
+    public static final DeferredHolder<EntityType<?>, EntityType<DroneBoatEntity>> DRONE_BOAT = ENTITIES.register("drone_boat",
+        () -> EntityType.Builder.<DroneBoatEntity>of(DroneBoatEntity::new, MobCategory.MISC)
+            .sized(1.35f, 0.95f)
+            .clientTrackingRange(64)
+            .updateInterval(1)
+            .build(key("drone_boat")));
+
     // Hostile NPC drones (FPV_IDEAS §3) — real Mobs with simplified hover AI, not DroneEntity physics.
     public static final DeferredHolder<EntityType<?>, EntityType<HostileDroneEntity>> HOSTILE_DRONE = ENTITIES.register("hostile_drone",
         () -> EntityType.Builder.<HostileDroneEntity>of(HostileDroneEntity::new, MobCategory.MONSTER)
@@ -194,6 +215,28 @@ public class ModEntities {
             .sized(0.8f, 0.4f)
             .clientTrackingRange(96)
             .build(key("jammer_drone")));
+
+    public static final DeferredHolder<EntityType<?>, EntityType<LancetMunitionEntity>> LOITER_MUNITION = ENTITIES.register("loiter_munition",
+        () -> EntityType.Builder.<LancetMunitionEntity>of(LancetMunitionEntity::new, MobCategory.MISC)
+            .sized(1.2f, 0.45f)
+            .clientTrackingRange(256)
+            .updateInterval(1)
+            .build(key("loiter_munition")));
+
+    public static final DeferredHolder<EntityType<?>, EntityType<CarriedCargoEntity>> CARRIED_CARGO = ENTITIES.register("carried_cargo",
+        () -> EntityType.Builder.<CarriedCargoEntity>of(CarriedCargoEntity::new, MobCategory.MISC)
+            .sized(0.6f, 0.6f)
+            .clientTrackingRange(32)
+            .updateInterval(1)
+            .build(key("carried_cargo")));
+
+
+    public static final DeferredHolder<EntityType<?>, EntityType<ShellCasingEntity>> SHELL_CASING = ENTITIES.register("shell_casing",
+        () -> EntityType.Builder.<ShellCasingEntity>of(ShellCasingEntity::new, MobCategory.MISC)
+            .sized(0.12f, 0.12f)
+            .clientTrackingRange(32)
+            .updateInterval(1)
+            .build(key("shell_casing")));
 
     private static ResourceKey<EntityType<?>> key(String name) {
         return ResourceKey.create(Registries.ENTITY_TYPE, Identifier.fromNamespaceAndPath(Fpv.MODID, name));

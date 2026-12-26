@@ -196,7 +196,7 @@ public final class ReplayManager {
     }
 
     private static void startReplayCamera() {
-        previousCameraEntity = MC.getCameraEntity();
+        previousCameraEntity = FpvCameraAnchor.viewEntity(MC);
         previousCameraType = MC.options.getCameraType();
         replayCamera = new ArmorStand(MC.level, 0.0, 0.0, 0.0);
         replayCamera.setInvisible(true);
