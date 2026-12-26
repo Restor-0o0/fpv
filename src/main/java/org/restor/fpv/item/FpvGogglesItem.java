@@ -20,6 +20,11 @@ public class FpvGogglesItem extends Item {
     }
 
     @Override
+    public net.minecraft.world.InteractionResult useOn(net.minecraft.world.item.context.UseOnContext ctx) {
+        return org.restor.fpv.block.PartsPiles.placeOn(ctx);
+    }
+
+    @Override
     public void appendHoverText(ItemStack stack, Item.TooltipContext context, TooltipDisplay display,
                                 Consumer<Component> tooltip, TooltipFlag flag) {
         tooltip.accept(Component.translatable("tooltip.fpv.goggles").withStyle(ChatFormatting.GRAY));

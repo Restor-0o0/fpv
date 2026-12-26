@@ -6,8 +6,12 @@
     " S "
   ],
   "key": {
-    "S": "minecraft:stick",
-    "I": "minecraft:iron_nugget"
+    "S": {
+      "item": "minecraft:stick"
+    },
+    "I": {
+      "item": "minecraft:iron_nugget"
+    }
   },
   "result": {
     "id": "fpv:prop_8x6",

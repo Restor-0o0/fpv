@@ -43,6 +43,28 @@ public class ModItems {
     public static final DeferredHolder<Item, Item> DRONE_CARD = ITEMS.registerItem("drone_card",
         org.restor.fpv.assembly.DroneCardItem::new);
 
+    public static final DeferredHolder<Item, Item> ROVER_CHASSIS = ITEMS.registerItem("rover_chassis", Item::new);
+    public static final DeferredHolder<Item, Item> ROVER_WHEEL = ITEMS.registerItem("rover_wheel", Item::new);
+    public static final DeferredHolder<Item, Item> ROVER_CAMERA = ITEMS.registerItem("rover_camera", Item::new);
+    public static final DeferredHolder<Item, Item> ROVER_MAST = ITEMS.registerItem("rover_mast", Item::new);
+    // Hidden prop item: only exists so the rover renderer can draw the cargo basket model.
+    public static final DeferredHolder<Item, Item> ROVER_CARGO_BASKET = ITEMS.registerItem("rover_cargo_basket", Item::new);
+    public static final DeferredHolder<Item, Item> MODULE_COMBAT = ITEMS.registerItem("module_combat",
+        p -> new Item(p.stacksTo(1)));
+    public static final DeferredHolder<Item, Item> MODULE_MINE_LAYER = ITEMS.registerItem("module_mine_layer",
+        p -> new Item(p.stacksTo(1)));
+    public static final DeferredHolder<Item, Item> MINE_AP = ITEMS.registerItem("mine_ap",
+        p -> new MineItem(p, false));
+    public static final DeferredHolder<Item, Item> MINE_AT = ITEMS.registerItem("mine_at",
+        p -> new MineItem(p, true));
+    public static final DeferredHolder<Item, Item> ROVER_WEAPON_MOUNT = ITEMS.registerItem("rover_weapon_mount", Item::new);
+    public static final DeferredHolder<Item, Item> ROVER_4X4 = ITEMS.registerItem("rover_4x4",
+        p -> new RoverItem(p, ModEntities.ROVER));
+    public static final DeferredHolder<Item, Item> ROVER_TRACKED = ITEMS.registerItem("rover_tracked",
+        p -> new RoverItem(p, ModEntities.ROVER_TRACKED));
+    public static final DeferredHolder<Item, Item> DRONE_BOAT = ITEMS.registerItem("drone_boat",
+        p -> new DroneBoatItem(p, ModEntities.DRONE_BOAT));
+
     public static final DeferredHolder<Item, Item> PLANE = ITEMS.registerItem("plane",
         p -> new PlaneItem(p, org.restor.fpv.entity.ModEntities.PLANE));
 
@@ -66,6 +88,9 @@ public class ModItems {
 
     public static final DeferredHolder<Item, Item> PLANE_LOITER = ITEMS.registerItem("plane_loiter",
         p -> new PlaneItem(p, org.restor.fpv.entity.ModEntities.PLANE_LOITER));
+
+    public static final DeferredHolder<Item, Item> LOITER_MUNITION = ITEMS.registerItem("loiter_munition",
+        p -> new LoiterMunitionItem(p.stacksTo(8)));
 
     public static final DeferredHolder<Item, Item> PLANE_LONGRANGE = ITEMS.registerItem("plane_longrange",
         p -> new PlaneItem(p, org.restor.fpv.entity.ModEntities.PLANE_LONGRANGE));
@@ -95,6 +120,9 @@ public class ModItems {
 
     public static final DeferredHolder<Item, Item> FPV_GOGGLES = ITEMS.registerItem("fpv_goggles",
         FpvGogglesItem::new);
+
+    public static final DeferredHolder<Item, Item> NO_GOGGLES_FLAG = ITEMS.registerItem("no_goggles_flag",
+        p -> new NoGogglesFlagItem(p.stacksTo(1)));
 
     // Spawn eggs for the hostile NPC drones (FPV_IDEAS §3) — gunmetal shell, LED-coloured spots.
     public static final DeferredHolder<Item, Item> HOSTILE_DRONE_SPAWN_EGG = ITEMS.registerItem("hostile_drone_spawn_egg",

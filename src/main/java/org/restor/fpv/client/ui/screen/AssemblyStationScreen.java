@@ -154,7 +154,6 @@ public class AssemblyStationScreen extends AbstractContainerScreen<AssemblyStati
 
     @Override
     public void extractBackground(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
-        super.extractBackground(g, mouseX, mouseY, partialTick);
         int ox = leftPos;
         int oy = topPos;
 
@@ -373,7 +372,6 @@ public class AssemblyStationScreen extends AbstractContainerScreen<AssemblyStati
 
     @Override
     protected void extractLabels(GuiGraphicsExtractor g, int mouseX, int mouseY) {
-        super.extractLabels(g, mouseX, mouseY);
         int text = 0xFFE8EAF0;
         int muted = 0xFF8D92A0;
         int green = 0xFF7BE08A;
@@ -720,6 +718,7 @@ public class AssemblyStationScreen extends AbstractContainerScreen<AssemblyStati
                                 .withStyle(net.minecraft.ChatFormatting.DARK_GRAY)), mouseX, mouseY);
                 }
             }
+            extractTooltip(g, mouseX, mouseY);
         }
     }
 

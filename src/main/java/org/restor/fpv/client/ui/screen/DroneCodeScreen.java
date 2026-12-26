@@ -28,7 +28,7 @@ public class DroneCodeScreen extends Screen {
 
         codeBox = new EditBox(font, cx - 50, cy - 20, 100, 20, Component.empty());
         codeBox.setMaxLength(6);
-        codeBox.setResponder(s -> { if (!s.matches("\\d*")) codeBox.setValue(s.replaceAll("\\D", "")); });
+        codeBox.setFilter(s -> s.matches("\\d*"));
         codeBox.setValue(currentCode);
         addRenderableWidget(codeBox);
         setInitialFocus(codeBox);
@@ -62,7 +62,7 @@ public class DroneCodeScreen extends Screen {
     @Override
     public boolean keyPressed(net.minecraft.client.input.KeyEvent event) {
         int keyCode = event.key();
-        if (keyCode == com.mojang.blaze3d.platform.InputConstants.KEY_RETURN || keyCode == com.mojang.blaze3d.platform.InputConstants.KEY_NUMPADENTER) {
+        if (keyCode == 257 || keyCode == 335) { // Enter / numpad Enter
             save(false);
             return true;
         }

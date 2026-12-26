@@ -53,7 +53,7 @@ public class DroneNestBlock extends BaseEntityBlock {
     @Override
     protected net.minecraft.world.InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, net.minecraft.world.entity.player.Player player, net.minecraft.world.phys.BlockHitResult hit) {
         if (!level.isClientSide() && level.getBlockEntity(pos) instanceof DroneNestBlockEntity nest) {
-            player.sendOverlayMessage(nest.status(level));
+            player.sendSystemMessage(nest.status(level));
         }
         return net.minecraft.world.InteractionResult.SUCCESS;
     }

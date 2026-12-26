@@ -4,13 +4,15 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
-import net.neoforged.neoforge.client.event.SubmitCustomGeometryEvent;
+import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import net.neoforged.bus.api.SubscribeEvent;
 import org.joml.Matrix4f;
 import org.joml.Quaternionf;
@@ -27,7 +29,7 @@ import org.restor.fpv.replay.ReplayRecording;
 // via the run's startTime, so the ghost and the pilot leave the gate together.
 @EventBusSubscriber(modid = Fpv.MODID, value = Dist.CLIENT)
 public final class GhostRenderer {
-    private static Minecraft mc() { return Minecraft.getInstance(); }
+    private static final Minecraft MC = Minecraft.getInstance();
     private static final Identifier TEXTURE = Identifier.fromNamespaceAndPath(Fpv.MODID, "textures/entity/drone.png");
     private static final float ALPHA = 0.42f;
 
@@ -53,21 +55,22 @@ public final class GhostRenderer {
     public static void clear() { GHOSTS.clear(); }
 
     @SubscribeEvent
-    public static void onRenderLevel(SubmitCustomGeometryEvent event) {
-        if (mc().level == null) return;
+    public static void onRenderLevel(RenderLevelStageEvent.AfterTranslucentBlocks event) {
+        if (MC.level == null) return;
 
         boolean renderRaceGhosts = !GHOSTS.isEmpty() && ClientRaceState.active();
         ReplayRecording replay = ReplayManager.playback();
         if (!renderRaceGhosts && replay == null) return;
 
-        float partial = mc().getDeltaTracker().getGameTimeDeltaPartialTick(false);
-        float elapsed = (mc().level.getGameTime() - startTime) + partial;
+        float partial = MC.getDeltaTracker().getGameTimeDeltaPartialTick(false);
+        float elapsed = (MC.level.getGameTime() - startTime) + partial;
         if (elapsed < 0) elapsed = 0;
 
         Vec3 cam = event.getLevelRenderState().cameraRenderState.pos;
         PoseStack pose = new PoseStack();
-        SubmitBuffers buffers = new SubmitBuffers(event.getSubmitNodeCollector());
-        VertexConsumer vc = buffers.getBuffer(RenderTypes.entityTranslucent(TEXTURE));
+        MultiBufferSource.BufferSource buffers = MC.renderBuffers().bufferSource();
+        RenderType type = RenderTypes.entityTranslucent(TEXTURE);
+        VertexConsumer vc = buffers.getBuffer(type);
 
         if (renderRaceGhosts) {
             for (Ghost ghost : GHOSTS) {
@@ -75,7 +78,7 @@ public final class GhostRenderer {
             }
         }
         if (replay != null) drawReplay(replay, ReplayManager.renderFrame(partial), cam, pose, vc);
-        buffers.flush();
+        buffers.endBatch(type);
     }
 
     private static void drawGhost(Ghost ghost, float elapsed, Vec3 cam, PoseStack pose, VertexConsumer vc) {

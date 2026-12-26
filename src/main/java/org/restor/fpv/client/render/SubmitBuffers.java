@@ -5,6 +5,7 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import it.unimi.dsi.fastutil.floats.FloatArrayList;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.item.ItemStackRenderState;
 import net.minecraft.client.renderer.rendertype.RenderType;
@@ -16,7 +17,7 @@ import net.minecraft.world.level.Level;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
-public final class SubmitBuffers {
+public final class SubmitBuffers implements MultiBufferSource {
     private static final PoseStack IDENTITY = new PoseStack();
 
     private final SubmitNodeCollector collector;
@@ -30,6 +31,7 @@ public final class SubmitBuffers {
         return collector;
     }
 
+    @Override
     public VertexConsumer getBuffer(RenderType type) {
         return recorders.computeIfAbsent(type, t -> new Recorder());
     }

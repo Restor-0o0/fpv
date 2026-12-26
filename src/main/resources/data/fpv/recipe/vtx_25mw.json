@@ -6,9 +6,15 @@
     " C "
   ],
   "key": {
-    "A": "minecraft:amethyst_shard",
-    "C": "minecraft:copper_ingot",
-    "R": "minecraft:redstone"
+    "A": {
+      "item": "minecraft:amethyst_shard"
+    },
+    "C": {
+      "item": "minecraft:copper_ingot"
+    },
+    "R": {
+      "item": "minecraft:redstone"
+    }
   },
   "result": {
     "id": "fpv:vtx_25mw"

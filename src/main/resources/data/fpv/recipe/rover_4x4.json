@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " W ",
+    "WCW",
+    " W "
+  ],
+  "key": {
+    "W": {
+      "item": "fpv:rover_wheel"
+    },
+    "C": {
+      "item": "fpv:rover_chassis"
+    }
+  },
+  "result": {
+    "id": "fpv:rover_4x4"
+  }
+}

@@ -267,12 +267,14 @@ public class ModularDroneEntity extends DroneEntity {
     @Override
     public net.minecraft.world.InteractionResult interact(Player player,
                                                           net.minecraft.world.InteractionHand hand, net.minecraft.world.phys.Vec3 location) {
+        if (org.restor.fpv.entity.CargoCarry.tryPickupCraft(player, hand, this)) return net.minecraft.world.InteractionResult.SUCCESS;
+        if (org.restor.fpv.item.RcLink.tryBindCraft(player, hand, this)) return net.minecraft.world.InteractionResult.SUCCESS;
         ItemStack held = player.getItemInHand(hand);
         if (player.isSecondaryUseActive() && org.restor.fpv.warhead.WarheadLoading.isWarhead(held)) {
             if (!canPlayerAccess(player)) return net.minecraft.world.InteractionResult.FAIL;
             if (!level().isClientSide()) {
                 if (!hasWarhead()) {
-                    player.sendOverlayMessage(net.minecraft.network.chat.Component.translatable(
+                    player.sendSystemMessage(net.minecraft.network.chat.Component.translatable(
                         "msg.fpv.warhead_no_module"));
                 } else {
                     org.restor.fpv.warhead.WarheadLoading.swap(player, held, warhead,

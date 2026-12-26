@@ -25,7 +25,6 @@ public class CarrierScreen extends AbstractContainerScreen<CarrierMenu> {
 
     @Override
     public void extractBackground(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
-        super.extractBackground(g, mouseX, mouseY, partialTick);
         int x = leftPos;
         int y = topPos;
         GuiPanels.panel(g, x, y, imageWidth, imageHeight);
@@ -51,5 +50,11 @@ public class CarrierScreen extends AbstractContainerScreen<CarrierMenu> {
         g.text(font, Component.translatable("screen.fpv.carrier.load",
             String.format("%.1f", menu.loadedMass()), String.format("%.0f", CarrierPlaneEntity.MAX_PAYLOAD_MASS)),
             8, 20, GuiPanels.LABEL, false);
+    }
+
+    @Override
+    public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+        super.extractRenderState(g, mouseX, mouseY, partialTick);
+        extractTooltip(g, mouseX, mouseY);
     }
 }

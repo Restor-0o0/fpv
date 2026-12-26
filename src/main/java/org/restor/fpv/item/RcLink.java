@@ -27,6 +27,7 @@ import org.restor.fpv.rules.ServerRule;
 
 /** Pairing between an RC transmitter stack and the aircraft it flies. */
 public final class RcLink {
+    private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger("fpv-remote");
     private RcLink() {}
 
     public static boolean isTransmitter(ItemStack stack) {
@@ -41,15 +42,31 @@ public final class RcLink {
         return ItemStack.EMPTY;
     }
 
+    /** Handheld transmitter, or one docked in the rover's module slot. */
+    public static ItemStack activeTransmitter(Player player) {
+        ItemStack held = heldTransmitter(player);
+        if (!held.isEmpty()) return held;
+        if (player.getVehicle() instanceof org.restor.fpv.entity.RoverEntity rover) {
+            ItemStack docked = rover.getSlotItem(0);
+            if (isTransmitter(docked)) return docked;
+        }
+        return ItemStack.EMPTY;
+    }
+
     public static boolean hasTransmitter(Player player) {
         if (!ServerRule.REQUIRE_TRANSMITTER.on()) return true;
-        return !heldTransmitter(player).isEmpty();
+        return !activeTransmitter(player).isEmpty();
     }
 
     public static boolean hasGoggles(Player player) {
         if (!ServerRule.REQUIRE_GOGGLES.on()) return true;
-        return player.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.HEAD)
-            .getItem() instanceof FpvGogglesItem;
+        if (player.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.HEAD)
+            .getItem() instanceof FpvGogglesItem) return true;
+        var inv = player.getInventory();
+        for (int i = 0; i < inv.getContainerSize(); i++) {
+            if (inv.getItem(i).is(ModItems.NO_GOGGLES_FLAG.get())) return true;
+        }
+        return false;
     }
 
     public static UUID boundId(ItemStack stack) {
@@ -85,7 +102,9 @@ public final class RcLink {
     }
 
     public static boolean isAircraft(Entity entity) {
-        return entity instanceof DroneEntity || entity instanceof PlaneEntity;
+        return entity instanceof DroneEntity || entity instanceof PlaneEntity
+            || entity instanceof org.restor.fpv.entity.DroneBoatEntity
+            || entity instanceof org.restor.fpv.entity.RoverEntity;
     }
 
     public static boolean isBindable(Entity entity) {
@@ -112,18 +131,19 @@ public final class RcLink {
             : assembly.validate().errors();
         Component reason = errors.isEmpty() ? Component.translatable("msg.fpv.tx_bind_incomplete")
             : Component.translatable(errors.get(0).localizationKey());
-        player.sendOverlayMessage(Component.translatable("msg.fpv.tx_bind_not_ready", reason));
+        player.sendSystemMessage(Component.translatable("msg.fpv.tx_bind_not_ready", reason));
     }
 
     /** Binds when the target is new, clears the binding when it is the one already bound. */
     public static void toggleBinding(ServerPlayer player, ItemStack stack, Entity target) {
         boolean wasBound = target.getUUID().equals(boundId(stack));
+        LOG.info("[FPV-REMOTE] toggleBinding target={} wasBound={} stack={}", target.getType(), wasBound, stack);
         if (wasBound) {
             unbind(stack);
-            player.sendOverlayMessage(Component.translatable("msg.fpv.tx_unlinked"));
+            player.sendSystemMessage(Component.translatable("msg.fpv.tx_unlinked"));
         } else {
             bind(stack, target);
-            player.sendOverlayMessage(Component.translatable("msg.fpv.tx_linked",
+            player.sendSystemMessage(Component.translatable("msg.fpv.tx_linked",
                 Component.translatable(target.getType().getDescriptionId())));
         }
         player.level().playSound(null, player.blockPosition(),
@@ -135,6 +155,17 @@ public final class RcLink {
                 target.getX(), target.getY() + target.getBbHeight() * 0.5, target.getZ(),
                 wasBound ? 6 : 12, 0.25, 0.25, 0.25, 0.02);
         }
+    }
+
+    /** Shared right-click-with-transmitter handling for every craft interact override. */
+    public static boolean tryBindCraft(Player player, net.minecraft.world.InteractionHand hand, Entity craft) {
+        ItemStack held = player.getItemInHand(hand);
+        if (!(held.getItem() instanceof RcTransmitterItem)) return false;
+        if (!player.level().isClientSide() && player instanceof ServerPlayer sp) {
+            if (isBindable(craft)) toggleBinding(sp, held, craft);
+            else sayNotReady(sp, craft);
+        }
+        return true;
     }
 
     public static double range(ItemStack stack) {
