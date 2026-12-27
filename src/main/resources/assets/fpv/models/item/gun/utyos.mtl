@@ -1,0 +1,70 @@
+newmtl bake
+Ka 0.2 0.2 0.2
+Kd 0.8 0.8 0.8
+Ks 0.2 0.2 0.2
+Ns 20
+d 1
+map_Kd #t_bake
+newmtl black
+Ka 0.2 0.2 0.2
+Kd 0.8 0.8 0.8
+Ks 0.2 0.2 0.2
+Ns 20
+d 1
+map_Kd #t_black
+newmtl brass
+Ka 0.2 0.2 0.2
+Kd 0.8 0.8 0.8
+Ks 0.2 0.2 0.2
+Ns 20
+d 1
+map_Kd #t_brass
+newmtl copper
+Ka 0.2 0.2 0.2
+Kd 0.8 0.8 0.8
+Ks 0.2 0.2 0.2
+Ns 20
+d 1
+map_Kd #t_copper
+newmtl decal
+Ka 0.2 0.2 0.2
+Kd 0.8 0.8 0.8
+Ks 0.2 0.2 0.2
+Ns 20
+d 1
+map_Kd #t_decal
+newmtl gun
+Ka 0.2 0.2 0.2
+Kd 0.8 0.8 0.8
+Ks 0.2 0.2 0.2
+Ns 20
+d 1
+map_Kd #t_gun
+newmtl gunl
+Ka 0.2 0.2 0.2
+Kd 0.8 0.8 0.8
+Ks 0.2 0.2 0.2
+Ns 20
+d 1
+map_Kd #t_gunl
+newmtl lens
+Ka 0.2 0.2 0.2
+Kd 0.8 0.8 0.8
+Ks 0.2 0.2 0.2
+Ns 20
+d 1
+map_Kd #t_lens
+newmtl rubber
+Ka 0.2 0.2 0.2
+Kd 0.8 0.8 0.8
+Ks 0.2 0.2 0.2
+Ns 20
+d 1
+map_Kd #t_rubber
+newmtl steel
+Ka 0.2 0.2 0.2
+Kd 0.8 0.8 0.8
+Ks 0.2 0.2 0.2
+Ns 20
+d 1
+map_Kd #t_steel

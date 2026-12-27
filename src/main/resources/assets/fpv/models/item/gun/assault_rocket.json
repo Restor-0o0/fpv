@@ -1,0 +1,107 @@
+{
+  "loader": "neoforge:obj",
+  "model": "fpv:models/item/gun/assault_rocket.obj",
+  "mtl_override": "fpv:models/item/gun/assault_rocket.mtl",
+  "flip_v": false,
+  "automatic_culling": false,
+  "shade_quads": true,
+  "textures": {
+    "particle": "fpv:item/gun/obj/gunmetal",
+    "t_yellow": "fpv:item/gun/obj/yellow",
+    "t_decal": "fpv:item/gun/obj/decal",
+    "t_white": "fpv:item/gun/obj/white",
+    "t_olive": "fpv:item/gun/obj/olive",
+    "t_steel": "fpv:item/gun/obj/steel",
+    "t_black": "fpv:item/gun/obj/black_oxide",
+    "t_gun": "fpv:item/gun/obj/gunmetal",
+    "t_gunl": "fpv:item/gun/obj/gunmetal_light",
+    "t_red": "fpv:item/gun/obj/red"
+  },
+  "display": {
+    "gui": {
+      "rotation": [
+        12,
+        -135,
+        0
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1.25,
+        1.25,
+        1.25
+      ]
+    },
+    "ground": {
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "translation": [
+        0,
+        3,
+        0
+      ],
+      "scale": [
+        0.4,
+        0.4,
+        0.4
+      ]
+    },
+    "fixed": {
+      "rotation": [
+        0,
+        180,
+        0
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.9,
+        0.9,
+        0.9
+      ]
+    },
+    "firstperson_righthand": {
+      "rotation": [
+        0,
+        90,
+        0
+      ],
+      "translation": [
+        0,
+        2.0,
+        0.5
+      ],
+      "scale": [
+        0.65,
+        0.65,
+        0.65
+      ]
+    },
+    "thirdperson_righthand": {
+      "rotation": [
+        0,
+        90,
+        15
+      ],
+      "translation": [
+        0,
+        2.5,
+        0.5
+      ],
+      "scale": [
+        0.65,
+        0.65,
+        0.65
+      ]
+    }
+  }
+}
