@@ -171,6 +171,7 @@ public final class WeaponSupport {
             try {
                 Class<?> avaGun = AVAAdapter.gunClass(weapon);
                 if (avaGun != null) {
+                    if (AVAAdapter.isAmmoKit(ammo)) return true;
                     Object ammoType = avaGun.getMethod("getAmmoType", ItemStack.class)
                         .invoke(weapon.getItem(), weapon);
                     return ammoType != null && ammo.getItem() == ammoType;
@@ -1735,6 +1736,16 @@ public final class WeaponSupport {
             return (boolean) gc.getMethod("isAuto", ItemStack.class).invoke(weapon.getItem(), weapon);
         }
 
+        static boolean isAmmoKit(ItemStack stack) {
+            if (stack == null || stack.isEmpty()) return false;
+            Class<?> c = stack.getItem().getClass();
+            while (c != null) {
+                if (c.getName().equals("dice.ava.item.tool.AmmoKitItem")) return true;
+                c = c.getSuperclass();
+            }
+            return false;
+        }
+
         private static Object playerData(ServerPlayer player) throws Exception {
             Class<?> pd = Class.forName("dice.ava.data_attachment.AVAPlayerData");
             return pd.getMethod("player", net.minecraft.world.entity.player.Player.class).invoke(null, player);
@@ -1864,7 +1875,7 @@ public final class WeaponSupport {
                     if (ammo.isEmpty()) return ReloadResult.no();
                     Object ammoType = gc.getMethod("getAmmoType", ItemStack.class)
                         .invoke(useStack.getItem(), useStack);
-                    if (ammoType == null || ammo.getItem() != ammoType) {
+                    if (!isAmmoKit(ammo) && (ammoType == null || ammo.getItem() != ammoType)) {
                         LOG.info("[FPV-WEAPON] ava reload wrong ammo gun={} ammo={} expected={}",
                             weapon.getItem(), ammo.getItem(), ammoType);
                         return ReloadResult.no();

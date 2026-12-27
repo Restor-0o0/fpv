@@ -177,6 +177,10 @@ public class RoverRenderer<T extends net.minecraft.world.entity.Entity & RoverUn
                 poseStack.mulPose(Axis.YP.rotationDegrees(-camYaw));
                 poseStack.mulPose(Axis.XP.rotationDegrees(-camPitch));
                 poseStack.scale(0.42f, 0.42f, 0.42f);
+                if (isModernArsenalGun(wp)) {
+                    // Modern Arsenal models are authored along +X with the muzzle at +X.
+                    poseStack.mulPose(Axis.YP.rotationDegrees(90f));
+                }
                 if (probe != null && !pointBlank) {
                     // Transform the gun-local muzzle point through the exact pose used to render the
                     // weapon (entity root, model scale, hull pitch/roll, aim and the 0.42 gun scale).
@@ -228,6 +232,16 @@ public class RoverRenderer<T extends net.minecraft.world.entity.Entity & RoverUn
             }
         }
         poseStack.popPose();
+    }
+
+    private static boolean isModernArsenalGun(ItemStack stack) {
+        if (stack == null || stack.isEmpty()) return false;
+        Class<?> c = stack.getItem().getClass();
+        while (c != null) {
+            if (c.getName().equals("com.levls.modernarsenal.GunItem")) return true;
+            c = c.getSuperclass();
+        }
+        return false;
     }
 
     private static java.lang.reflect.Field taczCurrentEntityField;
