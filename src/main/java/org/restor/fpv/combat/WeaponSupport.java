@@ -1599,13 +1599,17 @@ public final class WeaponSupport {
             return (boolean) s.getClass().getMethod("loadsSingly").invoke(s);
         }
 
-        private static void playShotSound(ServerLevel level, ServerPlayer player, Object gun) {
+        private static void playShotSound(ServerLevel level, ServerPlayer player, Object gun, Vec3 origin) {
             try {
                 Object s = stats(gun);
                 Object sound = s.getClass().getMethod("shotSound").invoke(s);
                 if (sound instanceof net.minecraft.sounds.SoundEvent event) {
                     // pull() plays the sound excluding the shooter; the rover pilot needs his own copy.
-                    level.playSound(null, player.getX(), player.getEyeY(), player.getZ(), event,
+                    // Emit it at the muzzle so it is positional in the world, not at the pilot's body.
+                    double sx = origin != null ? origin.x : player.getX();
+                    double sy = origin != null ? origin.y : player.getEyeY();
+                    double sz = origin != null ? origin.z : player.getZ();
+                    level.playSound(null, sx, sy, sz, event,
                         net.minecraft.sounds.SoundSource.PLAYERS, 1.0f,
                         0.95f + level.getRandom().nextFloat() * 0.1f);
                 }
@@ -1653,7 +1657,7 @@ public final class WeaponSupport {
                     int interval = fireInterval(gun);
                     cooldown = Math.max(1.0, interval);
                 }
-                if (fired) playShotSound(level, player, gun);
+                if (fired) playShotSound(level, player, gun, origin);
                 LOG.info("[FPV-WEAPON] modern arsenal fire gun={} ammo {}->{} fired={} cd={}",
                     weapon.getItem(), before, afterAmmo, fired, cooldown);
             } catch (Throwable t) {
@@ -1816,7 +1820,7 @@ public final class WeaponSupport {
         }
 
         private static void playShootSound(ServerLevel level, ServerPlayer player, Object gun,
-                                           Class<?> gc, ItemStack stack) {
+                                           Class<?> gc, ItemStack stack, Vec3 origin) {
             try {
                 Object track = gc.getMethod("getShootSound", ItemStack.class).invoke(gun, stack);
                 if (track == null || (boolean) track.getClass().getMethod("isEmpty").invoke(track)) return;
@@ -1842,14 +1846,11 @@ public final class WeaponSupport {
                 Object sound = sup.get();
                 if (!(sound instanceof net.minecraft.sounds.SoundEvent event)) return;
                 pitch += player.getRandom().nextFloat() * 0.4f - 0.15f;
-                try {
-                    Class<?> gs = Class.forName("dice.ava.sound.GunshotSound");
-                    gs.getMethod("play", net.minecraft.world.entity.Entity.class,
-                            net.minecraft.world.entity.LivingEntity.class, net.minecraft.sounds.SoundEvent.class,
-                            float.class, float.class).invoke(null, null, player, event, vol, pitch);
-                } catch (Throwable t2) {
-                    level.playSound(null, player, event, net.minecraft.sounds.SoundSource.PLAYERS, vol, pitch);
-                }
+                // Position the shot at the muzzle/weapon of the craft, never at the pilot's body.
+                double sx = origin != null ? origin.x : player.getX();
+                double sy = origin != null ? origin.y : player.getEyeY();
+                double sz = origin != null ? origin.z : player.getZ();
+                level.playSound(null, sx, sy, sz, event, net.minecraft.sounds.SoundSource.PLAYERS, vol, pitch);
                 if (!soundLogged) {
                     soundLogged = true;
                     LOG.info("[FPV-WEAPON] ava shoot sound idx={} event={} vol={} pitch={}", idx, event, vol, pitch);
@@ -1929,7 +1930,7 @@ public final class WeaponSupport {
                         net.minecraft.world.entity.LivingEntity.class, ItemStack.class,
                         calculator, handler)
                     .invoke(gun, level, player, null, useStack, calc, serverHandler);
-                playShootSound(level, player, gun, gc, useStack);
+                playShootSound(level, player, gun, gc, useStack, origin);
                 after = player.getMainHandItem().copy();
                 // A.V.A fire() leaves the fire animation component set on the stack; the rover-synced
                 // item would otherwise stay stuck in the fire/recoil pose with a permanent muzzle flash.
