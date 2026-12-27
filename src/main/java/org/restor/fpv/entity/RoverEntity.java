@@ -221,9 +221,20 @@ public class RoverEntity extends Entity implements Pilotable, MenuProvider, Dron
         builder.define(DATA_AUTO_MODE, DroneMode.OFF.ordinal());
     }
 
+    /** Smooths server position packets while the craft is remotely piloted; plain entities
+     *  snap on every move packet, which shows up as jitter through the mast camera. */
+    private final net.minecraft.world.entity.InterpolationHandler fpvInterpolation =
+        new net.minecraft.world.entity.InterpolationHandler(this, 1);
+
+    @Override
+    public net.minecraft.world.entity.InterpolationHandler getInterpolation() {
+        return fpvInterpolation;
+    }
+
     @Override
     public void tick() {
         super.tick();
+        if (level().isClientSide()) fpvInterpolation.interpolate();
         if (weaponCooldown > 0) weaponCooldown -= 1.0;
         if (weaponCooldown < -1.0) weaponCooldown = -1.0;
         if (mineCooldown > 0) mineCooldown--;
