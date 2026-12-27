@@ -250,11 +250,36 @@ public final class RoverNativeEffects {
         Class<?> poseCtxClass = Class.forName("com.vicmatskiv.pointblank.client.GunStatePoseProvider$PoseContext");
         Class<?> hitClass = Class.forName("com.vicmatskiv.pointblank.util.SimpleHitResult");
 
+        // Play Point Blank's fire sound at the craft's muzzle in world space (positional),
+        // not at the local player's body, so the shot is heard where the weapon is.
         try {
-            Class<?> sf = Class.forName("com.vicmatskiv.pointblank.feature.SoundFeature");
-            sf.getMethod("playFireSound", net.minecraft.world.entity.player.Player.class, ItemStack.class)
-                .invoke(null, mc.player, stack);
-            LOG.info("[FPV-FX] pointblank sound played");
+            net.minecraft.sounds.SoundEvent event = null;
+            float volume = 0f;
+            try {
+                Class<?> sf = Class.forName("com.vicmatskiv.pointblank.feature.SoundFeature");
+                Object desc = sf.getMethod("getFireSoundAndVolume", ItemStack.class).invoke(null, stack);
+                if (desc != null) {
+                    Object sup = desc.getClass().getMethod("soundSupplier").invoke(desc);
+                    if (sup instanceof java.util.function.Supplier<?> s) {
+                        Object ev = s.get();
+                        if (ev instanceof net.minecraft.sounds.SoundEvent se) event = se;
+                    }
+                    volume = (float) desc.getClass().getMethod("volume").invoke(desc);
+                }
+            } catch (Throwable ignored) {}
+            if (event == null) {
+                if (gunClass.isInstance(stack.getItem())) {
+                    Object ev = gunClass.getMethod("getFireSound").invoke(stack.getItem());
+                    if (ev instanceof net.minecraft.sounds.SoundEvent se) event = se;
+                    volume = (float) gunClass.getMethod("getFireSoundVolume").invoke(stack.getItem());
+                }
+            }
+            if (event != null && volume > 0f) {
+                Vec3 mz = new Vec3(pkt.mx(), pkt.my(), pkt.mz());
+                mc.level.playLocalSound(mz.x, mz.y, mz.z, event,
+                    net.minecraft.sounds.SoundSource.PLAYERS, volume, 1.0f, false);
+                LOG.info("[FPV-FX] pointblank sound played at muzzle ({},{},{})", f(mz.x), f(mz.y), f(mz.z));
+            }
         } catch (Throwable t) {
             LOG.warn("[FPV-FX] pointblank sound error: {} cause={}", t, t.getCause());
         }
