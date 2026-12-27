@@ -89,6 +89,10 @@ public class DroneBoatEntity extends Boat implements RoverUnit, MenuProvider, Pi
         SynchedEntityData.defineId(DroneBoatEntity.class, EntityDataSerializers.ITEM_STACK);
     private static final EntityDataAccessor<ItemStack> DATA_SLOT_ITEM_10 =
         SynchedEntityData.defineId(DroneBoatEntity.class, EntityDataSerializers.ITEM_STACK);
+    private static final EntityDataAccessor<ItemStack> DATA_SLOT_ITEM_11 =
+        SynchedEntityData.defineId(DroneBoatEntity.class, EntityDataSerializers.ITEM_STACK);
+    private static final EntityDataAccessor<Integer> DATA_ACTIVE_GUN =
+        SynchedEntityData.defineId(DroneBoatEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> DATA_AUTO_MODE =
         SynchedEntityData.defineId(DroneBoatEntity.class, EntityDataSerializers.INT);
 
@@ -184,6 +188,8 @@ public class DroneBoatEntity extends Boat implements RoverUnit, MenuProvider, Pi
         builder.define(DATA_SLOT_ITEM_8, ItemStack.EMPTY);
         builder.define(DATA_SLOT_ITEM_9, ItemStack.EMPTY);
         builder.define(DATA_SLOT_ITEM_10, ItemStack.EMPTY);
+        builder.define(DATA_SLOT_ITEM_11, ItemStack.EMPTY);
+        builder.define(DATA_ACTIVE_GUN, 0);
         builder.define(DATA_AUTO_MODE, DroneMode.OFF.ordinal());
     }
 
@@ -364,6 +370,7 @@ public class DroneBoatEntity extends Boat implements RoverUnit, MenuProvider, Pi
             case 8 -> DATA_SLOT_ITEM_8;
             case 9 -> DATA_SLOT_ITEM_9;
             case 10 -> DATA_SLOT_ITEM_10;
+            case SLOT_WEAPON_2 -> DATA_SLOT_ITEM_11;
             default -> DATA_SLOT_ITEM_0;
         };
     }
@@ -377,7 +384,8 @@ public class DroneBoatEntity extends Boat implements RoverUnit, MenuProvider, Pi
     @Override public boolean isSlotUnlocked(int index) {
         if (index == SLOT_MODULE || index == SLOT_MODULE_AUX) return true;
         if (index == SLOT_CARGO_0 || index == SLOT_CARGO_1) return hasCargoModule();
-        return index == SLOT_WEAPON || (index >= SLOT_AMMO && index < SLOT_COUNT) ? hasCombatModule() : false;
+        if (index == SLOT_WEAPON_2) return hasDualGunModule();
+        return index == SLOT_WEAPON || (index >= SLOT_AMMO && index <= SLOT_AMMO_END) ? hasCombatModule() : false;
     }
     @Override public ItemStack getSlotItem(int index) {
         if (index < 0 || index >= SLOT_COUNT) return ItemStack.EMPTY;
@@ -391,7 +399,7 @@ public class DroneBoatEntity extends Boat implements RoverUnit, MenuProvider, Pi
     private void onSlotChanged(int index) {
         if (level().isClientSide()) return;
         ItemStack now = slotItems[index].getItem(0);
-        if (index <= SLOT_AMMO_END) entityData.set(slotData(index), now.copy());
+        if (index <= SLOT_AMMO_END || index == SLOT_WEAPON_2) entityData.set(slotData(index), now.copy());
         net.minecraft.world.item.Item nowItem = now.getItem();
         if (lastSlotItems[index] != nowItem) {
             if (index < CONTAINER_SLOTS && !slotInventories[index].isEmpty()) {
@@ -418,6 +426,10 @@ public class DroneBoatEntity extends Boat implements RoverUnit, MenuProvider, Pi
                 }
             }
             entityData.set(DATA_HAS_MINE, nowMine);
+            if (!hasDualGunModule()) {
+                entityData.set(DATA_ACTIVE_GUN, 0);
+                if (!slotItems[SLOT_WEAPON_2].isEmpty()) dropSlot(SLOT_WEAPON_2);
+            }
             if (firmware() == null && getAutoMode().isAutonomous()) {
                 entityData.set(DATA_AUTO_MODE, DroneMode.OFF.ordinal());
                 autoTarget = null;
@@ -433,7 +445,7 @@ public class DroneBoatEntity extends Boat implements RoverUnit, MenuProvider, Pi
             slotInventories[index].clearContent();
         }
         slotItems[index].clearContent();
-        if (index <= SLOT_AMMO_END) entityData.set(slotData(index), ItemStack.EMPTY);
+        if (index <= SLOT_AMMO_END || index == SLOT_WEAPON_2) entityData.set(slotData(index), ItemStack.EMPTY);
         lastSlotItems[index] = net.minecraft.world.item.Items.AIR;
     }
 
@@ -643,6 +655,29 @@ public class DroneBoatEntity extends Boat implements RoverUnit, MenuProvider, Pi
 
     // ------------------------------------------------------------------ weapon / interaction
 
+    @Override public int getActiveGunIndex() { return entityData.get(DATA_ACTIVE_GUN); }
+    @Override public void setActiveGunIndex(int value) {
+        entityData.set(DATA_ACTIVE_GUN, hasDualGunModule() ? (Math.max(0, value) & 1) : 0);
+    }
+    private int activeWeaponSlot() {
+        return hasDualGunModule() && getActiveGunIndex() == 1 ? SLOT_WEAPON_2 : SLOT_WEAPON;
+    }
+    private ItemStack activeWeaponStack() { return slotItems[activeWeaponSlot()].getItem(0); }
+
+    @Override
+    public void switchActiveGun(ServerPlayer player) {
+        if (level().isClientSide() || !hasDualGunModule()) return;
+        int next = 1 - getActiveGunIndex();
+        setActiveGunIndex(next);
+        if (player != null) {
+            ItemStack stack = activeWeaponStack();
+            Component name = stack.isEmpty() ? Component.translatable("msg.fpv.no_weapon") : stack.getHoverName();
+            player.sendSystemMessage(Component.translatable("msg.fpv.gun_switched", name));
+        }
+        level().playSound(null, getX(), getY(), getZ(), org.restor.fpv.sound.ModSounds.DART.get(),
+            net.minecraft.sounds.SoundSource.PLAYERS, 0.6f, 1.6f);
+    }
+
     // ------------------------------------------------------------------ rocket pod / warhead
 
     @Override public int getRocketAmmo() { return entityData.get(DATA_ROCKET_AMMO); }
@@ -720,7 +755,7 @@ public class DroneBoatEntity extends Boat implements RoverUnit, MenuProvider, Pi
 
     public void fireCombatWeapon(ServerPlayer player, boolean freshClick, Vec3 muzzleLocal) {
         if (level().isClientSide() || weaponCooldown > 0 || !hasCombatModule()) return;
-        ItemStack weapon = slotItems[SLOT_WEAPON].getItem(0);
+        ItemStack weapon = activeWeaponStack();
         if (weapon.isEmpty()) return;
         if (!freshClick && org.restor.fpv.combat.WeaponSupport.requiresFreshClick(weapon)) return;
         float aimYaw = Mth.clamp(Mth.wrapDegrees(player.getYRot() - getYRot()), -MAX_AIM_YAW, MAX_AIM_YAW);
@@ -734,7 +769,7 @@ public class DroneBoatEntity extends Boat implements RoverUnit, MenuProvider, Pi
 
     private boolean fireCombatToward(ServerPlayer player, Vec3 point) {
         if (level().isClientSide() || weaponCooldown > 0 || !hasCombatModule()) return false;
-        ItemStack weapon = slotItems[SLOT_WEAPON].getItem(0);
+        ItemStack weapon = activeWeaponStack();
         if (weapon.isEmpty()) return false;
         Vec3 dir = point.subtract(weaponPivotWorld());
         if (dir.lengthSqr() < 1.0e-4) return false;
@@ -742,7 +777,8 @@ public class DroneBoatEntity extends Boat implements RoverUnit, MenuProvider, Pi
     }
 
     private boolean dischargeCombatWeapon(ServerPlayer player, Vec3 dir, Vec3 muzzleLocal, float aimYaw, float aimPitch) {
-        ItemStack weapon = slotItems[SLOT_WEAPON].getItem(0);
+        int weaponSlot = activeWeaponSlot();
+        ItemStack weapon = slotItems[weaponSlot].getItem(0);
         if (weapon.isEmpty() || level().isClientSide()) return false;
         int ammoSlot = findCompatibleAmmoSlot(weapon);
         ItemStack ammo = ammoSlot >= 0 ? slotItems[ammoSlot].getItem(0) : ItemStack.EMPTY;
@@ -755,7 +791,7 @@ public class DroneBoatEntity extends Boat implements RoverUnit, MenuProvider, Pi
         double base = Math.max(0.0, result.cooldownTicks());
         weaponCooldown = Math.max(-1.0, Math.min(0.0, weaponCooldown)) + base;
         if (result.updatedWeapon() != null) {
-            slotItems[SLOT_WEAPON].setItem(0, result.updatedWeapon().isEmpty()
+            slotItems[weaponSlot].setItem(0, result.updatedWeapon().isEmpty()
                 ? ItemStack.EMPTY : result.updatedWeapon().copy());
         }
         if (result.consumeAmmo() && ammoSlot >= 0 && !ammo.isEmpty() && !player.getAbilities().instabuild) {
@@ -764,14 +800,15 @@ public class DroneBoatEntity extends Boat implements RoverUnit, MenuProvider, Pi
             slotItems[ammoSlot].setItem(0, rest.isEmpty() ? ItemStack.EMPTY : rest);
         }
         if (level() instanceof ServerLevel sl) {
-            spawnShotEffects(player, slotItems[SLOT_WEAPON].getItem(0), muzzle, dir, sl);
+            spawnShotEffects(player, slotItems[weaponSlot].getItem(0), muzzle, dir, sl);
         }
         return true;
     }
 
     public void reloadCombatWeapon(ServerPlayer player) {
         if (level().isClientSide() || weaponCooldown > 0 || !hasCombatModule()) return;
-        ItemStack weapon = slotItems[SLOT_WEAPON].getItem(0);
+        int weaponSlot = activeWeaponSlot();
+        ItemStack weapon = slotItems[weaponSlot].getItem(0);
         if (weapon.isEmpty()) return;
         ServerLevel sl = (ServerLevel) level();
         int[] order = new int[SLOT_COUNT];
@@ -797,7 +834,7 @@ public class DroneBoatEntity extends Boat implements RoverUnit, MenuProvider, Pi
             cooldown = Math.max(cooldown, result.cooldownTicks());
             if (result.updatedWeapon() != null) {
                 weapon = result.updatedWeapon().isEmpty() ? ItemStack.EMPTY : result.updatedWeapon().copy();
-                slotItems[SLOT_WEAPON].setItem(0, weapon);
+                slotItems[weaponSlot].setItem(0, weapon);
             }
             if (weapon.isEmpty()) break;
             if (result.updatedAmmo() != null) {
@@ -818,7 +855,7 @@ public class DroneBoatEntity extends Boat implements RoverUnit, MenuProvider, Pi
                 any = true;
                 cooldown = result.cooldownTicks();
                 if (result.updatedWeapon() != null) {
-                    slotItems[SLOT_WEAPON].setItem(0, result.updatedWeapon().isEmpty()
+                    slotItems[weaponSlot].setItem(0, result.updatedWeapon().isEmpty()
                         ? ItemStack.EMPTY : result.updatedWeapon().copy());
                 }
             }
@@ -1176,7 +1213,7 @@ public class DroneBoatEntity extends Boat implements RoverUnit, MenuProvider, Pi
                 slotInventories[i].fromTag(tag.getList("SlotInv" + i, net.minecraft.nbt.Tag.TAG_COMPOUND), registryAccess());
             }
             lastSlotItems[i] = slotItems[i].getItem(0).getItem();
-            if (i <= SLOT_AMMO_END) entityData.set(slotData(i), slotItems[i].getItem(0).copy());
+            if (i <= SLOT_AMMO_END || i == SLOT_WEAPON_2) entityData.set(slotData(i), slotItems[i].getItem(0).copy());
         }
         ItemStack m0 = slotItems[SLOT_MODULE].getItem(0);
         ItemStack m1 = slotItems[SLOT_MODULE_AUX].getItem(0);
@@ -1185,6 +1222,7 @@ public class DroneBoatEntity extends Boat implements RoverUnit, MenuProvider, Pi
         entityData.set(DATA_HAS_MINE, RoverEntity.isMineModule(m0) || RoverEntity.isMineModule(m1));
         entityData.set(DATA_ROCKET_AMMO, Math.max(0, Math.min(rocketCapacity(), tag.getInt("RocketAmmo"))));
         if (tag.contains("Warhead")) setWarhead(org.restor.fpv.warhead.WarheadType.byId(tag.getString("Warhead")));
+        entityData.set(DATA_ACTIVE_GUN, tag.getInt("ActiveGun") & 1);
         companionOwnerId = tag.hasUUID("CompanionOwner") ? tag.getUUID("CompanionOwner") : null;
         anchor = tag.contains("AnchorX")
             ? new BlockPos(tag.getInt("AnchorX"), tag.getInt("AnchorY"), tag.getInt("AnchorZ")) : null;
@@ -1207,6 +1245,7 @@ public class DroneBoatEntity extends Boat implements RoverUnit, MenuProvider, Pi
         }
         tag.putInt("RocketAmmo", getRocketAmmo());
         tag.putString("Warhead", getWarhead().id());
+        tag.putInt("ActiveGun", getActiveGunIndex());
         if (companionOwnerId != null) tag.putUUID("CompanionOwner", companionOwnerId);
         if (anchor != null) {
             tag.putInt("AnchorX", anchor.getX());

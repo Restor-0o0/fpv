@@ -22,6 +22,7 @@ public class RoverCargoMenu extends AbstractContainerMenu {
     public static final int CARGO_SLOT_0 = 2;
     public static final int CARGO_SLOT_1 = 3;
     public static final int WEAPON_SLOT = 4;
+    public static final int WEAPON_SLOT_2 = RoverEntity.SLOT_WEAPON_2;
     public static final int AMMO_SLOT = 5;
     public static final int AMMO_SLOT_COUNT = RoverUnit.AMMO_SLOT_COUNT;
     public static final int AMMO_SLOT_END = AMMO_SLOT + AMMO_SLOT_COUNT;
@@ -83,6 +84,13 @@ public class RoverCargoMenu extends AbstractContainerMenu {
                 private boolean hasModule() { return rover != null && rover.hasCombatModule(); }
             });
         }
+        addSlot(new Slot(items[RoverEntity.SLOT_WEAPON_2], 0, 152, 78) {
+            @Override public boolean mayPlace(ItemStack stack) { return hasDualGun() && isValidWeapon(stack); }
+            @Override public boolean mayPickup(Player player) { return hasDualGun(); }
+            @Override public boolean isActive() { return hasDualGun(); }
+            @Override public int getMaxStackSize() { return 1; }
+            private boolean hasDualGun() { return rover != null && rover.hasDualGunModule(); }
+        });
 
         for (int row = 0; row < 3; row++) {
             for (int col = 0; col < 9; col++) {
@@ -100,6 +108,7 @@ public class RoverCargoMenu extends AbstractContainerMenu {
 
     public static boolean isValidWeapon(ItemStack stack) {
         if (stack == null || stack.isEmpty()) return false;
+        if (stack.getItem() instanceof org.restor.fpv.combat.ModGunItem) return true;
         if (RoverEntity.isModWeaponPublic(stack)) return true;
         if (stack.getItem() instanceof BowItem || stack.getItem() instanceof CrossbowItem) return true;
         String cls = stack.getItem().getClass().getName().toLowerCase(java.util.Locale.ROOT);
@@ -126,6 +135,7 @@ public class RoverCargoMenu extends AbstractContainerMenu {
     public boolean hasModule() { return rover != null && rover.hasCargoModule(); }
     public boolean hasCombatModule() { return rover != null && rover.hasCombatModule(); }
     public boolean hasMineModule() { return rover != null && rover.hasMineModule(); }
+    public boolean hasDualGunModule() { return rover != null && rover.hasDualGunModule(); }
     public boolean hasAnyModule() { return hasModule() || hasCombatModule() || hasMineModule(); }
     public boolean hasFirmware() { return rover != null && rover.firmware() != null; }
     public boolean isAutonomous() { return rover != null && rover.isAutonomous(); }
@@ -181,7 +191,11 @@ public class RoverCargoMenu extends AbstractContainerMenu {
         } else if (hasModule() && RoverEntity.isOpenable(stack)) {
             if (!moveItemStackTo(stack, CARGO_SLOT_0, CARGO_SLOT_1 + 1, false)) return ItemStack.EMPTY;
         } else if (hasCombatModule() && isValidWeapon(stack)) {
-            if (!moveItemStackTo(stack, WEAPON_SLOT, WEAPON_SLOT + 1, false)) return ItemStack.EMPTY;
+            if (!moveItemStackTo(stack, WEAPON_SLOT, WEAPON_SLOT + 1, false)) {
+                if (!hasDualGunModule() || !moveItemStackTo(stack, WEAPON_SLOT_2, WEAPON_SLOT_2 + 1, false)) {
+                    return ItemStack.EMPTY;
+                }
+            }
         } else if (hasCombatModule() && isValidAmmo(stack)) {
             if (!moveItemStackTo(stack, AMMO_SLOT, AMMO_SLOT_END, false)) return ItemStack.EMPTY;
         } else {

@@ -15,6 +15,7 @@ import org.restor.fpv.entity.RoverEntity;
 public final class RoverInputGuard {
     private static boolean attackDown;
     private static boolean attackClick;
+    private static boolean useClick;
 
     private RoverInputGuard() {}
 
@@ -38,6 +39,10 @@ public final class RoverInputGuard {
                 attackDown = false;
             }
         }
+        if (event.getButton() == 1
+            && event.getAction() == org.lwjgl.glfw.GLFW.GLFW_PRESS) {
+            useClick = true;
+        }
         // Swallow game mouse buttons while driving so installed gun mods do not fire the held item.
         event.setCanceled(true);
     }
@@ -58,6 +63,11 @@ public final class RoverInputGuard {
         attackClick = false;
         return clicked;
     }
+    public static boolean consumeUseClick() {
+        boolean clicked = useClick;
+        useClick = false;
+        return clicked;
+    }
 
     /** Keeps vanilla/mod mouse key mappings released while the rover owns the mouse. */
     public static void tickMouse() {
@@ -66,6 +76,7 @@ public final class RoverInputGuard {
         if (mc.screen != null || !controlsVehicle(mc)) {
             attackDown = false;
             attackClick = false;
+            useClick = false;
             return;
         }
         for (int button = 0; button < 8; button++) {

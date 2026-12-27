@@ -61,6 +61,7 @@ public final class WeaponSupport {
                                     ItemStack ammo) {
             return ReloadResult.no();
         }
+        default boolean authoritative() { return false; }
     }
 
     private static final List<WeaponAdapter> ADAPTERS = new ArrayList<>();
@@ -85,6 +86,7 @@ public final class WeaponSupport {
         } catch (Throwable ignored) {
             // Optional third-party adapters must never prevent the built-ins from loading.
         }
+        register(new ModGunAdapter());
         try { JsonAdapters.refresh(); } catch (Throwable ignored) {}
     }
 
@@ -108,6 +110,7 @@ public final class WeaponSupport {
                 if (!adapter.supports(weapon, ammo)) continue;
                 ReloadResult result = adapter.reload(level, player, weapon, ammo);
                 if (result != null && result.reloaded()) return result;
+                if (adapter.authoritative()) return result != null ? result : ReloadResult.no();
             } catch (Throwable ignored) {}
         }
         return ReloadResult.no();
@@ -117,6 +120,7 @@ public final class WeaponSupport {
     /** True when the given reserve stack can feed this weapon (TaCZ / PointBlank / Superb / bow). */
     public static boolean isCompatibleAmmo(ItemStack weapon, ItemStack ammo) {
         if (weapon == null || weapon.isEmpty() || ammo == null || ammo.isEmpty()) return false;
+        if (weapon.getItem() instanceof ModGunItem gun) return gun.acceptsAmmo(ammo);
         try {
             if (weapon.getItem() instanceof BowItem || weapon.getItem() instanceof CrossbowItem) {
                 return ammo.getItem() instanceof ArrowItem;
@@ -191,6 +195,7 @@ public final class WeaponSupport {
     /** Compact magazine readout for the HUD: "cur/max" for guns, null for bows/unknown. */
     public static String weaponAmmoText(ItemStack weapon) {
         if (weapon == null || weapon.isEmpty()) return null;
+        if (weapon.getItem() instanceof ModGunItem) return null;
         try {
             if (weapon.getItem() instanceof BowItem || weapon.getItem() instanceof CrossbowItem) return null;
             try {
@@ -239,6 +244,7 @@ public final class WeaponSupport {
     /** Semi-auto, burst and bolt/pump actions need a fresh trigger press rather than held fire. */
     public static boolean requiresFreshClick(ItemStack weapon) {
         if (weapon == null || weapon.isEmpty()) return false;
+        if (weapon.getItem() instanceof ModGunItem gun) return gun.freshClick();
         try {
             Class<?> pbGun = PointBlankAdapter.gunClass(weapon);
             if (pbGun != null) {
@@ -313,6 +319,7 @@ public final class WeaponSupport {
                     if (!adapter.supports(weapon, ammo)) continue;
                     FireResult result = adapter.fire(level, player, weapon, ammo, origin, dir);
                     if (result != null && result.fired()) return result;
+                    if (adapter.authoritative()) return result != null ? result : FireResult.no();
                 } catch (Throwable t) {
                     LOG.warn("[FPV-WEAPON] adapter {} fire error: {}", adapter.id(), describe(t));
                 }
@@ -1651,4 +1658,48 @@ public final class WeaponSupport {
             return false;
         }
     }
+    /** Built-in FPV belt-fed guns, grenade launcher, mortar and homing anti-air launcher. */
+    private static final class ModGunAdapter implements WeaponAdapter {
+        @Override public String id() { return "fpv:mod_guns"; }
+
+        @Override public boolean supports(ItemStack weapon, ItemStack ammo) {
+            return weapon != null && !weapon.isEmpty() && weapon.getItem() instanceof ModGunItem;
+        }
+
+        @Override public boolean authoritative() { return true; }
+
+        @Override public FireResult fire(ServerLevel level, ServerPlayer player, ItemStack weapon,
+                                         ItemStack ammo, Vec3 origin, Vec3 dir) {
+            if (!(weapon.getItem() instanceof ModGunItem gun)) return FireResult.no();
+            boolean infinite = org.restor.fpv.rules.ServerRule.INFINITE_AMMO.on();
+            if (!infinite && !gun.acceptsAmmo(ammo)) return FireResult.no();
+            Vec3 nd = dir.lengthSqr() > 1.0e-6 ? dir.normalize() : new Vec3(0, 0, 1);
+            if (gun.kind() == ModGunItem.Kind.MG) {
+                org.restor.fpv.entity.BulletEntity bullet =
+                    new org.restor.fpv.entity.BulletEntity(level, origin.x, origin.y, origin.z);
+                bullet.setOwner(player);
+                bullet.setDamage(gun.damage());
+                bullet.shoot(nd.x, nd.y, nd.z, gun.speed(), gun.spread());
+                level.addFreshEntity(bullet);
+            } else {
+                org.restor.fpv.entity.WeaponShellEntity shell =
+                    new org.restor.fpv.entity.WeaponShellEntity(level, origin.x, origin.y, origin.z,
+                        player, gun.kind(), gun.damage(), gun.power());
+                if (gun.kind() == ModGunItem.Kind.MORTAR) {
+                    Vec3 flat = new Vec3(nd.x, 0.0, nd.z);
+                    if (flat.lengthSqr() < 1.0e-4) flat = new Vec3(0, 0, 1);
+                    flat = flat.normalize().scale(1.55);
+                    shell.setDeltaMovement(flat.x, 0.58 + Math.max(0.0, nd.y) * 0.9, flat.z);
+                } else {
+                    shell.shoot(nd.x, nd.y, nd.z, gun.speed(), gun.spread());
+                }
+                level.addFreshEntity(shell);
+            }
+            level.playSound(null, origin.x, origin.y, origin.z,
+                org.restor.fpv.sound.ModSounds.DART.get(),
+                net.minecraft.sounds.SoundSource.PLAYERS, 1.1f, gun.soundPitch());
+            return FireResult.fired(gun.cooldownTicks(), !infinite);
+        }
+    }
+
 }

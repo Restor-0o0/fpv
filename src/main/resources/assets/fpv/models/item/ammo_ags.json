@@ -1,0 +1,246 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "fpv:item/material/metal_dark",
+    "dark": "fpv:item/material/metal_dark",
+    "steel": "fpv:item/material/metal_brushed",
+    "black": "fpv:item/material/plastic_black",
+    "olive": "fpv:item/material/paint_olive",
+    "red": "fpv:item/material/paint_red",
+    "yellow": "fpv:item/material/paint_yellow",
+    "white": "fpv:item/material/paint_white",
+    "brass": "fpv:item/material/brass",
+    "copper": "fpv:item/material/copper",
+    "lens": "fpv:item/material/lens",
+    "grip": "fpv:item/material/grip",
+    "rubber": "fpv:item/material/rubber",
+    "orange": "fpv:item/material/paint_orange",
+    "blue": "fpv:item/material/paint_blue"
+  },
+  "elements": [
+    {
+      "from": [
+        4.8,
+        3.4,
+        5.4
+      ],
+      "to": [
+        11.2,
+        9.4,
+        11.2
+      ],
+      "faces": {
+        "north": {
+          "texture": "olive"
+        },
+        "south": {
+          "texture": "olive"
+        },
+        "east": {
+          "texture": "olive"
+        },
+        "west": {
+          "texture": "olive"
+        },
+        "up": {
+          "texture": "olive"
+        },
+        "down": {
+          "texture": "olive"
+        }
+      }
+    },
+    {
+      "from": [
+        4.8,
+        9.0,
+        4.8
+      ],
+      "to": [
+        11.2,
+        10.0,
+        11.6
+      ],
+      "faces": {
+        "north": {
+          "texture": "dark"
+        },
+        "south": {
+          "texture": "dark"
+        },
+        "east": {
+          "texture": "dark"
+        },
+        "west": {
+          "texture": "dark"
+        },
+        "up": {
+          "texture": "dark"
+        },
+        "down": {
+          "texture": "dark"
+        }
+      }
+    },
+    {
+      "from": [
+        5.6,
+        9.8,
+        6.2
+      ],
+      "to": [
+        7.4,
+        12.6,
+        8.4
+      ],
+      "faces": {
+        "north": {
+          "texture": "brass"
+        },
+        "south": {
+          "texture": "brass"
+        },
+        "east": {
+          "texture": "brass"
+        },
+        "west": {
+          "texture": "brass"
+        },
+        "up": {
+          "texture": "brass"
+        },
+        "down": {
+          "texture": "brass"
+        }
+      }
+    },
+    {
+      "from": [
+        8.6,
+        9.8,
+        6.2
+      ],
+      "to": [
+        10.4,
+        12.6,
+        8.4
+      ],
+      "faces": {
+        "north": {
+          "texture": "brass"
+        },
+        "south": {
+          "texture": "brass"
+        },
+        "east": {
+          "texture": "brass"
+        },
+        "west": {
+          "texture": "brass"
+        },
+        "up": {
+          "texture": "brass"
+        },
+        "down": {
+          "texture": "brass"
+        }
+      }
+    },
+    {
+      "from": [
+        5.8,
+        12.4,
+        6.4
+      ],
+      "to": [
+        7.2,
+        13.2,
+        8.2
+      ],
+      "faces": {
+        "north": {
+          "texture": "yellow"
+        },
+        "south": {
+          "texture": "yellow"
+        },
+        "east": {
+          "texture": "yellow"
+        },
+        "west": {
+          "texture": "yellow"
+        },
+        "up": {
+          "texture": "yellow"
+        },
+        "down": {
+          "texture": "yellow"
+        }
+      }
+    },
+    {
+      "from": [
+        8.8,
+        12.4,
+        6.4
+      ],
+      "to": [
+        10.2,
+        13.2,
+        8.2
+      ],
+      "faces": {
+        "north": {
+          "texture": "yellow"
+        },
+        "south": {
+          "texture": "yellow"
+        },
+        "east": {
+          "texture": "yellow"
+        },
+        "west": {
+          "texture": "yellow"
+        },
+        "up": {
+          "texture": "yellow"
+        },
+        "down": {
+          "texture": "yellow"
+        }
+      }
+    },
+    {
+      "from": [
+        5.2,
+        5.0,
+        11.2
+      ],
+      "to": [
+        10.8,
+        6.0,
+        11.6
+      ],
+      "faces": {
+        "north": {
+          "texture": "red"
+        },
+        "south": {
+          "texture": "red"
+        },
+        "east": {
+          "texture": "red"
+        },
+        "west": {
+          "texture": "red"
+        },
+        "up": {
+          "texture": "red"
+        },
+        "down": {
+          "texture": "red"
+        }
+      }
+    }
+  ]
+}

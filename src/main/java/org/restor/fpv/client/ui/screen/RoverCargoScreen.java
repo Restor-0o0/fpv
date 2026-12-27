@@ -105,6 +105,7 @@ public class RoverCargoScreen extends AbstractContainerScreen<RoverCargoMenu> {
         ghostIcon(g, RoverCargoMenu.CARGO_SLOT_1, new ItemStack(Items.CHEST));
         ghostIcon(g, RoverCargoMenu.WEAPON_SLOT, new ItemStack(Items.BOW));
         ghostIcon(g, RoverCargoMenu.AMMO_SLOT, new ItemStack(Items.ARROW));
+        if (menu.hasDualGunModule()) ghostIcon(g, RoverCargoMenu.WEAPON_SLOT_2, new ItemStack(Items.BOW));
     }
 
     @Override

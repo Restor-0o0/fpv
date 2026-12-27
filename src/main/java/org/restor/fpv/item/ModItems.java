@@ -38,6 +38,36 @@ public class ModItems {
     public static final DeferredHolder<Item, Item> MINI_ROCKET = ITEMS.register("mini_rocket",
         MiniRocketItem::new);
 
+    // Built-in rover/boat weapons and their belt-fed ammunition.
+    public static final DeferredHolder<Item, Item> AMMO_556 = ITEMS.register("ammo_556", () -> new Item(new Item.Properties()));
+    public static final DeferredHolder<Item, Item> AMMO_762 = ITEMS.register("ammo_762", () -> new Item(new Item.Properties()));
+    public static final DeferredHolder<Item, Item> AMMO_127 = ITEMS.register("ammo_127", () -> new Item(new Item.Properties()));
+    public static final DeferredHolder<Item, Item> AMMO_AGS = ITEMS.register("ammo_ags", () -> new Item(new Item.Properties()));
+    public static final DeferredHolder<Item, Item> SAM_MISSILE = ITEMS.register("sam_missile", () -> new Item(new Item.Properties()));
+    public static final DeferredHolder<Item, Item> MORTAR_SHELL = ITEMS.register("mortar_shell", () -> new Item(new Item.Properties()));
+
+    public static final DeferredHolder<Item, Item> DRONE_MG_556 = ITEMS.register("drone_mg_556",
+        () -> new org.restor.fpv.combat.ModGunItem(new Item.Properties(), org.restor.fpv.combat.ModGunItem.Kind.MG,
+            () -> ModItems.AMMO_556.get(), 3, 4.0f, 0.0f, 5.2f, 0.60f, false, 1.0f));
+    public static final DeferredHolder<Item, Item> DRONE_MG_762 = ITEMS.register("drone_mg_762",
+        () -> new org.restor.fpv.combat.ModGunItem(new Item.Properties(), org.restor.fpv.combat.ModGunItem.Kind.MG,
+            () -> ModItems.AMMO_762.get(), 5, 7.0f, 0.0f, 5.5f, 0.65f, false, 0.8f));
+    public static final DeferredHolder<Item, Item> DRONE_MG_127 = ITEMS.register("drone_mg_127",
+        () -> new org.restor.fpv.combat.ModGunItem(new Item.Properties(), org.restor.fpv.combat.ModGunItem.Kind.MG,
+            () -> ModItems.AMMO_127.get(), 10, 15.0f, 0.0f, 6.0f, 0.75f, false, 0.55f));
+    public static final DeferredHolder<Item, Item> AGS_30 = ITEMS.register("ags_30",
+        () -> new org.restor.fpv.combat.ModGunItem(new Item.Properties(), org.restor.fpv.combat.ModGunItem.Kind.AGS,
+            () -> ModItems.AMMO_AGS.get(), 12, 8.0f, 2.0f, 2.1f, 0.50f, false, 0.5f));
+    public static final DeferredHolder<Item, Item> SAM_LAUNCHER = ITEMS.register("sam_launcher",
+        () -> new org.restor.fpv.combat.ModGunItem(new Item.Properties(), org.restor.fpv.combat.ModGunItem.Kind.SAM,
+            () -> ModItems.SAM_MISSILE.get(), 30, 18.0f, 2.2f, 2.4f, 0.20f, true, 0.45f));
+    public static final DeferredHolder<Item, Item> MORTAR = ITEMS.register("mortar",
+        () -> new org.restor.fpv.combat.ModGunItem(new Item.Properties(), org.restor.fpv.combat.ModGunItem.Kind.MORTAR,
+            () -> ModItems.MORTAR_SHELL.get(), 42, 14.0f, 3.2f, 1.7f, 0.40f, true, 0.35f));
+
+    public static final DeferredHolder<Item, Item> MODULE_DUAL_GUN = ITEMS.register("module_dual_gun",
+        () -> new Item(new Item.Properties().stacksTo(1)));
+
     // Heavy rockets for rover/boat rocket pods.
     public static final DeferredHolder<Item, Item> ASSAULT_ROCKET = ITEMS.register("assault_rocket",
         () -> new AssaultRocketItem());

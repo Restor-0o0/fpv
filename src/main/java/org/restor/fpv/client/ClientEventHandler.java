@@ -203,6 +203,10 @@ public class ClientEventHandler {
                     || MC.options.keyAttack.isDown())) {
                 PacketDistributor.sendToServer(new org.restor.fpv.network.RoverRemotePacket(rover.getId(), freshClick || controllerFresh, org.restor.fpv.client.render.RoverRenderer.muzzleWorld(rover.getId())));
             }
+            if (RoverInputGuard.consumeUseClick() && rover.hasDualGunModule()) {
+                PacketDistributor.sendToServer(new org.restor.fpv.network.RoverSwitchGunPacket(rover.getId()));
+                return;
+            }
             if (ModKeyBindings.FIRE_WEAPON.consumeClick()) {
                 if (rover.hasRocketModule()) {
                     PacketDistributor.sendToServer(new org.restor.fpv.network.RoverRocketPacket(rover.getId()));
@@ -440,6 +444,10 @@ public class ClientEventHandler {
                     || MC.options.keyAttack.isDown())) {
                 PacketDistributor.sendToServer(new org.restor.fpv.network.RoverRemotePacket(
                     remoteBoat.getId(), freshClick || controllerFresh, remoteMuzzle));
+            }
+            if (RoverInputGuard.consumeUseClick()
+                && ((org.restor.fpv.entity.RoverUnit) remoteBoat).hasDualGunModule()) {
+                PacketDistributor.sendToServer(new org.restor.fpv.network.RoverSwitchGunPacket(remoteBoat.getId()));
             }
             if (ModKeyBindings.FIRE_WEAPON.consumeClick()) {
                 if (((org.restor.fpv.entity.RoverUnit) remoteBoat).hasRocketModule()) {
@@ -1265,13 +1273,15 @@ public class ClientEventHandler {
         if (MC.player == null) return false;
         return MC.player.getVehicle() instanceof PlaneEntity
             || MC.player.getVehicle() instanceof DroneEntity
-            || FpvCameraAnchor.viewEntity(MC) instanceof DroneEntity;
+            || MC.player.getVehicle() instanceof org.restor.fpv.entity.RoverUnit
+            || FpvCameraAnchor.viewEntity(MC) instanceof DroneEntity
+            || FpvCameraAnchor.viewEntity(MC) instanceof org.restor.fpv.entity.RoverUnit;
     }
 
     @SubscribeEvent
     public static void onMouseScroll(net.neoforged.neoforge.client.event.InputEvent.MouseScrollingEvent event) {
         if (MC.screen != null || !fpvActive()) return;
-        fpvZoom = (float) Math.max(1.0, Math.min(8.0, fpvZoom + event.getScrollDeltaY() * 0.5));
+        fpvZoom = (float) Math.max(1.0, Math.min(10.0, fpvZoom + event.getScrollDeltaY() * 0.5));
         event.setCanceled(true); // don't also scroll the hotbar
     }
 
@@ -1313,8 +1323,6 @@ public class ClientEventHandler {
     @SubscribeEvent
     public static void onComputeFov(ViewportEvent.ComputeFov event) {
         if (!fpvActive()) { fpvZoom = 1f; return; }
-        // Rover camera uses the normal first-person FOV; never inherit a drone zoom.
-        if (PilotView.currentRoverUnit() != null) { fpvZoom = 1f; return; }
         float fov = (float) event.getFOV();
         org.restor.fpv.component.ComponentStats camera = null;
         DroneEntity drone = PilotView.currentDrone();

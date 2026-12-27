@@ -20,7 +20,8 @@ public interface RoverUnit extends DroneCraft {
     int SLOT_AMMO = 5;
     int AMMO_SLOT_COUNT = 6;
     int SLOT_AMMO_END = SLOT_AMMO + AMMO_SLOT_COUNT - 1;
-    int SLOT_COUNT = SLOT_AMMO + AMMO_SLOT_COUNT;
+    int SLOT_WEAPON_2 = 11;
+    int SLOT_COUNT = SLOT_WEAPON_2 + 1;
     int CONTAINER_SLOTS = 4;
 
     float MAX_AIM_YAW = 180f;
@@ -54,6 +55,15 @@ public interface RoverUnit extends DroneCraft {
     }
     int getRocketAmmo();
     void setRocketAmmo(int value);
+    default boolean hasDualGunModule() {
+        for (int i = 0; i < 2; i++) {
+            if (getSlotItem(i).is(org.restor.fpv.item.ModItems.MODULE_DUAL_GUN.get())) return true;
+        }
+        return false;
+    }
+    int getActiveGunIndex();
+    void setActiveGunIndex(int value);
+    void switchActiveGun(ServerPlayer player);
     org.restor.fpv.warhead.WarheadType getWarhead();
     void setWarhead(org.restor.fpv.warhead.WarheadType type);
     float warheadCapacityKg();
@@ -65,7 +75,7 @@ public interface RoverUnit extends DroneCraft {
     ItemStack dropItemStack();
 
     default int findCompatibleAmmoSlot(ItemStack weapon) {
-        for (int i = SLOT_AMMO; i < SLOT_COUNT; i++) {
+        for (int i = SLOT_AMMO; i <= SLOT_AMMO_END; i++) {
             ItemStack stack = slotItemContainer(i).getItem(0);
             if (!stack.isEmpty() && org.restor.fpv.combat.WeaponSupport.isCompatibleAmmo(weapon, stack)) return i;
         }

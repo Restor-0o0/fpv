@@ -84,7 +84,10 @@ final class RoverOsd {
                 ((rover.getWheelSpinDegrees(partialTick) % 360f) + 360f) % 360f), MARGIN, y, GREEN);
             y += lh;
             if (rover.hasCombatModule()) {
-                net.minecraft.world.item.ItemStack weapon = rover.getSlotItem(org.restor.fpv.entity.RoverUnit.SLOT_WEAPON);
+                int activeSlot = (rover.hasDualGunModule() && rover.getActiveGunIndex() == 1)
+                    ? org.restor.fpv.entity.RoverUnit.SLOT_WEAPON_2
+                    : org.restor.fpv.entity.RoverUnit.SLOT_WEAPON;
+                net.minecraft.world.item.ItemStack weapon = rover.getSlotItem(activeSlot);
                 String gunName = weapon.isEmpty() ? "NONE" : weapon.getHoverName().getString();
                 if (font.width(gunName) > 112) {
                     while (gunName.length() > 1 && font.width(gunName) > 108) {
@@ -92,7 +95,7 @@ final class RoverOsd {
                     }
                     gunName += "..";
                 }
-                graphics.drawString(font, "GUN: " + gunName, MARGIN, y,
+                graphics.drawString(font, "GUN: " + gunName + (rover.hasDualGunModule() ? "  [RMB]" : ""), MARGIN, y,
                     weapon.isEmpty() ? 0xFFFFFF55 : GREEN);
                 y += lh;
                 String mag = weapon.isEmpty() ? null
@@ -100,7 +103,7 @@ final class RoverOsd {
                 int reserve = 0;
                 if (!weapon.isEmpty()) {
                     for (int i = org.restor.fpv.entity.RoverUnit.SLOT_AMMO;
-                         i < org.restor.fpv.entity.RoverUnit.SLOT_COUNT; i++) {
+                         i <= org.restor.fpv.entity.RoverUnit.SLOT_AMMO_END; i++) {
                         net.minecraft.world.item.ItemStack st = rover.getSlotItem(i);
                         if (!st.isEmpty() && org.restor.fpv.combat.WeaponSupport.isCompatibleAmmo(weapon, st)) {
                             reserve += org.restor.fpv.combat.WeaponSupport.ammoRounds(weapon, st);

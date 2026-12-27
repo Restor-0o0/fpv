@@ -236,6 +236,29 @@ public class RoverRenderer<T extends net.minecraft.world.entity.Entity & RoverUn
                 }
                 poseStack.popPose();
             }
+            if (entity.hasDualGunModule()) {
+                ItemStack wp2 = entity.getSlotItem(RoverUnit.SLOT_WEAPON_2);
+                if (!wp2.isEmpty()) {
+                    float camYaw2 = entity.getCamYaw();
+                    float camPitch2 = entity.getCamPitch();
+                    if (org.restor.fpv.assembly.CameraViewState.isExternal()) {
+                        camYaw2 = 0f; camPitch2 = 0f;
+                    } else if (playerAim) {
+                        camYaw2 = Mth.clamp(Mth.wrapDegrees(Mth.rotLerp(partialTick, mc.player.yRotO, mc.player.getYRot()) - yaw),
+                            -RoverUnit.MAX_AIM_YAW, RoverUnit.MAX_AIM_YAW);
+                        camPitch2 = Mth.clamp(Mth.lerp(partialTick, mc.player.xRotO, mc.player.getXRot()),
+                            -RoverUnit.MAX_AIM_UP, RoverUnit.MAX_AIM_DOWN);
+                    }
+                    poseStack.pushPose();
+                    poseStack.translate((7.2f - 8f) / 16f, (11.55f - 8f) / 16f, (10.15f - 8f) / 16f);
+                    poseStack.mulPose(Axis.YP.rotationDegrees(-camYaw2));
+                    poseStack.mulPose(Axis.XP.rotationDegrees(-camPitch2));
+                    poseStack.scale(0.42f, 0.42f, 0.42f);
+                    Minecraft.getInstance().getItemRenderer().renderStatic(wp2, ItemDisplayContext.NONE,
+                        packedLight, OverlayTexture.NO_OVERLAY, poseStack, buffer, null, 0);
+                    poseStack.popPose();
+                }
+            }
         }
         poseStack.popPose();
 

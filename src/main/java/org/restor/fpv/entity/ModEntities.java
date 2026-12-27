@@ -221,6 +221,20 @@ public class ModEntities {
             .updateInterval(1)
             .build("assault_rocket"));
 
+    public static final DeferredHolder<EntityType<?>, EntityType<BulletEntity>> BULLET = ENTITIES.register("bullet",
+        () -> EntityType.Builder.<BulletEntity>of(BulletEntity::new, MobCategory.MISC)
+            .sized(0.15f, 0.15f)
+            .clientTrackingRange(64)
+            .updateInterval(1)
+            .build("bullet"));
+
+    public static final DeferredHolder<EntityType<?>, EntityType<WeaponShellEntity>> WEAPON_SHELL = ENTITIES.register("weapon_shell",
+        () -> EntityType.Builder.<WeaponShellEntity>of(WeaponShellEntity::new, MobCategory.MISC)
+            .sized(0.25f, 0.25f)
+            .clientTrackingRange(128)
+            .updateInterval(1)
+            .build("weapon_shell"));
+
     public static final DeferredHolder<EntityType<?>, EntityType<LoiterMunitionEntity>> LOITER_MUNITION = ENTITIES.register("loiter_munition",
         () -> EntityType.Builder.<LoiterMunitionEntity>of(LoiterMunitionEntity::new, MobCategory.MISC)
             .sized(1.2f, 0.45f)

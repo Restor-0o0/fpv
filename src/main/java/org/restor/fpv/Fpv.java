@@ -133,7 +133,20 @@ public class Fpv {
             .icon(() -> new ItemStack(ModItems.MODULE_COMBAT.get()))
             .displayItems((params, output) -> {
                 output.accept(ModItems.MODULE_COMBAT.get());
+                output.accept(ModItems.MODULE_DUAL_GUN.get());
                 output.accept(ModItems.MODULE_MINE_LAYER.get());
+                output.accept(ModItems.DRONE_MG_556.get());
+                output.accept(ModItems.DRONE_MG_762.get());
+                output.accept(ModItems.DRONE_MG_127.get());
+                output.accept(ModItems.AGS_30.get());
+                output.accept(ModItems.SAM_LAUNCHER.get());
+                output.accept(ModItems.MORTAR.get());
+                output.accept(ModItems.AMMO_556.get());
+                output.accept(ModItems.AMMO_762.get());
+                output.accept(ModItems.AMMO_127.get());
+                output.accept(ModItems.AMMO_AGS.get());
+                output.accept(ModItems.SAM_MISSILE.get());
+                output.accept(ModItems.MORTAR_SHELL.get());
                 output.accept(ModItems.MINE_AP.get());
                 output.accept(ModItems.MINE_AT.get());
                 output.accept(ModItems.DROP_CHARGE.get());
