@@ -428,7 +428,7 @@ public class RoverEntity extends Entity implements Pilotable, MenuProvider, Dron
     }
     private void streamCameraChunks(ServerLevel sl, ServerPlayer pilot) {
         int vd = sl.getServer() != null ? sl.getServer().getPlayerList().getViewDistance() : 8;
-        remoteStream.update(sl, pilot, chunkPosition(), Math.max(4, Math.min(vd, 12)), 16);
+        remoteStream.update(sl, pilot, chunkPosition(), Math.max(4, Math.min(vd, 12)), 4);
     }
     private void beginChunkResync(ServerPlayer pilot) {
         if (pilot == null) return;
@@ -441,7 +441,7 @@ public class RoverEntity extends Entity implements Pilotable, MenuProvider, Dron
             ServerPlayer p = sl.getServer().getPlayerList().getPlayer(resyncPilotId);
             if (p != null) {
                 int vd = sl.getServer().getPlayerList().getViewDistance();
-                remoteStream.update(sl, p, p.chunkPosition(), Math.max(4, Math.min(vd, 12)), 32);
+                remoteStream.update(sl, p, p.chunkPosition(), Math.max(4, Math.min(vd, 12)), 8);
             }
         }
         if (--resyncTicks <= 0) {
