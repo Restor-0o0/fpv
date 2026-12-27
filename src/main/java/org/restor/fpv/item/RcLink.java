@@ -61,10 +61,6 @@ public final class RcLink {
         if (!ServerRule.REQUIRE_GOGGLES.on()) return true;
         if (player.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.HEAD)
             .getItem() instanceof FpvGogglesItem) return true;
-        var inv = player.getInventory();
-        for (int i = 0; i < inv.getContainerSize(); i++) {
-            if (inv.getItem(i).is(ModItems.NO_GOGGLES_FLAG.get())) return true;
-        }
         return false;
     }
 

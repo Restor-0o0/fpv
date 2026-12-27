@@ -154,6 +154,9 @@ public class ModKeyBindings {
     public static final KeyMapping DEPLOY_DRONE = new KeyMapping(
         "key.fpv.deploy_drone", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_X, "key.categories.fpv");
 
+    public static final KeyMapping DETONATE_WARHEAD = new KeyMapping(
+        "key.fpv.detonate_warhead", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_J, "key.categories.fpv");
+
     @SubscribeEvent
     public static void onRegisterKeyMappings(RegisterKeyMappingsEvent event) {
         event.register(CYCLE_MODE);
@@ -182,5 +185,6 @@ public class ModKeyBindings {
         event.register(RELOAD_WEAPON);
         event.register(DROP_MINE);
         event.register(DEPLOY_DRONE);
+        event.register(DETONATE_WARHEAD);
     }
 }

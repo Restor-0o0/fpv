@@ -10,16 +10,16 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * Lancet-style loitering munition: cruises a wide circle above the launch area,
+ * Loitering munition: cruises a wide circle above the launch area,
  * searches for hostile targets and dives into the nearest one.
  */
-public class LancetMunitionEntity extends LoiterPlaneEntity {
+public class LoiterMunitionEntity extends LoiterPlaneEntity {
     private Vec3 loiterCenter;
     private double loiterAngle;
     private int lifeTicks;
     private int scanCooldown;
 
-    public LancetMunitionEntity(EntityType<?> type, Level level) {
+    public LoiterMunitionEntity(EntityType<?> type, Level level) {
         super(type, level);
         this.maxSpeedBt = 1.9f;
         this.maxThrust = 220f;

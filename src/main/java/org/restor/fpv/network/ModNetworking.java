@@ -31,6 +31,8 @@ public class ModNetworking {
         registrar.playToServer(RoverReloadPacket.TYPE, RoverReloadPacket.STREAM_CODEC, RoverReloadPacket::handle);
         registrar.playToServer(RoverCargoPacket.TYPE, RoverCargoPacket.STREAM_CODEC, RoverCargoPacket::handle);
         registrar.playToServer(RoverMinePacket.TYPE, RoverMinePacket.STREAM_CODEC, RoverMinePacket::handle);
+        registrar.playToServer(RoverRocketPacket.TYPE, RoverRocketPacket.STREAM_CODEC, RoverRocketPacket::handle);
+        registrar.playToServer(RoverDetonatePacket.TYPE, RoverDetonatePacket.STREAM_CODEC, RoverDetonatePacket::handle);
         registrar.playToServer(DeployDronePacket.TYPE, DeployDronePacket.STREAM_CODEC, DeployDronePacket::handle);
         registrar.playToServer(SetServerRulesPacket.TYPE, SetServerRulesPacket.STREAM_CODEC, SetServerRulesPacket::handle);
         registrar.playToServer(AssemblySlotPacket.TYPE, AssemblySlotPacket.STREAM_CODEC, AssemblySlotPacket::handle);

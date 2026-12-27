@@ -38,6 +38,10 @@ public class ModItems {
     public static final DeferredHolder<Item, Item> MINI_ROCKET = ITEMS.register("mini_rocket",
         MiniRocketItem::new);
 
+    // Heavy rockets for rover/boat rocket pods.
+    public static final DeferredHolder<Item, Item> ASSAULT_ROCKET = ITEMS.register("assault_rocket",
+        () -> new AssaultRocketItem());
+
     public static final DeferredHolder<Item, Item> MODULAR_PLANE = ITEMS.register("modular_plane",
         () -> new org.restor.fpv.assembly.ModularPlaneItem());
 
@@ -128,6 +132,4 @@ public class ModItems {
     public static final DeferredHolder<Item, Item> FPV_GOGGLES = ITEMS.register("fpv_goggles",
         FpvGogglesItem::new);
 
-    public static final DeferredHolder<Item, Item> NO_GOGGLES_FLAG = ITEMS.register("no_goggles_flag",
-        () -> new NoGogglesFlagItem(new Item.Properties().stacksTo(1)));
 }

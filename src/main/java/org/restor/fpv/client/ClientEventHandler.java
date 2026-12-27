@@ -204,7 +204,15 @@ public class ClientEventHandler {
                 PacketDistributor.sendToServer(new org.restor.fpv.network.RoverRemotePacket(rover.getId(), freshClick || controllerFresh, org.restor.fpv.client.render.RoverRenderer.muzzleWorld(rover.getId())));
             }
             if (ModKeyBindings.FIRE_WEAPON.consumeClick()) {
-                PacketDistributor.sendToServer(new org.restor.fpv.network.RoverRemotePacket(rover.getId(), true, org.restor.fpv.client.render.RoverRenderer.muzzleWorld(rover.getId())));
+                if (rover.hasRocketModule()) {
+                    PacketDistributor.sendToServer(new org.restor.fpv.network.RoverRocketPacket(rover.getId()));
+                } else {
+                    PacketDistributor.sendToServer(new org.restor.fpv.network.RoverRemotePacket(rover.getId(), true, org.restor.fpv.client.render.RoverRenderer.muzzleWorld(rover.getId())));
+                }
+                return;
+            }
+            if (ModKeyBindings.DETONATE_WARHEAD.consumeClick()) {
+                PacketDistributor.sendToServer(new org.restor.fpv.network.RoverDetonatePacket(rover.getId()));
                 return;
             }
             if (ModKeyBindings.RELOAD_WEAPON.consumeClick()) {
@@ -434,8 +442,15 @@ public class ClientEventHandler {
                     remoteBoat.getId(), freshClick || controllerFresh, remoteMuzzle));
             }
             if (ModKeyBindings.FIRE_WEAPON.consumeClick()) {
-                PacketDistributor.sendToServer(
-                    new org.restor.fpv.network.RoverRemotePacket(remoteBoat.getId(), true, remoteMuzzle));
+                if (((org.restor.fpv.entity.RoverUnit) remoteBoat).hasRocketModule()) {
+                    PacketDistributor.sendToServer(new org.restor.fpv.network.RoverRocketPacket(remoteBoat.getId()));
+                } else {
+                    PacketDistributor.sendToServer(
+                        new org.restor.fpv.network.RoverRemotePacket(remoteBoat.getId(), true, remoteMuzzle));
+                }
+            }
+            if (ModKeyBindings.DETONATE_WARHEAD.consumeClick()) {
+                PacketDistributor.sendToServer(new org.restor.fpv.network.RoverDetonatePacket(remoteBoat.getId()));
             }
             if (ModKeyBindings.RELOAD_WEAPON.consumeClick()) {
                 PacketDistributor.sendToServer(new org.restor.fpv.network.RoverReloadPacket(remoteBoat.getId()));

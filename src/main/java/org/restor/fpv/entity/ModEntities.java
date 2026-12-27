@@ -214,8 +214,15 @@ public class ModEntities {
             .clientTrackingRange(96)
             .build("jammer_drone"));
 
-    public static final DeferredHolder<EntityType<?>, EntityType<LancetMunitionEntity>> LOITER_MUNITION = ENTITIES.register("loiter_munition",
-        () -> EntityType.Builder.<LancetMunitionEntity>of(LancetMunitionEntity::new, MobCategory.MISC)
+    public static final DeferredHolder<EntityType<?>, EntityType<AssaultRocketEntity>> ASSAULT_ROCKET = ENTITIES.register("assault_rocket",
+        () -> EntityType.Builder.<AssaultRocketEntity>of(AssaultRocketEntity::new, MobCategory.MISC)
+            .sized(0.35f, 0.35f)
+            .clientTrackingRange(128)
+            .updateInterval(1)
+            .build("assault_rocket"));
+
+    public static final DeferredHolder<EntityType<?>, EntityType<LoiterMunitionEntity>> LOITER_MUNITION = ENTITIES.register("loiter_munition",
+        () -> EntityType.Builder.<LoiterMunitionEntity>of(LoiterMunitionEntity::new, MobCategory.MISC)
             .sized(1.2f, 0.45f)
             .clientTrackingRange(256)
             .updateInterval(1)

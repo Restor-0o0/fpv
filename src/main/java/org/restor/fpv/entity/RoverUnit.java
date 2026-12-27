@@ -36,6 +36,30 @@ public interface RoverUnit extends DroneCraft {
     boolean hasCombatModule();
     boolean hasMineModule();
     boolean hasAnyModule();
+
+    default int rocketPodCount() {
+        int n = 0;
+        for (int i = 0; i < 2; i++) {
+            if (getSlotItem(i).is(org.restor.fpv.component.ModComponents.MODULE_ROCKET_POD.get())) n++;
+        }
+        return n;
+    }
+    default boolean hasRocketModule() { return rocketPodCount() > 0; }
+    default int rocketCapacity() { return rocketPodCount() * (isTracked() ? 8 : 4); }
+    default boolean hasWarheadModule() {
+        for (int i = 0; i < 2; i++) {
+            if (getSlotItem(i).is(org.restor.fpv.component.ModComponents.MODULE_WARHEAD.get())) return true;
+        }
+        return false;
+    }
+    int getRocketAmmo();
+    void setRocketAmmo(int value);
+    org.restor.fpv.warhead.WarheadType getWarhead();
+    void setWarhead(org.restor.fpv.warhead.WarheadType type);
+    float warheadCapacityKg();
+    void loadRockets(ServerPlayer player, ItemStack held);
+    void fireRocket(ServerPlayer player);
+    void selfDestructWarhead(ServerPlayer actor);
     void openChestMenu(ServerPlayer player, int index);
     void openCargoMenu(ServerPlayer player);
     ItemStack dropItemStack();
@@ -57,6 +81,8 @@ public interface RoverUnit extends DroneCraft {
     float getSteer();
     float getBodyPitch();
     float getBodyRoll();
+    default float getBodyPitch(float partialTick) { return getBodyPitch(); }
+    default float getBodyRoll(float partialTick) { return getBodyRoll(); }
     float getCamYaw();
     float getCamPitch();
     float getWheelSpinDegrees(float partialTick);

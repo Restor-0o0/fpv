@@ -25,6 +25,8 @@ public class MiniRocketEntity extends net.minecraft.world.entity.projectile.Thro
         setPos(x, y, z);
     }
 
+    protected Explosive explosive() { return Explosive.MINI_ROCKET; }
+
     public static float blastRadius() {
         return Explosive.MINI_ROCKET.param(Explosive.Stat.POWER).f();
     }
@@ -69,7 +71,7 @@ public class MiniRocketEntity extends net.minecraft.world.entity.projectile.Thro
         super.onHitEntity(result);
         if (level().isClientSide) return;
         Entity owner = getOwner();
-        float damage = impactDamage();
+        float damage = explosive().param(Explosive.Stat.IMPACT_DAMAGE).f();
         if (damage > 0.0f) {
             result.getEntity().hurt(owner instanceof net.minecraft.world.entity.LivingEntity living
                 ? damageSources().mobProjectile(this, living)
@@ -85,22 +87,23 @@ public class MiniRocketEntity extends net.minecraft.world.entity.projectile.Thro
         detonate(result.getLocation(), result.getBlockPos());
     }
 
-    private void detonate(Vec3 at, BlockPos hit) {
+    protected void detonate(Vec3 at, BlockPos hit) {
         if (!isAlive()) return;
         Entity owner = getOwner() != null ? getOwner() : this;
         Vec3 heading = getDeltaMovement();
         discard();
         Level lvl = level();
-        float radius = blastRadius();
+        Explosive ex = explosive();
+        float radius = ex.param(Explosive.Stat.POWER).f();
         if (radius > 0.0f) lvl.explode(owner, at.x, at.y, at.z, radius, Level.ExplosionInteraction.NONE);
-        if (hit != null) punchThrough(lvl, hit, heading, owner);
+        if (hit != null) punchThrough(lvl, hit, heading, owner, ex);
     }
 
     // Walks the flight line from the struck block and stops at the first block too tough to break.
-    private static void punchThrough(Level lvl, BlockPos first, Vec3 heading, Entity owner) {
-        int budget = blocksPunched();
+    private static void punchThrough(Level lvl, BlockPos first, Vec3 heading, Entity owner, Explosive ex) {
+        int budget = ex.param(Explosive.Stat.BLOCKS).i();
         if (budget <= 0) return;
-        float maxHardness = Explosive.MINI_ROCKET.param(Explosive.Stat.HARDNESS).f();
+        float maxHardness = ex.param(Explosive.Stat.HARDNESS).f();
         Vec3 dir = heading.lengthSqr() > 1.0e-6 ? heading.normalize() : Vec3.ZERO;
         Vec3 start = first.getCenter();
         BlockPos last = null;

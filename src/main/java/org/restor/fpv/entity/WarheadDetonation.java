@@ -23,9 +23,14 @@ public final class WarheadDetonation {
     }
 
     public static void detonate(Level level, Entity source, Vec3 at, WarheadType type) {
+        detonate(level, source, at, type, 1.0f, 1.0f);
+    }
+
+    public static void detonate(Level level, Entity source, Vec3 at, WarheadType type,
+                                float powerMul, float blockMul) {
         float s = scale();
-        float power = type.power() * s;
-        float blockPower = type.blockPower() * s;
+        float power = type.power() * s * powerMul;
+        float blockPower = type.blockPower() * s * blockMul;
         blast(level, source, at, power, blockPower, type.mobDamageMul());
         if (!(level instanceof ServerLevel sl)) return;
 

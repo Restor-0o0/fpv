@@ -63,6 +63,10 @@ public class RoverEntity extends Entity implements Pilotable, MenuProvider, Dron
         SynchedEntityData.defineId(RoverEntity.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Boolean> DATA_HAS_MINE =
         SynchedEntityData.defineId(RoverEntity.class, EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Integer> DATA_ROCKET_AMMO =
+        SynchedEntityData.defineId(RoverEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<String> DATA_WARHEAD =
+        SynchedEntityData.defineId(RoverEntity.class, EntityDataSerializers.STRING);
     private static final EntityDataAccessor<ItemStack> DATA_SLOT_ITEM_0 =
         SynchedEntityData.defineId(RoverEntity.class, EntityDataSerializers.ITEM_STACK);
     private static final EntityDataAccessor<ItemStack> DATA_SLOT_ITEM_1 =
@@ -141,6 +145,7 @@ public class RoverEntity extends Entity implements Pilotable, MenuProvider, Dron
     private int resyncTicks;
     private java.util.UUID resyncPilotId;
     private int mineCooldown;
+    private double rocketCooldown;
     private long projectilePickImmuneUntil = Long.MIN_VALUE;
 
     private PilotReturn mountReturn;
@@ -205,6 +210,8 @@ public class RoverEntity extends Entity implements Pilotable, MenuProvider, Dron
         builder.define(DATA_HAS_MODULE, false);
         builder.define(DATA_HAS_COMBAT, false);
         builder.define(DATA_HAS_MINE, false);
+        builder.define(DATA_ROCKET_AMMO, 0);
+        builder.define(DATA_WARHEAD, "he");
         builder.define(DATA_SLOT_ITEM_0, ItemStack.EMPTY);
         builder.define(DATA_SLOT_ITEM_1, ItemStack.EMPTY);
         builder.define(DATA_SLOT_ITEM_2, ItemStack.EMPTY);
@@ -249,6 +256,7 @@ public class RoverEntity extends Entity implements Pilotable, MenuProvider, Dron
         if (weaponCooldown > 0) weaponCooldown -= 1.0;
         if (weaponCooldown < -1.0) weaponCooldown = -1.0;
         if (mineCooldown > 0) mineCooldown--;
+        if (rocketCooldown > 0) rocketCooldown -= 1.0;
         if (isNoGravity()) setNoGravity(false);
         if (level().isClientSide()) clientTick();
         else serverTick();
@@ -722,6 +730,18 @@ public class RoverEntity extends Entity implements Pilotable, MenuProvider, Dron
     @Override
     public InteractionResult interact(Player player, InteractionHand hand) {
         if (org.restor.fpv.item.RcLink.tryBindCraft(player, hand, this)) return net.minecraft.world.InteractionResult.sidedSuccess(player.level().isClientSide);
+        ItemStack heldAtUse = player.getItemInHand(hand);
+        if (org.restor.fpv.warhead.WarheadLoading.isWarhead(heldAtUse)) {
+            if (!level().isClientSide() && player instanceof ServerPlayer sp) {
+                if (!hasWarheadModule()) sp.sendSystemMessage(Component.translatable("msg.fpv.warhead_no_module"));
+                else org.restor.fpv.warhead.WarheadLoading.swap(sp, heldAtUse, getWarhead(), warheadCapacityKg(), this::setWarhead);
+            }
+            return InteractionResult.SUCCESS;
+        }
+        if (heldAtUse.is(org.restor.fpv.item.ModItems.ASSAULT_ROCKET.get())) {
+            if (!level().isClientSide() && player instanceof ServerPlayer sp) loadRockets(sp, heldAtUse);
+            return InteractionResult.SUCCESS;
+        }
         org.restor.fpv.entity.CarriedCargoEntity carried = org.restor.fpv.entity.CargoCarry.findCarried(player);
         if (carried != null) {
             if (!level().isClientSide && player instanceof ServerPlayer sp) {
@@ -960,8 +980,15 @@ public class RoverEntity extends Entity implements Pilotable, MenuProvider, Dron
     public static boolean isMineModule(ItemStack stack) {
         return stack.is(org.restor.fpv.item.ModItems.MODULE_MINE_LAYER.get());
     }
+    public static boolean isRocketModule(ItemStack stack) {
+        return stack.is(org.restor.fpv.component.ModComponents.MODULE_ROCKET_POD.get());
+    }
+    public static boolean isWarheadModule(ItemStack stack) {
+        return stack.is(org.restor.fpv.component.ModComponents.MODULE_WARHEAD.get());
+    }
     public static boolean isValidModule(ItemStack stack) {
         return isCargoModule(stack) || isCombatModule(stack) || isMineModule(stack)
+            || isRocketModule(stack) || isWarheadModule(stack)
             || stack.getItem() instanceof org.restor.fpv.component.FirmwareItem;
     }
 
@@ -1004,7 +1031,7 @@ public class RoverEntity extends Entity implements Pilotable, MenuProvider, Dron
     public boolean hasCargoModule() { return entityData.get(DATA_HAS_MODULE); }
     public boolean hasCombatModule() { return entityData.get(DATA_HAS_COMBAT); }
     public boolean hasMineModule() { return entityData.get(DATA_HAS_MINE); }
-    public boolean hasAnyModule() { return hasCargoModule() || hasCombatModule() || hasMineModule(); }
+    public boolean hasAnyModule() { return hasCargoModule() || hasCombatModule() || hasMineModule() || hasRocketModule() || hasWarheadModule(); }
     public boolean isSlotUnlocked(int index) {
         if (index == SLOT_MODULE || index == SLOT_MODULE_AUX) return true;
         if (index == SLOT_CARGO_0 || index == SLOT_CARGO_1) return hasCargoModule();
@@ -1234,6 +1261,77 @@ public class RoverEntity extends Entity implements Pilotable, MenuProvider, Dron
             if (inv.getItem(i).getItem() == item) return i;
         }
         return -1;
+    }
+
+    // ------------------------------------------------------------------ rocket pod / warhead
+
+    @Override public int getRocketAmmo() { return entityData.get(DATA_ROCKET_AMMO); }
+    @Override public void setRocketAmmo(int value) { entityData.set(DATA_ROCKET_AMMO, Math.max(0, Math.min(rocketCapacity(), value))); }
+    @Override public org.restor.fpv.warhead.WarheadType getWarhead() { return org.restor.fpv.warhead.WarheadType.byId(entityData.get(DATA_WARHEAD)); }
+    @Override public void setWarhead(org.restor.fpv.warhead.WarheadType type) { if (type != null) entityData.set(DATA_WARHEAD, type.id()); }
+    @Override public float warheadCapacityKg() { return 64.0f; }
+
+    @Override
+    public void loadRockets(ServerPlayer player, ItemStack held) {
+        if (level().isClientSide() || held == null || held.isEmpty()) return;
+        if (!hasRocketModule()) {
+            player.sendSystemMessage(Component.translatable("msg.fpv.rocket_no_pod"));
+            return;
+        }
+        int space = rocketCapacity() - getRocketAmmo();
+        if (space <= 0) {
+            player.sendSystemMessage(Component.translatable("msg.fpv.rocket_full"));
+            return;
+        }
+        int take = Math.min(space, held.getCount());
+        if (take <= 0) return;
+        setRocketAmmo(getRocketAmmo() + take);
+        if (!player.getAbilities().instabuild) held.shrink(take);
+        player.sendSystemMessage(Component.translatable("msg.fpv.rocket_loaded", getRocketAmmo(), rocketCapacity()));
+        level().playSound(null, getX(), getY(), getZ(), org.restor.fpv.sound.ModSounds.PAYLOAD_RELEASE.get(),
+            net.minecraft.sounds.SoundSource.PLAYERS, 0.7f, 1.1f);
+    }
+
+    @Override
+    public void fireRocket(ServerPlayer player) {
+        if (level().isClientSide() || !hasRocketModule() || rocketCooldown > 0) return;
+        boolean infinite = org.restor.fpv.rules.ServerRule.INFINITE_AMMO.on();
+        if (!infinite && getRocketAmmo() <= 0) {
+            player.sendSystemMessage(Component.translatable("msg.fpv.rocket_empty"));
+            return;
+        }
+        if (!infinite) setRocketAmmo(getRocketAmmo() - 1);
+        float aimYaw = Mth.clamp(Mth.wrapDegrees(player.getYRot() - getYRot()), -MAX_AIM_YAW, MAX_AIM_YAW);
+        float aimPitch = Mth.clamp(player.getXRot(), -MAX_AIM_UP, MAX_AIM_DOWN);
+        double yawRad = Math.toRadians(getYRot() + aimYaw);
+        double pitchRad = Math.toRadians(aimPitch);
+        Vec3 dir = new Vec3(-Math.sin(yawRad) * Math.cos(pitchRad),
+            -Math.sin(pitchRad), Math.cos(yawRad) * Math.cos(pitchRad)).normalize();
+        Vec3 launch = new Vec3(getX(), getY() + getBbHeight() * 0.72, getZ())
+            .add(dir.scale(0.85)).add(0.0, 0.12, 0.0);
+        AssaultRocketEntity rocket = new AssaultRocketEntity(level(), launch.x, launch.y, launch.z);
+        rocket.setOwner(player);
+        rocket.shoot(dir.x, dir.y, dir.z, 2.6f, 0.8f);
+        rocket.setDeltaMovement(rocket.getDeltaMovement().add(getDeltaMovement()));
+        level().addFreshEntity(rocket);
+        rocketCooldown = 10;
+        level().playSound(null, getX(), getY(), getZ(), org.restor.fpv.sound.ModSounds.WARHEAD_ARM.get(),
+            net.minecraft.sounds.SoundSource.PLAYERS, 1.0f, 1.3f);
+    }
+
+    @Override
+    public void selfDestructWarhead(ServerPlayer actor) {
+        if (level().isClientSide()) return;
+        if (!hasWarheadModule()) {
+            if (actor != null) actor.sendSystemMessage(Component.translatable("msg.fpv.warhead_no_module"));
+            return;
+        }
+        org.restor.fpv.warhead.WarheadType type = getWarhead();
+        if (!getPassengers().isEmpty()) ejectPassengers();
+        if (remotePilotId != null) endRemoteControl();
+        Vec3 at = position().add(0.0, getBbHeight() * 0.5, 0.0);
+        WarheadDetonation.detonate(level(), this, at, type, 2.0f, 1.6f);
+        discard();
     }
 
     public void fireCombatWeapon(ServerPlayer player, boolean freshClick) {
@@ -1638,6 +1736,8 @@ public class RoverEntity extends Entity implements Pilotable, MenuProvider, Dron
         entityData.set(DATA_HAS_MODULE, isCargoModule(m0) || isCargoModule(m1));
         entityData.set(DATA_HAS_COMBAT, isCombatModule(m0) || isCombatModule(m1));
         entityData.set(DATA_HAS_MINE, isMineModule(m0) || isMineModule(m1));
+        entityData.set(DATA_ROCKET_AMMO, Math.max(0, Math.min(rocketCapacity(), tag.getInt("RocketAmmo"))));
+        if (tag.contains("Warhead")) setWarhead(org.restor.fpv.warhead.WarheadType.byId(tag.getString("Warhead")));
         companionOwnerId = tag.hasUUID("CompanionOwner") ? tag.getUUID("CompanionOwner") : null;
         anchor = tag.contains("AnchorX")
             ? new BlockPos(tag.getInt("AnchorX"), tag.getInt("AnchorY"), tag.getInt("AnchorZ")) : null;
@@ -1659,6 +1759,8 @@ public class RoverEntity extends Entity implements Pilotable, MenuProvider, Dron
                 tag.put("SlotInv" + i, slotInventories[i].createTag(registryAccess()));
             }
         }
+        tag.putInt("RocketAmmo", getRocketAmmo());
+        tag.putString("Warhead", getWarhead().id());
         if (companionOwnerId != null) tag.putUUID("CompanionOwner", companionOwnerId);
         if (anchor != null) {
             tag.putInt("AnchorX", anchor.getX());

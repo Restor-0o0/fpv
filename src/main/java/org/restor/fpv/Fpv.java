@@ -46,7 +46,6 @@ public class Fpv {
                 output.accept(ModItems.RC_TRANSMITTER.get());
                 output.accept(ModItems.RC_TRANSMITTER_LR.get());
                 output.accept(ModItems.FPV_GOGGLES.get());
-                output.accept(ModItems.NO_GOGGLES_FLAG.get());
                 for (var preset : org.restor.fpv.assembly.DronePresets.all()) output.accept(preset);
                 for (var card : org.restor.fpv.assembly.DronePresets.cards()) output.accept(card);
                 output.accept(ModItems.ROVER_4X4.get());
@@ -120,6 +119,7 @@ public class Fpv {
                 output.accept(ModComponents.MODULE_STORAGE.get());
                 output.accept(ModComponents.MODULE_TARGETING.get());
                 output.accept(ModComponents.MODULE_ROCKET_POD.get());
+                output.accept(ModItems.LOITER_MUNITION.get());
                 output.accept(ModComponents.FIRMWARE_COMPANION.get());
                 output.accept(ModComponents.FIRMWARE_SCOUT.get());
                 output.accept(ModComponents.FIRMWARE_GUARDIAN.get());
@@ -137,8 +137,8 @@ public class Fpv {
                 output.accept(ModItems.MINE_AP.get());
                 output.accept(ModItems.MINE_AT.get());
                 output.accept(ModItems.DROP_CHARGE.get());
-                output.accept(ModItems.LOITER_MUNITION.get());
                 output.accept(ModItems.MINI_ROCKET.get());
+                output.accept(ModItems.ASSAULT_ROCKET.get());
                 for (var holder : ModItems.WARHEADS.values()) output.accept(holder.get());
             })
             .build());
