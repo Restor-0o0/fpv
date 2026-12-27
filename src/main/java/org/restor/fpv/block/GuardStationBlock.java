@@ -61,7 +61,7 @@ public class GuardStationBlock extends BaseEntityBlock {
 
     @Override
     public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext ctx) {
-        return StationShapes.PAD;
+        return StationShapes.GUARD;
     }
 
     @Override

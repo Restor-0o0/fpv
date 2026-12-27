@@ -90,6 +90,6 @@ public class KamikazeStationBlock extends BaseEntityBlock {
 
     @Override
     public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext ctx) {
-        return StationShapes.CRATE;
+        return StationShapes.LAUNCHER;
     }
 }
