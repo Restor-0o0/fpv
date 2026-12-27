@@ -132,10 +132,11 @@ public final class RoverNativeEffects {
                     if (indexOpt instanceof java.util.Optional<?> io && io.isPresent()) {
                         Object gunData = io.get().getClass().getMethod("getGunData").invoke(io.get());
                         Class<?> sound = Class.forName("com.tacz.guns.client.sound.SoundPlayManager");
-                        sound.getMethod("playShootSound", net.minecraft.world.entity.LivingEntity.class,
-                            Class.forName("com.tacz.guns.client.resource.GunDisplayInstance"), gunData.getClass())
-                            .invoke(null, mc.player, display, gunData);
-                        LOG.info("[FPV-FX] tacz sound played");
+                        atMuzzle(mc, pkt, () ->
+                            sound.getMethod("playShootSound", net.minecraft.world.entity.LivingEntity.class,
+                                Class.forName("com.tacz.guns.client.resource.GunDisplayInstance"), gunData.getClass())
+                                .invoke(null, mc.player, display, gunData));
+                        LOG.info("[FPV-FX] tacz sound played at muzzle");
                     }
                 }
             }
@@ -224,13 +225,39 @@ public final class RoverNativeEffects {
             mc.player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, stack.copy());
             Class<?> ceh = Class.forName("com.atsuishio.superbwarfare.event.ClientEventHandler");
             Object instance = ceh.getField("INSTANCE").get(null);
-            ceh.getMethod("playGunClientSounds", net.minecraft.world.entity.player.Player.class)
-                .invoke(instance, mc.player);
-            LOG.info("[FPV-FX] superb client sounds played");
+            atMuzzle(mc, pkt, () ->
+                ceh.getMethod("playGunClientSounds", net.minecraft.world.entity.player.Player.class)
+                    .invoke(instance, mc.player));
+            LOG.info("[FPV-FX] superb client sounds played at muzzle");
         } catch (Throwable t) {
             LOG.warn("[FPV-FX] superb sound error: {} cause={}", t, t.getCause());
         } finally {
             mc.player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, prev);
+        }
+    }
+
+    private interface ThrowingAction { void run() throws Exception; }
+
+    /** Park the local player at the shot muzzle for the duration of a mod's client sound call so
+     *  any player-position/entity-bound sound it spawns is emitted where the craft's weapon is. */
+    private static void atMuzzle(Minecraft mc, RoverShotEffectPacket pkt, ThrowingAction action) throws Exception {
+        if (mc.player == null) { action.run(); return; }
+        double px = mc.player.getX(), py = mc.player.getY(), pz = mc.player.getZ();
+        float yaw = mc.player.getYRot(), pitch = mc.player.getXRot();
+        Vec3 dir = new Vec3(pkt.dx(), pkt.dy(), pkt.dz());
+        double len = dir.length();
+        if (len > 1.0e-6) dir = dir.scale(1.0 / len);
+        float ay = (float) Math.toDegrees(Math.atan2(-dir.x, dir.z));
+        float ap = (float) Math.toDegrees(-Math.asin(Math.max(-1.0, Math.min(1.0, dir.y))));
+        try {
+            mc.player.setPos(pkt.mx(), pkt.my(), pkt.mz());
+            mc.player.setYRot(ay);
+            mc.player.setXRot(ap);
+            action.run();
+        } finally {
+            mc.player.setPos(px, py, pz);
+            mc.player.setYRot(yaw);
+            mc.player.setXRot(pitch);
         }
     }
 
