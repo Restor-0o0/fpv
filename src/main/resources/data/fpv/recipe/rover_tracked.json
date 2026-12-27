@@ -6,15 +6,9 @@
     "IRI"
   ],
   "key": {
-    "I": {
-      "item": "minecraft:iron_ingot"
-    },
-    "T": {
-      "item": "fpv:rover_chassis"
-    },
-    "R": {
-      "item": "minecraft:redstone"
-    }
+    "I": "minecraft:iron_ingot",
+    "T": "fpv:rover_chassis",
+    "R": "minecraft:redstone"
   },
   "result": {
     "id": "fpv:rover_tracked"
