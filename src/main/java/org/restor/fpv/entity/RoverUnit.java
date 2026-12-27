@@ -57,6 +57,8 @@ public interface RoverUnit extends DroneCraft {
     float getSteer();
     float getBodyPitch();
     float getBodyRoll();
+    default float getBodyPitch(float partialTick) { return getBodyPitch(); }
+    default float getBodyRoll(float partialTick) { return getBodyRoll(); }
     float getCamYaw();
     float getCamPitch();
     float getWheelSpinDegrees(float partialTick);

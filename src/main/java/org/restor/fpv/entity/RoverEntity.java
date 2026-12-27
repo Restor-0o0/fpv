@@ -152,6 +152,8 @@ public class RoverEntity extends Entity implements Pilotable, MenuProvider, Dron
     // Local-driver visual state kept off the synced entity data; the server
     // computes the broadcast values from vehicle movement packets instead.
     private float localSpeed, localSteer, localWheelSpinL, localWheelSpinR, localBodyPitch, localBodyRoll;
+    private float visBodyRoll, prevVisBodyRoll, visBodyPitch, prevVisBodyPitch;
+    private boolean visPoseInit;
     private boolean serverTrackValid;
     private double serverTrackX, serverTrackZ;
     private float serverTrackYaw;
@@ -247,6 +249,18 @@ public class RoverEntity extends Entity implements Pilotable, MenuProvider, Dron
         }
         if (!(cp instanceof Player p) || !p.isLocalPlayer()) {
             clientDriving = false;
+            float targetRoll = entityData.get(DATA_BODY_ROLL);
+            float targetPitch = entityData.get(DATA_BODY_PITCH);
+            if (!visPoseInit) {
+                visPoseInit = true;
+                visBodyRoll = prevVisBodyRoll = targetRoll;
+                visBodyPitch = prevVisBodyPitch = targetPitch;
+            } else {
+                prevVisBodyRoll = visBodyRoll;
+                prevVisBodyPitch = visBodyPitch;
+                visBodyRoll = Mth.lerp(0.35f, visBodyRoll, targetRoll);
+                visBodyPitch = Mth.lerp(0.35f, visBodyPitch, targetPitch);
+            }
             return;
         }
         if (!clientDriving) {
@@ -257,6 +271,7 @@ public class RoverEntity extends Entity implements Pilotable, MenuProvider, Dron
             localWheelSpinR = entityData.get(DATA_WHEEL_SPIN_R);
             localBodyPitch = entityData.get(DATA_BODY_PITCH);
             localBodyRoll = entityData.get(DATA_BODY_ROLL);
+            visPoseInit = false;
             clientDriving = true;
         }
         float throttle = Mth.clamp(p.zza, -1f, 1f);
@@ -674,8 +689,16 @@ public class RoverEntity extends Entity implements Pilotable, MenuProvider, Dron
     public float getCamYaw() { return entityData.get(DATA_CAM_YAW); }
     public float getCamPitch() { return entityData.get(DATA_CAM_PITCH); }
     public float getSteer() { return clientDriving ? localSteer : entityData.get(DATA_STEER); }
-    public float getBodyPitch() { return clientDriving ? localBodyPitch : entityData.get(DATA_BODY_PITCH); }
-    public float getBodyRoll() { return clientDriving ? localBodyRoll : entityData.get(DATA_BODY_ROLL); }
+    public float getBodyPitch() { return clientDriving ? localBodyPitch : (visPoseInit ? visBodyPitch : entityData.get(DATA_BODY_PITCH)); }
+    public float getBodyRoll() { return clientDriving ? localBodyRoll : (visPoseInit ? visBodyRoll : entityData.get(DATA_BODY_ROLL)); }
+    public float getBodyPitch(float partialTick) {
+        return clientDriving ? localBodyPitch
+            : visPoseInit ? Mth.lerp(partialTick, prevVisBodyPitch, visBodyPitch) : entityData.get(DATA_BODY_PITCH);
+    }
+    public float getBodyRoll(float partialTick) {
+        return clientDriving ? localBodyRoll
+            : visPoseInit ? Mth.lerp(partialTick, prevVisBodyRoll, visBodyRoll) : entityData.get(DATA_BODY_ROLL);
+    }
     public float getWheelSpinDegrees(float partialTick) { return getLeftWheelSpinDegrees(partialTick); }
     public float getLeftWheelSpinDegrees(float partialTick) {
         float base = clientDriving ? localWheelSpinL : entityData.get(DATA_WHEEL_SPIN);
