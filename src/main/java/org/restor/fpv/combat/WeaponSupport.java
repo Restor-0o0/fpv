@@ -1678,6 +1678,7 @@ public final class WeaponSupport {
         private static final String GUN_CLASS = "dice.ava.item.gun.AVAGunItem";
         private static final java.util.concurrent.atomic.AtomicLong SEQUENCE =
             new java.util.concurrent.atomic.AtomicLong(0L);
+        private static boolean soundLogged;
 
         static Class<?> gunClass(ItemStack weapon) {
             if (weapon == null || weapon.isEmpty()) return null;
@@ -1774,10 +1775,21 @@ public final class WeaponSupport {
                                            Class<?> gc, ItemStack stack) {
             try {
                 Object track = gc.getMethod("getShootSound", ItemStack.class).invoke(gun, stack);
-                if (track == null) return;
-                boolean has = (boolean) track.getClass().getMethod("hasSoundAt", int.class).invoke(track, 0);
-                if (!has) return;
-                Object t = track.getClass().getMethod("get", int.class).invoke(track, 0);
+                if (track == null || (boolean) track.getClass().getMethod("isEmpty").invoke(track)) return;
+                int idx = 0;
+                boolean has = (boolean) track.getClass().getMethod("hasSoundAt", int.class).invoke(track, idx);
+                if (!has) {
+                    java.lang.reflect.Field st = track.getClass().getDeclaredField("soundTrack");
+                    st.setAccessible(true);
+                    Object mapObj = st.get(track);
+                    if (!(mapObj instanceof java.util.Map<?, ?> map) || map.isEmpty()) return;
+                    idx = Integer.MAX_VALUE;
+                    for (Object k : map.keySet()) {
+                        if (k instanceof Number n) idx = Math.min(idx, n.intValue());
+                    }
+                    if (idx == Integer.MAX_VALUE) return;
+                }
+                Object t = track.getClass().getMethod("get", int.class).invoke(track, idx);
                 float vol = 1.0f, pitch = 1.0f;
                 try { vol = (float) t.getClass().getMethod("volume").invoke(t); } catch (Throwable ignored) {}
                 try { pitch = (float) t.getClass().getMethod("pitch").invoke(t); } catch (Throwable ignored) {}
@@ -1792,10 +1804,18 @@ public final class WeaponSupport {
                             net.minecraft.world.entity.LivingEntity.class, net.minecraft.sounds.SoundEvent.class,
                             float.class, float.class).invoke(null, null, player, event, vol, pitch);
                 } catch (Throwable t2) {
-                    level.playSound(null, player.getX(), player.getEyeY(), player.getZ(), event,
-                        net.minecraft.sounds.SoundSource.PLAYERS, vol, pitch);
+                    level.playSound(null, player, event, net.minecraft.sounds.SoundSource.PLAYERS, vol, pitch);
                 }
-            } catch (Throwable ignored) {}
+                if (!soundLogged) {
+                    soundLogged = true;
+                    LOG.info("[FPV-WEAPON] ava shoot sound idx={} event={} vol={} pitch={}", idx, event, vol, pitch);
+                }
+            } catch (Throwable t) {
+                if (!soundLogged) {
+                    soundLogged = true;
+                    LOG.warn("[FPV-WEAPON] ava shoot sound error: {}", describe(t));
+                }
+            }
         }
 
         @Override public String id() { return "fpv:ava"; }
