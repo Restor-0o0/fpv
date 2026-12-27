@@ -41,19 +41,8 @@ public class Fpv {
     public static final DeferredHolder<CreativeModeTab, CreativeModeTab> FPV_TAB = CREATIVE_TABS.register("fpv_tab",
         () -> CreativeModeTab.builder()
             .title(Component.translatable("itemGroup.fpv"))
-            .icon(() -> new ItemStack(ModComponents.FRAME_5INCH.get()))
+            .icon(() -> new ItemStack(ModItems.ROVER_4X4.get()))
             .displayItems((params, output) -> {
-                output.accept(ModBlocks.ASSEMBLY_STATION.get());
-                output.accept(ModBlocks.CONTROL_STATION.get());
-                output.accept(ModBlocks.KAMIKAZE_STATION.get());
-                output.accept(ModBlocks.RACE_START.get());
-                output.accept(ModBlocks.RACE_FINISH.get());
-                output.accept(ModBlocks.RACE_GATE.get());
-                output.accept(ModBlocks.CHARGING_STATION.get());
-                output.accept(ModBlocks.GUARD_STATION.get());
-                output.accept(ModBlocks.DRONE_NEST.get());
-                output.accept(ModBlocks.DRONE_DETECTOR.get());
-                output.accept(ModBlocks.DRONE_JAMMER.get());
                 output.accept(ModItems.RC_TRANSMITTER.get());
                 output.accept(ModItems.RC_TRANSMITTER_LR.get());
                 output.accept(ModItems.FPV_GOGGLES.get());
@@ -67,22 +56,16 @@ public class Fpv {
                 output.accept(ModItems.ROVER_WHEEL.get());
                 output.accept(ModItems.ROVER_CAMERA.get());
                 output.accept(ModItems.ROVER_MAST.get());
-                output.accept(ModItems.MODULE_COMBAT.get());
-                output.accept(ModItems.MODULE_MINE_LAYER.get());
-                output.accept(ModItems.MINE_AP.get());
-                output.accept(ModItems.MINE_AT.get());
-                output.accept(ModItems.DROP_CHARGE.get());
-                output.accept(ModItems.LOITER_MUNITION.get());
-                output.accept(ModItems.MINI_ROCKET.get());
-                for (var holder : ModItems.WARHEADS.values()) output.accept(holder.get());
-                output.accept(ModItems.HOSTILE_DRONE_SPAWN_EGG.get());
-                output.accept(ModItems.PATROL_DRONE_SPAWN_EGG.get());
-                output.accept(ModItems.INTERCEPTOR_DRONE_SPAWN_EGG.get());
-                output.accept(ModItems.BOMBER_DRONE_SPAWN_EGG.get());
-                output.accept(ModItems.ROCKET_DRONE_SPAWN_EGG.get());
-                output.accept(ModItems.SCOUT_DRONE_SPAWN_EGG.get());
-                output.accept(ModItems.JAMMER_DRONE_SPAWN_EGG.get());
-                output.accept(ModItems.VILLAGE_DRONE_SPAWN_EGG.get());
+                output.accept(ModItems.ROVER_CARGO_BASKET.get());
+                output.accept(ModItems.ROVER_WEAPON_MOUNT.get());
+            })
+            .build());
+
+    public static final DeferredHolder<CreativeModeTab, CreativeModeTab> FPV_COMPONENTS_TAB = CREATIVE_TABS.register("fpv_components",
+        () -> CreativeModeTab.builder()
+            .title(Component.translatable("itemGroup.fpv.components"))
+            .icon(() -> new ItemStack(ModComponents.FRAME_5INCH.get()))
+            .displayItems((params, output) -> {
                 output.accept(ModComponents.FRAME_5INCH.get());
                 output.accept(ModComponents.FRAME_7INCH.get());
                 output.accept(ModComponents.FRAME_TINY_WHOOP.get());
@@ -144,6 +127,48 @@ public class Fpv {
             })
             .build());
 
+    public static final DeferredHolder<CreativeModeTab, CreativeModeTab> FPV_WEAPONS_TAB = CREATIVE_TABS.register("fpv_weapons",
+        () -> CreativeModeTab.builder()
+            .title(Component.translatable("itemGroup.fpv.weapons"))
+            .icon(() -> new ItemStack(ModItems.MODULE_COMBAT.get()))
+            .displayItems((params, output) -> {
+                output.accept(ModItems.MODULE_COMBAT.get());
+                output.accept(ModItems.MODULE_MINE_LAYER.get());
+                output.accept(ModItems.MINE_AP.get());
+                output.accept(ModItems.MINE_AT.get());
+                output.accept(ModItems.DROP_CHARGE.get());
+                output.accept(ModItems.LOITER_MUNITION.get());
+                output.accept(ModItems.MINI_ROCKET.get());
+                for (var holder : ModItems.WARHEADS.values()) output.accept(holder.get());
+            })
+            .build());
+
+    public static final DeferredHolder<CreativeModeTab, CreativeModeTab> FPV_STATIONS_TAB = CREATIVE_TABS.register("fpv_stations",
+        () -> CreativeModeTab.builder()
+            .title(Component.translatable("itemGroup.fpv.stations"))
+            .icon(() -> new ItemStack(ModBlocks.ASSEMBLY_STATION.get()))
+            .displayItems((params, output) -> {
+                output.accept(ModBlocks.ASSEMBLY_STATION.get());
+                output.accept(ModBlocks.CONTROL_STATION.get());
+                output.accept(ModBlocks.KAMIKAZE_STATION.get());
+                output.accept(ModBlocks.RACE_START.get());
+                output.accept(ModBlocks.RACE_FINISH.get());
+                output.accept(ModBlocks.RACE_GATE.get());
+                output.accept(ModBlocks.CHARGING_STATION.get());
+                output.accept(ModBlocks.GUARD_STATION.get());
+                output.accept(ModBlocks.DRONE_NEST.get());
+                output.accept(ModBlocks.DRONE_DETECTOR.get());
+                output.accept(ModBlocks.DRONE_JAMMER.get());
+                output.accept(ModItems.HOSTILE_DRONE_SPAWN_EGG.get());
+                output.accept(ModItems.PATROL_DRONE_SPAWN_EGG.get());
+                output.accept(ModItems.INTERCEPTOR_DRONE_SPAWN_EGG.get());
+                output.accept(ModItems.BOMBER_DRONE_SPAWN_EGG.get());
+                output.accept(ModItems.ROCKET_DRONE_SPAWN_EGG.get());
+                output.accept(ModItems.SCOUT_DRONE_SPAWN_EGG.get());
+                output.accept(ModItems.JAMMER_DRONE_SPAWN_EGG.get());
+                output.accept(ModItems.VILLAGE_DRONE_SPAWN_EGG.get());
+            })
+            .build());
     public Fpv(IEventBus modEventBus, ModContainer container) {
         container.registerConfig(ModConfig.Type.CLIENT, Config.SPEC);
         container.registerConfig(ModConfig.Type.COMMON, CommonConfig.SPEC);
