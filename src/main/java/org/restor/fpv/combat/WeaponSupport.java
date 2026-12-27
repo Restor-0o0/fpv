@@ -1778,9 +1778,9 @@ public final class WeaponSupport {
                 boolean has = (boolean) track.getClass().getMethod("hasSoundAt", int.class).invoke(track, 0);
                 if (!has) return;
                 Object t = track.getClass().getMethod("get", int.class).invoke(track, 0);
-                boolean playback = (boolean) track.getClass().getMethod("usesPlaybackParameters").invoke(track);
-                float vol = playback ? (float) t.getClass().getMethod("volume").invoke(t) : 1.0f;
-                float pitch = playback ? (float) t.getClass().getMethod("pitch").invoke(t) : 1.0f;
+                float vol = 1.0f, pitch = 1.0f;
+                try { vol = (float) t.getClass().getMethod("volume").invoke(t); } catch (Throwable ignored) {}
+                try { pitch = (float) t.getClass().getMethod("pitch").invoke(t); } catch (Throwable ignored) {}
                 Object supplier = t.getClass().getMethod("sound").invoke(t);
                 if (!(supplier instanceof java.util.function.Supplier<?> sup)) return;
                 Object sound = sup.get();
@@ -1867,6 +1867,9 @@ public final class WeaponSupport {
                     .invoke(gun, level, player, null, useStack, calc, serverHandler);
                 playShootSound(level, player, gun, gc, useStack);
                 after = player.getMainHandItem().copy();
+                // A.V.A fire() leaves the fire animation component set on the stack; the rover-synced
+                // item would otherwise stay stuck in the fire/recoil pose with a permanent muzzle flash.
+                try { clearTimers(after); } catch (Throwable ignored) {}
                 int shotsAfter = (int) data.getClass().getMethod("getAccumlatedShots").invoke(data);
                 fired = shotsAfter > shotsBefore;
                 if (fired) cooldown = fireRate > 0.001f ? Math.max(1.0, 20.0 / fireRate) : 4.0;
