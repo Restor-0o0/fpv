@@ -1800,11 +1800,26 @@ public final class WeaponSupport {
                 int shotsBefore = (int) data.getClass().getMethod("getAccumlatedShots").invoke(data);
                 float fireRate = (float) gc.getMethod("getFireRate", ItemStack.class, boolean.class)
                     .invoke(gun, useStack, true);
-                Class<?> msgCls = Class.forName("dice.ava.network.c2s.FireWeaponMessage");
-                Object msg = msgCls.getConstructor(java.util.UUID.class, long.class, float.class, float.class)
-                    .newInstance(uuid, nextSequence(), player.getYRot(), player.getXRot());
-                Class.forName("dice.ava.gun.timing.ServerGunFire")
-                    .getMethod("fire", ServerPlayer.class, msgCls).invoke(null, player, msg);
+                Class<?> serverFire = null;
+                try { serverFire = Class.forName("dice.ava.gun.timing.ServerGunFire"); } catch (Throwable ignored) {}
+                if (serverFire != null) {
+                    Class<?> msgCls = Class.forName("dice.ava.network.c2s.FireWeaponMessage");
+                    Object msg = msgCls.getConstructor(java.util.UUID.class, long.class, float.class, float.class)
+                        .newInstance(uuid, nextSequence(), player.getYRot(), player.getXRot());
+                    serverFire.getMethod("fire", ServerPlayer.class, msgCls).invoke(null, player, msg);
+                } else {
+                    // Older A.V.A (2.12): the server handler calls GunItem.fire directly.
+                    Object calc = data.getClass().getMethod("getFirePatternCalculator").invoke(data);
+                    Class<?> calculator = Class.forName("dice.ava.gun.fire_pattern.IFirePatternCalculator");
+                    Class<?> handler = Class.forName("dice.ava.gun.fire_pattern.IFirePatternHandler");
+                    Object serverHandler = Class.forName("dice.ava.gun.fire_pattern.ServerFirePatternHandler")
+                        .getField("INSTANCE").get(null);
+                    gc.getMethod("fire", net.minecraft.world.level.Level.class,
+                            net.minecraft.world.entity.LivingEntity.class,
+                            net.minecraft.world.entity.LivingEntity.class, ItemStack.class,
+                            calculator, handler)
+                        .invoke(gun, level, player, null, useStack, calc, serverHandler);
+                }
                 after = player.getMainHandItem().copy();
                 int shotsAfter = (int) data.getClass().getMethod("getAccumlatedShots").invoke(data);
                 fired = shotsAfter > shotsBefore;
