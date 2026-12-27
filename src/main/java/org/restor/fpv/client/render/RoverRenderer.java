@@ -176,7 +176,8 @@ public class RoverRenderer<T extends net.minecraft.world.entity.Entity & RoverUn
                 poseStack.translate((5.4f - 8f) / 16f, (11.55f - 8f) / 16f, (10.15f - 8f) / 16f);
                 poseStack.mulPose(Axis.YP.rotationDegrees(-camYaw));
                 poseStack.mulPose(Axis.XP.rotationDegrees(-camPitch));
-                poseStack.scale(0.42f, 0.42f, 0.42f);
+                float gunScale = isAvaGun(wp) ? 0.75f : 0.42f;
+                poseStack.scale(gunScale, gunScale, gunScale);
                 if (isModernArsenalGun(wp)) {
                     // Modern Arsenal models are authored along +X with the muzzle at +X.
                     poseStack.mulPose(Axis.YP.rotationDegrees(90f));
@@ -308,8 +309,44 @@ public class RoverRenderer<T extends net.minecraft.world.entity.Entity & RoverUn
                 }
             }
         } catch (Throwable ignored) {}
+        if (result == null) result = avaDisplayFromJson(item);
         AVA_DISPLAY.put(item, result == null ? new float[0] : result);
         return result;
+    }
+
+    private static float[] avaDisplayFromJson(net.minecraft.world.item.Item item) {
+        try {
+            String key = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(item).toString();
+            int colon = key.indexOf(':');
+            String ns = colon > 0 ? key.substring(0, colon) : "ava";
+            String path = colon > 0 ? key.substring(colon + 1) : key;
+            String res = "assets/" + ns + "/models/item/" + path + ".json";
+            java.io.InputStream in = item.getClass().getClassLoader().getResourceAsStream(res);
+            if (in == null) in = RoverRenderer.class.getClassLoader().getResourceAsStream(res);
+            if (in == null) in = Thread.currentThread().getContextClassLoader().getResourceAsStream(res);
+            if (in == null) return null;
+            com.google.gson.JsonObject root;
+            try (java.io.InputStream stream = in) {
+                root = com.google.gson.JsonParser.parseReader(
+                    new java.io.InputStreamReader(stream, java.nio.charset.StandardCharsets.UTF_8)).getAsJsonObject();
+            }
+            com.google.gson.JsonObject display = root.getAsJsonObject("display");
+            if (display == null) return null;
+            com.google.gson.JsonObject fp = display.getAsJsonObject("firstperson_righthand");
+            if (fp == null) return null;
+            float rx = 0f, ry = 0f, rz = 0f, sx = 1f, sy = 1f, sz = 1f;
+            if (fp.has("rotation") && fp.get("rotation").isJsonArray()) {
+                com.google.gson.JsonArray a = fp.getAsJsonArray("rotation");
+                if (a.size() >= 3) { rx = a.get(0).getAsFloat(); ry = a.get(1).getAsFloat(); rz = a.get(2).getAsFloat(); }
+            }
+            if (fp.has("scale") && fp.get("scale").isJsonArray()) {
+                com.google.gson.JsonArray a = fp.getAsJsonArray("scale");
+                if (a.size() >= 3) { sx = a.get(0).getAsFloat(); sy = a.get(1).getAsFloat(); sz = a.get(2).getAsFloat(); }
+            }
+            return new float[]{rx, ry, rz, sx, sy, sz};
+        } catch (Throwable ignored) {
+            return null;
+        }
     }
 
     private static java.lang.reflect.Field taczCurrentEntityField;
