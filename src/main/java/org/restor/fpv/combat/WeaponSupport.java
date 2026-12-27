@@ -1555,6 +1555,19 @@ public final class WeaponSupport {
             return (boolean) s.getClass().getMethod("loadsSingly").invoke(s);
         }
 
+        private static void playShotSound(ServerLevel level, ServerPlayer player, Object gun) {
+            try {
+                Object s = stats(gun);
+                Object sound = s.getClass().getMethod("shotSound").invoke(s);
+                if (sound instanceof net.minecraft.sounds.SoundEvent event) {
+                    // pull() plays the sound excluding the shooter; the rover pilot needs his own copy.
+                    level.playSound(null, player.getX(), player.getEyeY(), player.getZ(), event,
+                        net.minecraft.sounds.SoundSource.PLAYERS, 1.0f,
+                        0.95f + level.getRandom().nextFloat() * 0.1f);
+                }
+            } catch (Throwable ignored) {}
+        }
+
         @Override public String id() { return "fpv:modern_arsenal"; }
         @Override public boolean authoritative() { return true; }
 
@@ -1596,6 +1609,7 @@ public final class WeaponSupport {
                     int interval = fireInterval(gun);
                     cooldown = Math.max(1.0, interval);
                 }
+                if (fired) playShotSound(level, player, gun);
                 LOG.info("[FPV-WEAPON] modern arsenal fire gun={} ammo {}->{} fired={} cd={}",
                     weapon.getItem(), before, afterAmmo, fired, cooldown);
             } catch (Throwable t) {
@@ -1756,6 +1770,34 @@ public final class WeaponSupport {
             return SEQUENCE.updateAndGet(prev -> Math.max(now, prev + 1L));
         }
 
+        private static void playShootSound(ServerLevel level, ServerPlayer player, Object gun,
+                                           Class<?> gc, ItemStack stack) {
+            try {
+                Object track = gc.getMethod("getShootSound", ItemStack.class).invoke(gun, stack);
+                if (track == null) return;
+                boolean has = (boolean) track.getClass().getMethod("hasSoundAt", int.class).invoke(track, 0);
+                if (!has) return;
+                Object t = track.getClass().getMethod("get", int.class).invoke(track, 0);
+                boolean playback = (boolean) track.getClass().getMethod("usesPlaybackParameters").invoke(track);
+                float vol = playback ? (float) t.getClass().getMethod("volume").invoke(t) : 1.0f;
+                float pitch = playback ? (float) t.getClass().getMethod("pitch").invoke(t) : 1.0f;
+                Object supplier = t.getClass().getMethod("sound").invoke(t);
+                if (!(supplier instanceof java.util.function.Supplier<?> sup)) return;
+                Object sound = sup.get();
+                if (!(sound instanceof net.minecraft.sounds.SoundEvent event)) return;
+                pitch += player.getRandom().nextFloat() * 0.4f - 0.15f;
+                try {
+                    Class<?> gs = Class.forName("dice.ava.sound.GunshotSound");
+                    gs.getMethod("play", net.minecraft.world.entity.Entity.class,
+                            net.minecraft.world.entity.LivingEntity.class, net.minecraft.sounds.SoundEvent.class,
+                            float.class, float.class).invoke(null, null, player, event, vol, pitch);
+                } catch (Throwable t2) {
+                    level.playSound(null, player.getX(), player.getEyeY(), player.getZ(), event,
+                        net.minecraft.sounds.SoundSource.PLAYERS, vol, pitch);
+                }
+            } catch (Throwable ignored) {}
+        }
+
         @Override public String id() { return "fpv:ava"; }
         @Override public boolean authoritative() { return true; }
 
@@ -1811,26 +1853,19 @@ public final class WeaponSupport {
                 int shotsBefore = (int) data.getClass().getMethod("getAccumlatedShots").invoke(data);
                 float fireRate = (float) gc.getMethod("getFireRate", ItemStack.class, boolean.class)
                     .invoke(gun, useStack, true);
-                Class<?> serverFire = null;
-                try { serverFire = Class.forName("dice.ava.gun.timing.ServerGunFire"); } catch (Throwable ignored) {}
-                if (serverFire != null) {
-                    Class<?> msgCls = Class.forName("dice.ava.network.c2s.FireWeaponMessage");
-                    Object msg = msgCls.getConstructor(java.util.UUID.class, long.class, float.class, float.class)
-                        .newInstance(uuid, nextSequence(), player.getYRot(), player.getXRot());
-                    serverFire.getMethod("fire", ServerPlayer.class, msgCls).invoke(null, player, msg);
-                } else {
-                    // Older A.V.A (2.12): the server handler calls GunItem.fire directly.
-                    Object calc = data.getClass().getMethod("getFirePatternCalculator").invoke(data);
-                    Class<?> calculator = Class.forName("dice.ava.gun.fire_pattern.IFirePatternCalculator");
-                    Class<?> handler = Class.forName("dice.ava.gun.fire_pattern.IFirePatternHandler");
-                    Object serverHandler = Class.forName("dice.ava.gun.fire_pattern.ServerFirePatternHandler")
-                        .getField("INSTANCE").get(null);
-                    gc.getMethod("fire", net.minecraft.world.level.Level.class,
-                            net.minecraft.world.entity.LivingEntity.class,
-                            net.minecraft.world.entity.LivingEntity.class, ItemStack.class,
-                            calculator, handler)
-                        .invoke(gun, level, player, null, useStack, calc, serverHandler);
-                }
+                // Call the server-side shot routine directly (same path as the c2s fire packet handler)
+                // and play the gunshot to everyone including the pilot; the vanilla helper excludes him.
+                Object calc = data.getClass().getMethod("getFirePatternCalculator").invoke(data);
+                Class<?> calculator = Class.forName("dice.ava.gun.fire_pattern.IFirePatternCalculator");
+                Class<?> handler = Class.forName("dice.ava.gun.fire_pattern.IFirePatternHandler");
+                Object serverHandler = Class.forName("dice.ava.gun.fire_pattern.ServerFirePatternHandler")
+                    .getField("INSTANCE").get(null);
+                gc.getMethod("fire", net.minecraft.world.level.Level.class,
+                        net.minecraft.world.entity.LivingEntity.class,
+                        net.minecraft.world.entity.LivingEntity.class, ItemStack.class,
+                        calculator, handler)
+                    .invoke(gun, level, player, null, useStack, calc, serverHandler);
+                playShootSound(level, player, gun, gc, useStack);
                 after = player.getMainHandItem().copy();
                 int shotsAfter = (int) data.getClass().getMethod("getAccumlatedShots").invoke(data);
                 fired = shotsAfter > shotsBefore;
