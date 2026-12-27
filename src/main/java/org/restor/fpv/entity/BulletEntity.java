@@ -28,7 +28,7 @@ public class BulletEntity extends net.minecraft.world.entity.projectile.Throwabl
 
     @Override
     protected Item getDefaultItem() {
-        return org.restor.fpv.item.ModItems.AMMO_556.get();
+        return org.restor.fpv.item.ModItems.AMMO_762.get();
     }
 
     @Override

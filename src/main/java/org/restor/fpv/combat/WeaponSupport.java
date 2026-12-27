@@ -1673,31 +1673,7 @@ public final class WeaponSupport {
             if (!(weapon.getItem() instanceof ModGunItem gun)) return FireResult.no();
             boolean infinite = org.restor.fpv.rules.ServerRule.INFINITE_AMMO.on();
             if (!infinite && !gun.acceptsAmmo(ammo)) return FireResult.no();
-            Vec3 nd = dir.lengthSqr() > 1.0e-6 ? dir.normalize() : new Vec3(0, 0, 1);
-            if (gun.kind() == ModGunItem.Kind.MG) {
-                org.restor.fpv.entity.BulletEntity bullet =
-                    new org.restor.fpv.entity.BulletEntity(level, origin.x, origin.y, origin.z);
-                bullet.setOwner(player);
-                bullet.setDamage(gun.damage());
-                bullet.shoot(nd.x, nd.y, nd.z, gun.speed(), gun.spread());
-                level.addFreshEntity(bullet);
-            } else {
-                org.restor.fpv.entity.WeaponShellEntity shell =
-                    new org.restor.fpv.entity.WeaponShellEntity(level, origin.x, origin.y, origin.z,
-                        player, gun.kind(), gun.damage(), gun.power());
-                if (gun.kind() == ModGunItem.Kind.MORTAR) {
-                    Vec3 flat = new Vec3(nd.x, 0.0, nd.z);
-                    if (flat.lengthSqr() < 1.0e-4) flat = new Vec3(0, 0, 1);
-                    flat = flat.normalize().scale(1.55);
-                    shell.setDeltaMovement(flat.x, 0.58 + Math.max(0.0, nd.y) * 0.9, flat.z);
-                } else {
-                    shell.shoot(nd.x, nd.y, nd.z, gun.speed(), gun.spread());
-                }
-                level.addFreshEntity(shell);
-            }
-            level.playSound(null, origin.x, origin.y, origin.z,
-                org.restor.fpv.sound.ModSounds.DART.get(),
-                net.minecraft.sounds.SoundSource.PLAYERS, 1.1f, gun.soundPitch());
+            gun.fire(level, player, origin, dir);
             return FireResult.fired(gun.cooldownTicks(), !infinite);
         }
     }

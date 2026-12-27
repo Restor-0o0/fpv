@@ -113,16 +113,24 @@ public class RoverRenderer<T extends net.minecraft.world.entity.Entity & RoverUn
         } else {
             renderCargoItem(entity.getSlotItem(0), poseStack, buffer, packedLight, 8f, entity.isBoat() ? 6.0f : 7.62f, 9.8f);
         }
-        // Extra equipment modules (rocket pods, warhead, mine layer) sit on the deck.
+        // Extra equipment modules: rocket pods and warheads ride on the deck; the mine layer is a rear dispenser.
         {
             int extraIndex = 0;
             float deckY = entity.isBoat() ? 8.8f : entity.isTracked() ? 8.9f : 7.8f;
             for (int mi = 0; mi < 2; mi++) {
                 ItemStack modStack = entity.getSlotItem(mi);
                 if (modStack.isEmpty()) continue;
+                if (modStack.is(ModItems.MODULE_MINE_LAYER.get())) {
+                    poseStack.pushPose();
+                    poseStack.translate(0.0f, (deckY - 8f) / 16f + 0.19f, (4.2f - 8f) / 16f);
+                    poseStack.scale(0.72f, 0.72f, 0.72f);
+                    Minecraft.getInstance().getItemRenderer().renderStatic(modStack, ItemDisplayContext.NONE,
+                        packedLight, OverlayTexture.NO_OVERLAY, poseStack, buffer, null, 0);
+                    poseStack.popPose();
+                    continue;
+                }
                 boolean extra = modStack.is(org.restor.fpv.component.ModComponents.MODULE_ROCKET_POD.get())
-                    || modStack.is(org.restor.fpv.component.ModComponents.MODULE_WARHEAD.get())
-                    || modStack.is(ModItems.MODULE_MINE_LAYER.get());
+                    || modStack.is(org.restor.fpv.component.ModComponents.MODULE_WARHEAD.get());
                 if (!extra) continue;
                 float px = extraIndex == 0 ? 4.8f : 11.2f;
                 poseStack.pushPose();
