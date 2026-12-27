@@ -6,12 +6,8 @@
     " L "
   ],
   "key": {
-    "L": {
-      "item": "minecraft:leather"
-    },
-    "I": {
-      "item": "minecraft:iron_ingot"
-    }
+    "L": "minecraft:leather",
+    "I": "minecraft:iron_ingot"
   },
   "result": {
     "count": 2,

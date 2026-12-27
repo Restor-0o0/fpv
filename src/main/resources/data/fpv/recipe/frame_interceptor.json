@@ -6,15 +6,9 @@
     "ICI"
   ],
   "key": {
-    "I": {
-      "item": "minecraft:iron_ingot"
-    },
-    "C": {
-      "item": "minecraft:copper_ingot"
-    },
-    "Q": {
-      "item": "minecraft:quartz"
-    }
+    "I": "minecraft:iron_ingot",
+    "C": "minecraft:copper_ingot",
+    "Q": "minecraft:quartz"
   },
   "result": {
     "id": "fpv:frame_interceptor"

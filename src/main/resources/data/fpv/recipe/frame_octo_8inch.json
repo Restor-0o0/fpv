@@ -6,12 +6,8 @@
     "III"
   ],
   "key": {
-    "I": {
-      "item": "minecraft:iron_ingot"
-    },
-    "N": {
-      "item": "minecraft:copper_ingot"
-    }
+    "I": "minecraft:iron_ingot",
+    "N": "minecraft:copper_ingot"
   },
   "result": {
     "id": "fpv:frame_octo_8inch"
