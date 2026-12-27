@@ -6,7 +6,7 @@
       "entries": [
         {
           "type": "minecraft:item",
-          "name": "fpv:drone_nest"
+          "name": "fpv:launch_box"
         }
       ],
       "conditions": [

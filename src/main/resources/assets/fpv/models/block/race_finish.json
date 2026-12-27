@@ -2,19 +2,19 @@
   "parent": "minecraft:block/block",
   "textures": {
     "particle": "fpv:block/station_panel",
-    "panel": "fpv:block/station_panel",
-    "metal": "fpv:block/station_panel_light",
-    "screen": "fpv:block/station_screen_terminal",
     "steel": "fpv:item/material/metal_brushed",
-    "checker": "fpv:block/station_checker",
+    "white": "fpv:item/material/paint_white",
+    "vent": "fpv:block/station_vent",
+    "metal": "fpv:block/station_panel_light",
+    "rubber": "fpv:item/material/rubber",
     "led_red": "fpv:block/station_led_red",
     "black": "fpv:item/material/plastic_black",
-    "vent": "fpv:block/station_vent",
-    "hazard": "fpv:block/station_hazard",
     "red": "fpv:item/material/paint_red",
+    "panel": "fpv:block/station_panel",
+    "screen": "fpv:block/station_screen_terminal",
+    "hazard": "fpv:block/station_hazard",
     "dark": "fpv:item/material/metal_dark",
-    "white": "fpv:item/material/paint_white",
-    "rubber": "fpv:item/material/rubber"
+    "checker": "fpv:block/station_checker"
   },
   "elements": [
     {

@@ -150,13 +150,11 @@ public class Fpv {
             .displayItems((params, output) -> {
                 output.accept(ModBlocks.ASSEMBLY_STATION.get());
                 output.accept(ModBlocks.CONTROL_STATION.get());
-                output.accept(ModBlocks.KAMIKAZE_STATION.get());
+                output.accept(ModBlocks.LAUNCH_BOX.get());
                 output.accept(ModBlocks.RACE_START.get());
                 output.accept(ModBlocks.RACE_FINISH.get());
                 output.accept(ModBlocks.RACE_GATE.get());
                 output.accept(ModBlocks.CHARGING_STATION.get());
-                output.accept(ModBlocks.GUARD_STATION.get());
-                output.accept(ModBlocks.DRONE_NEST.get());
                 output.accept(ModBlocks.DRONE_DETECTOR.get());
                 output.accept(ModBlocks.DRONE_JAMMER.get());
                 output.accept(ModItems.HOSTILE_DRONE_SPAWN_EGG.get());

@@ -3,8 +3,6 @@ package org.restor.fpv.block;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.Containers;
-import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
@@ -23,25 +21,27 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
-import net.minecraft.world.level.block.state.properties.DirectionProperty;
+import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jetbrains.annotations.Nullable;
-import org.restor.fpv.block.entity.GuardStationBlockEntity;
+import org.restor.fpv.block.entity.LaunchBoxBlockEntity;
 import org.restor.fpv.block.entity.ModBlockEntities;
 
-public class GuardStationBlock extends BaseEntityBlock {
-    public static final com.mojang.serialization.MapCodec<GuardStationBlock> CODEC = simpleCodec(GuardStationBlock::new);
+// Drone launch box. Placed by a player it docks/launches guard drones; sneak-use starts a
+// piloted loitering-munition session. Found in the wild without an owner it deploys hostile drones.
+public class LaunchBoxBlock extends BaseEntityBlock {
+    public static final com.mojang.serialization.MapCodec<LaunchBoxBlock> CODEC = simpleCodec(LaunchBoxBlock::new);
 
     @Override
     protected com.mojang.serialization.MapCodec<? extends BaseEntityBlock> codec() {
         return CODEC;
     }
 
-    public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
+    public static final EnumProperty<Direction> FACING = BlockStateProperties.HORIZONTAL_FACING;
 
-    public GuardStationBlock(Properties props) {
+    public LaunchBoxBlock(Properties props) {
         super(props);
         registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH));
     }
@@ -68,13 +68,19 @@ public class GuardStationBlock extends BaseEntityBlock {
 
     @Override
     public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext ctx) {
-        return StationShapes.GUARD;
+        return StationShapes.LAUNCH_BOX;
     }
 
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
-        if (!level.isClientSide && level.getBlockEntity(pos) instanceof GuardStationBlockEntity be) {
-            be.openFor((ServerPlayer) player);
+        if (!level.isClientSide() && level.getBlockEntity(pos) instanceof LaunchBoxBlockEntity be) {
+            if (!be.hasOwner()) {
+                player.displayClientMessage(be.status(level), true);
+            } else if (player.isShiftKeyDown()) {
+                be.startPilotedSession((ServerPlayer) player);
+            } else {
+                be.openFor((ServerPlayer) player);
+            }
         }
         return InteractionResult.SUCCESS;
     }
@@ -82,31 +88,23 @@ public class GuardStationBlock extends BaseEntityBlock {
     @Override
     public void setPlacedBy(Level level, BlockPos pos, BlockState state, @Nullable LivingEntity placer, ItemStack stack) {
         super.setPlacedBy(level, pos, state, placer, stack);
-        if (!level.isClientSide && placer instanceof Player player
-            && level.getBlockEntity(pos) instanceof GuardStationBlockEntity be) {
+        if (!level.isClientSide() && placer instanceof Player player
+            && level.getBlockEntity(pos) instanceof LaunchBoxBlockEntity be) {
             be.setOwner(player);
         }
-    }
-
-    @Override
-    public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean moved) {
-        if (!state.is(newState.getBlock()) && level.getBlockEntity(pos) instanceof GuardStationBlockEntity be) {
-            Containers.dropContents(level, pos, be);
-        }
-        super.onRemove(state, level, pos, newState, moved);
     }
 
     @Nullable
     @Override
     public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
-        return new GuardStationBlockEntity(pos, state);
+        return new LaunchBoxBlockEntity(pos, state);
     }
 
     @Nullable
     @Override
     public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {
-        if (level.isClientSide) return null;
-        return createTickerHelper(type, ModBlockEntities.GUARD_STATION.get(), GuardStationBlockEntity::serverTick);
+        if (level.isClientSide()) return null;
+        return createTickerHelper(type, ModBlockEntities.LAUNCH_BOX.get(), LaunchBoxBlockEntity::serverTick);
     }
 
     @Override

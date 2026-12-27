@@ -95,6 +95,6 @@ public final class WorldSpawns {
         if (surface.getY() <= level.getMinBuildHeight() + 1) return;
         if (!level.getBlockState(surface).canBeReplaced()) return;
         if (!level.getBlockState(surface.below()).isSolidRender(level, surface.below())) return;
-        level.setBlockAndUpdate(surface, ModBlocks.DRONE_NEST.get().defaultBlockState());
+        level.setBlockAndUpdate(surface, ModBlocks.LAUNCH_BOX.get().defaultBlockState());
     }
 }

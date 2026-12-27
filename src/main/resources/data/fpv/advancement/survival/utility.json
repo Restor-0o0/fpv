@@ -35,7 +35,6 @@
       "fpv:motor_3115_900kv",
       "fpv:module_warhead",
       "fpv:module_dart_gun",
-      "fpv:kamikaze_station",
       "fpv:plane_kamikaze"
     ]
   }

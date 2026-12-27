@@ -2,23 +2,24 @@
   "parent": "minecraft:block/block",
   "textures": {
     "particle": "fpv:block/station_panel",
-    "rubber": "fpv:item/material/rubber",
-    "glass": "fpv:item/material/glass",
-    "led_amber": "fpv:block/station_led_amber",
-    "hazard": "fpv:block/station_hazard",
-    "clean": "fpv:block/station_panel_clean",
-    "dark": "fpv:item/material/metal_dark",
-    "panel": "fpv:block/station_panel",
-    "led_green": "fpv:block/station_led_green",
-    "metal": "fpv:block/station_panel_light",
     "steel": "fpv:item/material/metal_brushed",
-    "keyboard": "fpv:block/station_keyboard",
-    "black": "fpv:item/material/plastic_black",
     "vent": "fpv:block/station_vent",
+    "panel_white": "fpv:block/station_panel_white",
+    "rubber": "fpv:item/material/rubber",
     "led_off": "fpv:block/station_led_off",
-    "lens": "fpv:item/material/lens",
+    "keyboard": "fpv:block/station_keyboard",
+    "led_green": "fpv:block/station_led_green",
+    "clean": "fpv:block/station_panel_clean",
+    "hazard": "fpv:block/station_hazard",
     "screen_off": "fpv:block/station_screen_off",
-    "screen": "fpv:block/station_screen_terminal"
+    "metal": "fpv:block/station_panel_light",
+    "led_amber": "fpv:block/station_led_amber",
+    "black": "fpv:item/material/plastic_black",
+    "lens": "fpv:item/material/lens",
+    "panel": "fpv:block/station_panel",
+    "glass": "fpv:item/material/glass",
+    "screen": "fpv:block/station_screen_terminal",
+    "dark": "fpv:item/material/metal_dark"
   },
   "elements": [
     {
@@ -354,22 +355,22 @@
       ],
       "faces": {
         "north": {
-          "texture": "#panel"
+          "texture": "#panel_white"
         },
         "south": {
-          "texture": "#panel"
+          "texture": "#panel_white"
         },
         "east": {
-          "texture": "#panel"
+          "texture": "#panel_white"
         },
         "west": {
-          "texture": "#panel"
+          "texture": "#panel_white"
         },
         "up": {
-          "texture": "#panel"
+          "texture": "#panel_white"
         },
         "down": {
-          "texture": "#panel"
+          "texture": "#panel_white"
         }
       }
     },

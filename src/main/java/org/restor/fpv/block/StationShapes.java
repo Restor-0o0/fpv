@@ -32,23 +32,12 @@ public final class StationShapes {
         Block.box(1.2, 9.2, 1.2, 14.8, 10.2, 14.8),
         Block.box(1.8, 10.2, 13.0, 2.5, 12.6, 13.7));
 
-    public static final VoxelShape LAUNCHER = Shapes.or(
-        Block.box(0.8, 0, 0.6, 15.2, 2.2, 15.4),
-        Block.box(11.2, 2.2, 11.4, 14.8, 8.4, 14.8),
-        Block.box(1.3, 2.2, 11.3, 4.3, 6.0, 14.5),
-        Block.box(4.4, 2.8, 1.0, 11.6, 5.3, 14.6));
-
-    public static final VoxelShape PAD = Shapes.or(
-        Block.box(0.8, 0, 0.8, 15.2, 2.6, 15.2),
-        Block.box(12.0, 2.6, 12.1, 14.8, 8.6, 14.8));
-
-    public static final VoxelShape GUARD = Shapes.or(
-        Block.box(0.8, 0, 0.8, 15.2, 1.95, 15.2),
-        Block.box(2.6, 1.95, 13.0, 13.4, 11.4, 14.4),
-        Block.box(4.0, 1.95, 5.8, 12.0, 7.0, 7.6),
-        Block.box(1.8, 1.95, 12.6, 2.9, 11.8, 13.5),
-        Block.box(13.1, 1.95, 12.6, 14.2, 11.8, 13.5),
-        Block.box(1.4, 11.8, 4.8, 14.6, 12.9, 14.8));
+    public static final VoxelShape LAUNCH_BOX = Shapes.or(
+        Block.box(1.0, 0, 0.2, 15.0, 1.55, 15.2),
+        Block.box(1.4, 1.6, 2.6, 14.6, 11.7, 14.8),
+        Block.box(3.2, 0.55, 0.15, 12.8, 1.3, 2.7),
+        Block.box(1.5, 1.6, 2.42, 3.65, 10.5, 2.6),
+        Block.box(12.35, 1.6, 2.42, 14.5, 10.5, 2.6));
 
     public static final VoxelShape MAST = Shapes.or(
         Block.box(1.8, 0, 1.8, 14.2, 2.0, 14.2),

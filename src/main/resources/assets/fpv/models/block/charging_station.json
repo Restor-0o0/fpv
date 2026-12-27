@@ -2,21 +2,22 @@
   "parent": "minecraft:block/block",
   "textures": {
     "particle": "fpv:block/station_panel",
-    "panel": "fpv:block/station_panel",
-    "metal": "fpv:block/station_panel_light",
+    "steel": "fpv:item/material/metal_brushed",
+    "vent": "fpv:block/station_vent",
+    "rubber": "fpv:item/material/rubber",
+    "led_off": "fpv:block/station_led_off",
+    "clean": "fpv:block/station_panel_clean",
+    "hazard": "fpv:block/station_hazard",
+    "led_cyan": "fpv:block/station_led_cyan",
+    "screen_off": "fpv:block/station_screen_off",
+    "panel_yellow": "fpv:block/station_panel_yellow",
     "yellow": "fpv:item/material/paint_yellow",
+    "metal": "fpv:block/station_panel_light",
+    "black": "fpv:item/material/plastic_black",
+    "panel": "fpv:block/station_panel",
     "glass": "fpv:item/material/glass",
     "screen": "fpv:block/station_screen_terminal",
-    "steel": "fpv:item/material/metal_brushed",
-    "black": "fpv:item/material/plastic_black",
-    "vent": "fpv:block/station_vent",
-    "led_off": "fpv:block/station_led_off",
-    "hazard": "fpv:block/station_hazard",
-    "clean": "fpv:block/station_panel_clean",
-    "dark": "fpv:item/material/metal_dark",
-    "screen_off": "fpv:block/station_screen_off",
-    "led_cyan": "fpv:block/station_led_cyan",
-    "rubber": "fpv:item/material/rubber"
+    "dark": "fpv:item/material/metal_dark"
   },
   "elements": [
     {
@@ -390,22 +391,22 @@
       ],
       "faces": {
         "north": {
-          "texture": "#panel"
+          "texture": "#panel_yellow"
         },
         "south": {
-          "texture": "#panel"
+          "texture": "#panel_yellow"
         },
         "east": {
-          "texture": "#panel"
+          "texture": "#panel_yellow"
         },
         "west": {
-          "texture": "#panel"
+          "texture": "#panel_yellow"
         },
         "up": {
-          "texture": "#panel"
+          "texture": "#panel_yellow"
         },
         "down": {
-          "texture": "#panel"
+          "texture": "#panel_yellow"
         }
       }
     },

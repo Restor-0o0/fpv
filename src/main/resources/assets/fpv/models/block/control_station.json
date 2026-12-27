@@ -2,25 +2,26 @@
   "parent": "minecraft:block/block",
   "textures": {
     "particle": "fpv:block/station_panel",
+    "steel": "fpv:item/material/metal_brushed",
+    "white": "fpv:item/material/paint_white",
+    "vent": "fpv:block/station_vent",
+    "rubber": "fpv:item/material/rubber",
+    "led_off": "fpv:block/station_led_off",
+    "keyboard": "fpv:block/station_keyboard",
+    "wood": "fpv:block/station_wood",
+    "led_green": "fpv:block/station_led_green",
+    "clean": "fpv:block/station_panel_clean",
+    "led_cyan": "fpv:block/station_led_cyan",
+    "screen_off": "fpv:block/station_screen_off",
+    "radar": "fpv:block/station_screen_radar",
+    "metal": "fpv:block/station_panel_light",
     "led_amber": "fpv:block/station_led_amber",
     "led_red": "fpv:block/station_led_red",
-    "clean": "fpv:block/station_panel_clean",
-    "grip": "fpv:item/material/grip",
-    "dark": "fpv:item/material/metal_dark",
-    "radar": "fpv:block/station_screen_radar",
-    "panel": "fpv:block/station_panel",
-    "led_green": "fpv:block/station_led_green",
-    "metal": "fpv:block/station_panel_light",
-    "screen": "fpv:block/station_screen_terminal",
-    "steel": "fpv:item/material/metal_brushed",
-    "keyboard": "fpv:block/station_keyboard",
     "black": "fpv:item/material/plastic_black",
-    "vent": "fpv:block/station_vent",
-    "led_off": "fpv:block/station_led_off",
-    "screen_off": "fpv:block/station_screen_off",
-    "led_cyan": "fpv:block/station_led_cyan",
-    "white": "fpv:item/material/paint_white",
-    "rubber": "fpv:item/material/rubber"
+    "panel": "fpv:block/station_panel",
+    "screen": "fpv:block/station_screen_terminal",
+    "grip": "fpv:item/material/grip",
+    "dark": "fpv:item/material/metal_dark"
   },
   "elements": [
     {
@@ -36,22 +37,22 @@
       ],
       "faces": {
         "north": {
-          "texture": "#panel"
+          "texture": "#wood"
         },
         "south": {
-          "texture": "#panel"
+          "texture": "#wood"
         },
         "east": {
-          "texture": "#panel"
+          "texture": "#wood"
         },
         "west": {
-          "texture": "#panel"
+          "texture": "#wood"
         },
         "up": {
-          "texture": "#panel"
+          "texture": "#wood"
         },
         "down": {
-          "texture": "#panel"
+          "texture": "#wood"
         }
       }
     },

@@ -3,7 +3,7 @@
   "values": [
     "fpv:assembly_station",
     "fpv:charging_station",
-    "fpv:drone_nest",
+    "fpv:launch_box",
     "fpv:drone_detector",
     "fpv:drone_jammer"
   ]

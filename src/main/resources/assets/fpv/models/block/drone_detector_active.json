@@ -2,21 +2,22 @@
   "parent": "minecraft:block/block",
   "textures": {
     "particle": "fpv:block/station_panel",
-    "panel": "fpv:block/station_panel",
-    "led_green": "fpv:block/station_led_green",
-    "metal": "fpv:block/station_panel_light",
     "steel": "fpv:item/material/metal_brushed",
+    "vent": "fpv:block/station_vent",
+    "panel_white": "fpv:block/station_panel_white",
+    "rubber": "fpv:item/material/rubber",
+    "led_off": "fpv:block/station_led_off",
     "keyboard": "fpv:block/station_keyboard",
+    "led_green": "fpv:block/station_led_green",
+    "clean": "fpv:block/station_panel_clean",
+    "hazard": "fpv:block/station_hazard",
+    "radar": "fpv:block/station_screen_radar",
+    "metal": "fpv:block/station_panel_light",
     "led_red": "fpv:block/station_led_red",
     "black": "fpv:item/material/plastic_black",
-    "vent": "fpv:block/station_vent",
-    "led_off": "fpv:block/station_led_off",
-    "hazard": "fpv:block/station_hazard",
-    "clean": "fpv:block/station_panel_clean",
     "lens": "fpv:item/material/lens",
-    "dark": "fpv:item/material/metal_dark",
-    "radar": "fpv:block/station_screen_radar",
-    "rubber": "fpv:item/material/rubber"
+    "panel": "fpv:block/station_panel",
+    "dark": "fpv:item/material/metal_dark"
   },
   "elements": [
     {
@@ -352,22 +353,22 @@
       ],
       "faces": {
         "north": {
-          "texture": "#panel"
+          "texture": "#panel_white"
         },
         "south": {
-          "texture": "#panel"
+          "texture": "#panel_white"
         },
         "east": {
-          "texture": "#panel"
+          "texture": "#panel_white"
         },
         "west": {
-          "texture": "#panel"
+          "texture": "#panel_white"
         },
         "up": {
-          "texture": "#panel"
+          "texture": "#panel_white"
         },
         "down": {
-          "texture": "#panel"
+          "texture": "#panel_white"
         }
       }
     },

@@ -20,8 +20,6 @@ public class ModBlocks {
     public static final DeferredHolder<Block, Block> CONTROL_STATION = register("control_station",
         () -> new ControlStationBlock(BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(2.5f).sound(SoundType.METAL).requiresCorrectToolForDrops().noOcclusion()));
 
-    public static final DeferredHolder<Block, Block> KAMIKAZE_STATION = register("kamikaze_station",
-        () -> new KamikazeStationBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_RED).strength(2.5f).sound(SoundType.METAL).requiresCorrectToolForDrops().noOcclusion()));
 
     public static final DeferredHolder<Block, Block> ASSEMBLY_STATION = register("assembly_station",
         () -> new org.restor.fpv.assembly.AssemblyStationBlock(BlockBehaviour.Properties.of().mapColor(MapColor.WOOD).strength(2.5f).sound(SoundType.WOOD).requiresCorrectToolForDrops().noOcclusion()));
@@ -39,8 +37,6 @@ public class ModBlocks {
         () -> new ChargingStationBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_LIGHT_BLUE).strength(2.5f).sound(SoundType.METAL).requiresCorrectToolForDrops().noOcclusion()
             .lightLevel(state -> state.getValue(ChargingStationBlock.CHARGING) ? 7 : 0)));
 
-    public static final DeferredHolder<Block, Block> DRONE_NEST = register("drone_nest",
-        () -> new DroneNestBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLACK).strength(4f).sound(SoundType.METAL).requiresCorrectToolForDrops().noOcclusion()));
 
     public static final DeferredHolder<Block, Block> DRONE_DETECTOR = register("drone_detector",
         () -> new DroneDetectorBlock(BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(3f).sound(SoundType.METAL).requiresCorrectToolForDrops().noOcclusion()
@@ -50,8 +46,9 @@ public class ModBlocks {
         () -> new DroneJammerBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_PURPLE).strength(3f).sound(SoundType.METAL).requiresCorrectToolForDrops().noOcclusion()
             .lightLevel(state -> state.getValue(DroneJammerBlock.POWERED) ? 5 : 0)));
 
-    public static final DeferredHolder<Block, Block> GUARD_STATION = register("guard_station",
-        () -> new GuardStationBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_LIGHT_GRAY).strength(3f).sound(SoundType.METAL).requiresCorrectToolForDrops().noOcclusion()));
+
+    public static final DeferredHolder<Block, Block> LAUNCH_BOX = register("launch_box",
+        () -> new LaunchBoxBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_GREEN).strength(4f).sound(SoundType.METAL).requiresCorrectToolForDrops().noOcclusion()));
 
     // No block item: a pile only exists where a component was set down.
     public static final DeferredHolder<Block, PartsPileBlock> PARTS_PILE = BLOCKS.register("parts_pile",

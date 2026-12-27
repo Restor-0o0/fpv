@@ -3,7 +3,7 @@
   "pattern": [
     "CRC",
     "IBI",
-    "SSS"
+    "TST"
   ],
   "key": {
     "C": {
@@ -18,11 +18,14 @@
     "B": {
       "item": "fpv:battery_4s_1300"
     },
+    "T": {
+      "item": "minecraft:tnt"
+    },
     "S": {
       "item": "minecraft:smooth_stone"
     }
   },
   "result": {
-    "id": "fpv:drone_nest"
+    "id": "fpv:launch_box"
   }
 }

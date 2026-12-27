@@ -2,19 +2,20 @@
   "parent": "minecraft:block/block",
   "textures": {
     "particle": "fpv:block/station_panel",
-    "panel": "fpv:block/station_panel",
-    "led_green": "fpv:block/station_led_green",
-    "metal": "fpv:block/station_panel_light",
-    "yellow": "fpv:item/material/paint_yellow",
-    "screen": "fpv:block/station_screen_terminal",
     "steel": "fpv:item/material/metal_brushed",
-    "black": "fpv:item/material/plastic_black",
+    "yellow": "fpv:item/material/paint_yellow",
     "vent": "fpv:block/station_vent",
-    "hazard": "fpv:block/station_hazard",
-    "clean": "fpv:block/station_panel_clean",
-    "dark": "fpv:item/material/metal_dark",
+    "metal": "fpv:block/station_panel_light",
     "led_cyan": "fpv:block/station_led_cyan",
-    "rubber": "fpv:item/material/rubber"
+    "rubber": "fpv:item/material/rubber",
+    "black": "fpv:item/material/plastic_black",
+    "panel": "fpv:block/station_panel",
+    "clean": "fpv:block/station_panel_clean",
+    "hazard": "fpv:block/station_hazard",
+    "screen": "fpv:block/station_screen_terminal",
+    "led_green": "fpv:block/station_led_green",
+    "dark": "fpv:item/material/metal_dark",
+    "panel_yellow": "fpv:block/station_panel_yellow"
   },
   "elements": [
     {
@@ -388,22 +389,22 @@
       ],
       "faces": {
         "north": {
-          "texture": "#panel"
+          "texture": "#panel_yellow"
         },
         "south": {
-          "texture": "#panel"
+          "texture": "#panel_yellow"
         },
         "east": {
-          "texture": "#panel"
+          "texture": "#panel_yellow"
         },
         "west": {
-          "texture": "#panel"
+          "texture": "#panel_yellow"
         },
         "up": {
-          "texture": "#panel"
+          "texture": "#panel_yellow"
         },
         "down": {
-          "texture": "#panel"
+          "texture": "#panel_yellow"
         }
       }
     },

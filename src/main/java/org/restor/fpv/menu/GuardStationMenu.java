@@ -8,11 +8,11 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
-import org.restor.fpv.block.entity.GuardStationBlockEntity;
+import org.restor.fpv.block.entity.LaunchBoxBlockEntity;
 import org.restor.fpv.item.DroneItem;
 
 public class GuardStationMenu extends AbstractContainerMenu {
-    private static final int SLOTS = GuardStationBlockEntity.SLOTS;
+    private static final int SLOTS = LaunchBoxBlockEntity.SLOTS;
 
     private final Container container;
 
