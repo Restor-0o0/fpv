@@ -121,8 +121,8 @@ public class RoverRenderer<T extends net.minecraft.world.entity.Entity & RoverUn
         poseStack.scale(scale, scale, scale);
 
         poseStack.pushPose();
-        float pitch = rover.getBodyPitch();
-        float roll = rover.getBodyRoll();
+        float pitch = rover.getBodyPitch(partialTick);
+        float roll = rover.getBodyRoll(partialTick);
         if (Math.abs(pitch) > 0.01f) poseStack.mulPose(Axis.XP.rotationDegrees(pitch));
         if (Math.abs(roll) > 0.01f) poseStack.mulPose(Axis.ZP.rotationDegrees(roll));
         buffer.item(rover.isBoat() ? boatHullStack : rover.isTracked() ? trackedHullStack : chassisStack,
