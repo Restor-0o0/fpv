@@ -25,11 +25,17 @@ public final class RemoteChunkStream {
         if (r == 0) { clear(sl); return; }
         // Vanilla keeps re-centering the client's chunk cache on the pilot's body; while the
         // camera is on the craft the cache must stay centred on the craft.
-        pilot.connection.send(new ClientboundSetChunkCacheCenterPacket(center.x(), center.z()));
-        lastCenter = center.pack();
+        long centerKey = center.pack();
+        if (centerKey != lastCenter) {
+            pilot.connection.send(new ClientboundSetChunkCacheCenterPacket(center.x(), center.z()));
+            lastCenter = centerKey;
+        }
         int budget = baseBudget;
         float mspt = org.restor.fpv.ServerTickMonitor.msptTenths() / 10f;
-        if (mspt > 50f) budget = Mth.clamp(Math.round(baseBudget * mspt / 50f), baseBudget, 64);
+        // Sending a burst of full chunk packets stalls the integrated server and the client;
+        // keep the stream smooth and back off further when the server is already overloaded.
+        if (mspt > 45f) budget = Math.max(1, baseBudget / 2);
+        else if (mspt > 30f) budget = Math.max(2, baseBudget - 1);
         int sent = 0;
         ring:
         for (int d = 0; d <= r; d++) {
