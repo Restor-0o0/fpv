@@ -424,10 +424,62 @@ public final class WeaponSupport {
         }
 
         private static void ensureStack(Class<?> gun, ItemStack stack, ServerLevel level, ServerPlayer player) throws Exception {
+            try {
+                java.lang.reflect.Method m = gun.getMethod("inventoryTick", ItemStack.class,
+                    ServerLevel.class, net.minecraft.world.entity.Entity.class,
+                    net.minecraft.world.entity.EquipmentSlot.class);
+                m.invoke(stack.getItem(), stack, level, player,
+                    net.minecraft.world.entity.EquipmentSlot.MAINHAND);
+                return;
+            } catch (NoSuchMethodException ignored) {
+                // Older Point Blank builds used the slot-indexed tick signature.
+            }
             int slot = selectedSlot(player);
             java.lang.reflect.Method m = gun.getMethod("inventoryTick", ItemStack.class,
                 net.minecraft.world.level.Level.class, net.minecraft.world.entity.Entity.class, int.class, boolean.class);
             m.invoke(stack.getItem(), stack, level, player, slot, false);
+        }
+
+        /** Point Blank changed its fire-request handler signatures between 2.0 and 2.2 (extra
+         *  alternate-muzzle flag and trailing shell ejection data), so fill arguments by type. */
+        private static void invokeFireHandler(Class<?> gun, boolean projectile, ItemStack target,
+                                              ServerPlayer player, Object fm, Object stackId, int slot,
+                                              Vec3 origin, Vec3 nd, long seed) throws Exception {
+            String name = projectile ? "handleClientProjectileFireRequest" : "handleClientHitScanFireRequest";
+            java.lang.reflect.Method best = null;
+            int preferred = projectile ? 15 : 9;
+            for (java.lang.reflect.Method m : gun.getMethods()) {
+                if (!m.getName().equals(name)) continue;
+                if (best == null || Math.abs(m.getParameterCount() - preferred)
+                        < Math.abs(best.getParameterCount() - preferred)) {
+                    best = m;
+                }
+            }
+            if (best == null) throw new NoSuchMethodException(name);
+            Class<?>[] types = best.getParameterTypes();
+            Object[] args = new Object[types.length];
+            int ints = 0, bools = 0, doubles = 0;
+            double[] dvals = {origin.x, origin.y, origin.z, nd.x, nd.y, nd.z};
+            for (int i = 0; i < types.length; i++) {
+                Class<?> t = types[i];
+                if (t == ServerPlayer.class) args[i] = player;
+                else if (t.isInstance(fm)) args[i] = fm;
+                else if (t == java.util.UUID.class) args[i] = stackId;
+                else if (t == int.class) {
+                    int k = ints++;
+                    args[i] = k == 0 ? slot : (k == 1 ? 0 : -1);
+                } else if (t == boolean.class) {
+                    args[i] = bools++ == 0;
+                } else if (t == long.class) {
+                    args[i] = seed;
+                } else if (t == double.class) {
+                    args[i] = doubles < dvals.length ? dvals[doubles] : 0.0;
+                    doubles++;
+                } else {
+                    args[i] = null;
+                }
+            }
+            best.invoke(target.getItem(), args);
         }
 
         private static boolean hasProjectile(Class<?> gun, ItemStack stack, Object fireMode) throws Exception {
@@ -468,6 +520,8 @@ public final class WeaponSupport {
         }
 
         @Override public String id() { return "fpv:pointblank"; }
+
+        @Override public boolean authoritative() { return true; }
 
         @Override public boolean supports(ItemStack weapon, ItemStack ammo) {
             return gunClass(weapon) != null;
@@ -512,19 +566,7 @@ public final class WeaponSupport {
                 player.setYRot(yaw);
                 player.setXRot(pitch);
                 long seed = new java.util.Random().nextLong();
-                if (projectile) {
-                    java.lang.reflect.Method h = gun.getMethod("handleClientProjectileFireRequest",
-                        ServerPlayer.class, fm.getClass(), java.util.UUID.class, int.class, int.class, boolean.class,
-                        double.class, double.class, double.class, double.class, double.class, double.class,
-                        int.class, long.class);
-                    h.invoke(useStack.getItem(), player, fm, stackId, slot, 0, true,
-                        origin.x, origin.y, origin.z, nd.x, nd.y, nd.z, -1, seed);
-                } else {
-                    java.lang.reflect.Method h = gun.getMethod("handleClientHitScanFireRequest",
-                        ServerPlayer.class, fm.getClass(), java.util.UUID.class, int.class, int.class,
-                        boolean.class, boolean.class, long.class);
-                    h.invoke(useStack.getItem(), player, fm, stackId, slot, 0, true, false, seed);
-                }
+                invokeFireHandler(gun, projectile, useStack, player, fm, stackId, slot, origin, nd, seed);
                 after = player.getMainHandItem().copy();
                 int afterAmmo = ammo(gun, after, fm);
                 int cap = maxAmmo(gun, after, fm);
@@ -561,6 +603,8 @@ public final class WeaponSupport {
             ItemStack savedTemp = player.getInventory().getItem(tempSlot).copy();
             try {
                 player.setItemInHand(InteractionHand.MAIN_HAND, useStack);
+                // Point Blank refuses to reload when the offhand is occupied.
+                player.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);
                 ensureStack(gun, useStack, level, player);
                 Object fm = fireMode(gun, useStack);
                 if (fm == null) {
