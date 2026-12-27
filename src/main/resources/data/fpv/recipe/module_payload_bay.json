@@ -6,15 +6,9 @@
     "ICI"
   ],
   "key": {
-    "I": {
-      "item": "minecraft:iron_ingot"
-    },
-    "S": {
-      "item": "minecraft:leather"
-    },
-    "C": {
-      "item": "minecraft:chest"
-    }
+    "I": "minecraft:iron_ingot",
+    "S": "minecraft:leather",
+    "C": "minecraft:chest"
   },
   "result": {
     "id": "fpv:module_payload_bay"

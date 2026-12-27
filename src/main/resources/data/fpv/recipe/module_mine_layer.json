@@ -6,18 +6,10 @@
     "IHI"
   ],
   "key": {
-    "I": {
-      "item": "minecraft:iron_ingot"
-    },
-    "M": {
-      "item": "fpv:mine_ap"
-    },
-    "R": {
-      "item": "minecraft:redstone"
-    },
-    "H": {
-      "item": "minecraft:hopper"
-    }
+    "I": "minecraft:iron_ingot",
+    "M": "fpv:mine_ap",
+    "R": "minecraft:redstone",
+    "H": "minecraft:hopper"
   },
   "result": {
     "id": "fpv:module_mine_layer"

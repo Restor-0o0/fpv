@@ -6,21 +6,11 @@
     "CRC"
   ],
   "key": {
-    "Q": {
-      "item": "minecraft:quartz"
-    },
-    "T": {
-      "item": "minecraft:tripwire_hook"
-    },
-    "H": {
-      "item": "fpv:warhead_he"
-    },
-    "C": {
-      "item": "minecraft:copper_ingot"
-    },
-    "R": {
-      "item": "minecraft:redstone"
-    }
+    "Q": "minecraft:quartz",
+    "T": "minecraft:tripwire_hook",
+    "H": "fpv:warhead_he",
+    "C": "minecraft:copper_ingot",
+    "R": "minecraft:redstone"
   },
   "result": {
     "id": "fpv:warhead_proximity"

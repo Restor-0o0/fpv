@@ -6,15 +6,9 @@
     "III"
   ],
   "key": {
-    "I": {
-      "item": "minecraft:iron_ingot"
-    },
-    "G": {
-      "item": "minecraft:gunpowder"
-    },
-    "R": {
-      "item": "minecraft:redstone"
-    }
+    "I": "minecraft:iron_ingot",
+    "G": "minecraft:gunpowder",
+    "R": "minecraft:redstone"
   },
   "result": {
     "id": "fpv:mine_ap",

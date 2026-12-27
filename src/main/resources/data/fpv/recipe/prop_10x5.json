@@ -6,12 +6,8 @@
     " S "
   ],
   "key": {
-    "S": {
-      "item": "minecraft:stick"
-    },
-    "C": {
-      "item": "minecraft:copper_ingot"
-    }
+    "S": "minecraft:stick",
+    "C": "minecraft:copper_ingot"
   },
   "result": {
     "id": "fpv:prop_10x5",

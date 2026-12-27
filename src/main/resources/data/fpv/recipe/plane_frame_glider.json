@@ -6,15 +6,9 @@
     "S S"
   ],
   "key": {
-    "S": {
-      "item": "minecraft:stick"
-    },
-    "P": {
-      "item": "minecraft:oak_planks"
-    },
-    "W": {
-      "item": "minecraft:white_wool"
-    }
+    "S": "minecraft:stick",
+    "P": "minecraft:oak_planks",
+    "W": "minecraft:white_wool"
   },
   "result": {
     "id": "fpv:plane_frame_glider"

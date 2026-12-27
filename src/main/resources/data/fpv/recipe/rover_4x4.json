@@ -6,12 +6,8 @@
     " W "
   ],
   "key": {
-    "W": {
-      "item": "fpv:rover_wheel"
-    },
-    "C": {
-      "item": "fpv:rover_chassis"
-    }
+    "W": "fpv:rover_wheel",
+    "C": "fpv:rover_chassis"
   },
   "result": {
     "id": "fpv:rover_4x4"

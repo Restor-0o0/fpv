@@ -6,15 +6,9 @@
     "III"
   ],
   "key": {
-    "I": {
-      "item": "minecraft:iron_ingot"
-    },
-    "P": {
-      "item": "minecraft:spruce_planks"
-    },
-    "C": {
-      "item": "minecraft:chest"
-    }
+    "I": "minecraft:iron_ingot",
+    "P": "minecraft:spruce_planks",
+    "C": "minecraft:chest"
   },
   "result": {
     "id": "fpv:plane_frame_carrier"

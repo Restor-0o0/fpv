@@ -6,12 +6,8 @@
     "S S"
   ],
   "key": {
-    "S": {
-      "item": "minecraft:feather"
-    },
-    "I": {
-      "item": "minecraft:iron_ingot"
-    }
+    "S": "minecraft:feather",
+    "I": "minecraft:iron_ingot"
   },
   "result": {
     "count": 4,
