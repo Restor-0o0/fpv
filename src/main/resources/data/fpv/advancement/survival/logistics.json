@@ -22,7 +22,6 @@
         "items": [
           {
             "items": [
-              "fpv:charging_station"
             ]
           }
         ]
@@ -31,7 +30,6 @@
   },
   "rewards": {
     "recipes": [
-      "fpv:launch_box",
       "fpv:module_storage",
       "fpv:module_payload_bay"
     ]

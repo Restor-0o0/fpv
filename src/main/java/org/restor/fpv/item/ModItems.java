@@ -130,30 +130,4 @@ public class ModItems {
 
     public static final DeferredHolder<Item, Item> NO_GOGGLES_FLAG = ITEMS.register("no_goggles_flag",
         () -> new NoGogglesFlagItem(new Item.Properties().stacksTo(1)));
-
-    // Spawn eggs for the hostile NPC drones (FPV_IDEAS §3) — gunmetal shell, LED-coloured spots.
-    public static final DeferredHolder<Item, Item> HOSTILE_DRONE_SPAWN_EGG = ITEMS.register("hostile_drone_spawn_egg",
-        () -> new DeferredSpawnEggItem(ModEntities.HOSTILE_DRONE,
-            0x2A2A30, 0xE02020, new Item.Properties()));
-    public static final DeferredHolder<Item, Item> PATROL_DRONE_SPAWN_EGG = ITEMS.register("patrol_drone_spawn_egg",
-        () -> new DeferredSpawnEggItem(ModEntities.PATROL_DRONE,
-            0x2A2A30, 0xFF9E1A, new Item.Properties()));
-    public static final DeferredHolder<Item, Item> INTERCEPTOR_DRONE_SPAWN_EGG = ITEMS.register("interceptor_drone_spawn_egg",
-        () -> new DeferredSpawnEggItem(ModEntities.INTERCEPTOR_DRONE,
-            0x2A2A30, 0x2673FF, new Item.Properties()));
-    public static final DeferredHolder<Item, Item> BOMBER_DRONE_SPAWN_EGG = ITEMS.register("bomber_drone_spawn_egg",
-        () -> new DeferredSpawnEggItem(ModEntities.BOMBER_DRONE,
-            0x2A2A30, 0x8C5A1E, new Item.Properties()));
-    public static final DeferredHolder<Item, Item> ROCKET_DRONE_SPAWN_EGG = ITEMS.register("rocket_drone_spawn_egg",
-        () -> new DeferredSpawnEggItem(ModEntities.ROCKET_DRONE,
-            0x2A2A30, 0xE0561A, new Item.Properties()));
-    public static final DeferredHolder<Item, Item> SCOUT_DRONE_SPAWN_EGG = ITEMS.register("scout_drone_spawn_egg",
-        () -> new DeferredSpawnEggItem(ModEntities.SCOUT_DRONE,
-            0x2A2A30, 0x7BE05A, new Item.Properties()));
-    public static final DeferredHolder<Item, Item> JAMMER_DRONE_SPAWN_EGG = ITEMS.register("jammer_drone_spawn_egg",
-        () -> new DeferredSpawnEggItem(ModEntities.JAMMER_DRONE,
-            0x2A2A30, 0xB05AE0, new Item.Properties()));
-    public static final DeferredHolder<Item, Item> VILLAGE_DRONE_SPAWN_EGG = ITEMS.register("village_drone_spawn_egg",
-        () -> new DeferredSpawnEggItem(ModEntities.VILLAGE_DRONE,
-            0x3A4A5A, 0x5AE0D0, new Item.Properties()));
 }

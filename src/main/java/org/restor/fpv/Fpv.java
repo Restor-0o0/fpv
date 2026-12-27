@@ -149,22 +149,10 @@ public class Fpv {
             .icon(() -> new ItemStack(ModBlocks.ASSEMBLY_STATION.get()))
             .displayItems((params, output) -> {
                 output.accept(ModBlocks.ASSEMBLY_STATION.get());
-                output.accept(ModBlocks.CONTROL_STATION.get());
-                output.accept(ModBlocks.LAUNCH_BOX.get());
                 output.accept(ModBlocks.RACE_START.get());
                 output.accept(ModBlocks.RACE_FINISH.get());
                 output.accept(ModBlocks.RACE_GATE.get());
-                output.accept(ModBlocks.CHARGING_STATION.get());
                 output.accept(ModBlocks.DRONE_DETECTOR.get());
-                output.accept(ModBlocks.DRONE_JAMMER.get());
-                output.accept(ModItems.HOSTILE_DRONE_SPAWN_EGG.get());
-                output.accept(ModItems.PATROL_DRONE_SPAWN_EGG.get());
-                output.accept(ModItems.INTERCEPTOR_DRONE_SPAWN_EGG.get());
-                output.accept(ModItems.BOMBER_DRONE_SPAWN_EGG.get());
-                output.accept(ModItems.ROCKET_DRONE_SPAWN_EGG.get());
-                output.accept(ModItems.SCOUT_DRONE_SPAWN_EGG.get());
-                output.accept(ModItems.JAMMER_DRONE_SPAWN_EGG.get());
-                output.accept(ModItems.VILLAGE_DRONE_SPAWN_EGG.get());
             })
             .build());
     public Fpv(IEventBus modEventBus, ModContainer container) {

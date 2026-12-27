@@ -37,7 +37,7 @@ public class RaceGateBlock extends BaseEntityBlock {
         return CODEC;
     }
 
-    public static final float FRAME_RADIUS = 0.32f;
+    public static final float FRAME_RADIUS = 0.24f;
     public static final DirectionProperty FACING = BlockStateProperties.FACING;
 
     public RaceGateBlock(Properties props) {

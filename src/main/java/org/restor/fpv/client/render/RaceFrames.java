@@ -42,19 +42,39 @@ public final class RaceFrames {
                            float thickness, float[] main, float[] alt, float alpha) {
         Vector3f[] axes = basis(normal);
         Vector3f right = axes[0], up = axes[1], n = axes[2];
-        Vector3f ex = new Vector3f(right).mul(thickness);
-        Vector3f ey = new Vector3f(up).mul(thickness);
-        Vector3f ez = new Vector3f(n).mul(thickness);
-        float outer = half + thickness;
-        float inner = Math.max(0.01f, half - thickness);
-        float band = Math.max(0.55f, half * 0.3f);
-
-        // The horizontals run the full width and the uprights butt into them, so no two
-        // boxes share a face and nothing z-fights along the corners.
-        bar(vc, m, at(center, right, up, -outer, -half), at(center, right, up, outer, -half), ey, ez, band, main, alt, alpha);
-        bar(vc, m, at(center, right, up, -outer, half), at(center, right, up, outer, half), ey, ez, band, main, alt, alpha);
-        bar(vc, m, at(center, right, up, -half, -inner), at(center, right, up, -half, inner), ex, ez, band, alt, main, alpha);
-        bar(vc, m, at(center, right, up, half, -inner), at(center, right, up, half, inner), ex, ez, band, alt, main, alpha);
+        // Dark structural frame with a glowing colour strip along the inner rim and brighter corner caps.
+        float beam = Math.max(0.10f, thickness * 0.62f);
+        float strip = Math.max(0.045f, beam * 0.42f);
+        float depth = beam * 0.95f;
+        float[] frame = { 0.11f, 0.13f, 0.16f };
+        Vector3f crossH = new Vector3f(up).mul(beam);
+        Vector3f crossN = new Vector3f(n).mul(depth);
+        Vector3f along = new Vector3f(right).mul(half + beam);
+        Vector3f sideV = new Vector3f(up).mul(half - beam);
+        Vector3f sideH = new Vector3f(right).mul(beam);
+        box(vc, m, at(center, right, up, 0, -half), along, crossH, crossN, frame[0], frame[1], frame[2], alpha);
+        box(vc, m, at(center, right, up, 0, half), along, crossH, crossN, frame[0], frame[1], frame[2], alpha);
+        box(vc, m, at(center, right, up, -half, 0), sideH, sideV, crossN, frame[0], frame[1], frame[2], alpha);
+        box(vc, m, at(center, right, up, half, 0), sideH, sideV, crossN, frame[0], frame[1], frame[2], alpha);
+        float stripPos = half - beam - strip * 0.8f;
+        Vector3f stripAlong = new Vector3f(right).mul(half - beam - strip);
+        Vector3f stripV = new Vector3f(up).mul(half - beam - strip);
+        Vector3f stripH = new Vector3f(up).mul(strip);
+        Vector3f stripSide = new Vector3f(right).mul(strip);
+        Vector3f stripN = new Vector3f(n).mul(depth * 0.9f);
+        box(vc, m, at(center, right, up, 0, -stripPos), stripAlong, stripH, stripN, main[0], main[1], main[2], alpha);
+        box(vc, m, at(center, right, up, 0, stripPos), stripAlong, stripH, stripN, main[0], main[1], main[2], alpha);
+        box(vc, m, at(center, right, up, -stripPos, 0), stripSide, stripV, stripN, main[0], main[1], main[2], alpha);
+        box(vc, m, at(center, right, up, stripPos, 0), stripSide, stripV, stripN, main[0], main[1], main[2], alpha);
+        Vector3f capH = new Vector3f(right).mul(beam * 1.32f);
+        Vector3f capV = new Vector3f(up).mul(beam * 1.32f);
+        Vector3f capN = new Vector3f(n).mul(depth * 1.08f);
+        for (int sx = -1; sx <= 1; sx += 2) {
+            for (int sy = -1; sy <= 1; sy += 2) {
+                box(vc, m, at(center, right, up, sx * half, sy * half), capH, capV, capN,
+                    alt[0], alt[1], alt[2], alpha);
+            }
+        }
     }
 
     public static void ribbon(VertexConsumer vc, Matrix4f m, List<Vector3f> points, float radius,

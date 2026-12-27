@@ -38,7 +38,6 @@
       "fpv:battery_6s_1100",
       "fpv:vtx_800mw",
       "fpv:fc_h7",
-      "fpv:control_station",
       "fpv:module_payload_bay",
       "fpv:module_storage",
       "fpv:drop_charge",

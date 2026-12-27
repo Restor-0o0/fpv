@@ -76,7 +76,7 @@ public final class CommonConfig {
         BUILDER.pop();
 
         BUILDER.push("anti_drone");
-        DETECTOR_RADIUS = BUILDER.defineInRange("detectorRadius", 32.0, 4.0, 128.0);
+        DETECTOR_RADIUS = BUILDER.defineInRange("detectorRadius", 96.0, 4.0, 192.0);
         DETECTOR_SCAN_INTERVAL_TICKS = BUILDER.defineInRange("detectorScanIntervalTicks", 10, 5, 200);
         JAMMER_RADIUS = BUILDER.defineInRange("jammerRadius", 24.0, 4.0, 128.0);
         JAMMER_SCAN_INTERVAL_TICKS = BUILDER.defineInRange("jammerScanIntervalTicks", 10, 5, 200);
