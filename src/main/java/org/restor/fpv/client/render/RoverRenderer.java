@@ -25,25 +25,17 @@ public class RoverRenderer<T extends net.minecraft.world.entity.Entity & RoverUn
         {  6.2f, -3.0f,  4.0f, 0f },   // rear-right
     };
 
-    private final ItemStack chassisStack;
-    private final ItemStack trackedHullStack;
-    private final ItemStack boatHullStack;
-    private final ItemStack wheelStack;
-    private final ItemStack cameraStack;
-    private final ItemStack mastStack;
-    private final ItemStack basketStack;
-    private final ItemStack mountStack;
+    private ItemStack chassisStack;
+    private ItemStack trackedHullStack;
+    private ItemStack boatHullStack;
+    private ItemStack wheelStack;
+    private ItemStack cameraStack;
+    private ItemStack mastStack;
+    private ItemStack basketStack;
+    private ItemStack mountStack;
 
     public RoverRenderer(EntityRendererProvider.Context ctx) {
         super(ctx);
-        this.chassisStack = new ItemStack(ModItems.ROVER_CHASSIS.get());
-        this.trackedHullStack = new ItemStack(ModItems.ROVER_TRACKED.get());
-        this.boatHullStack = new ItemStack(ModItems.DRONE_BOAT.get());
-        this.wheelStack = new ItemStack(ModItems.ROVER_WHEEL.get());
-        this.cameraStack = new ItemStack(ModItems.ROVER_CAMERA.get());
-        this.mastStack = new ItemStack(ModItems.ROVER_MAST.get());
-        this.basketStack = new ItemStack(ModItems.ROVER_CARGO_BASKET.get());
-        this.mountStack = new ItemStack(ModItems.ROVER_WEAPON_MOUNT.get());
     }
 
     @Override
@@ -94,8 +86,22 @@ public class RoverRenderer<T extends net.minecraft.world.entity.Entity & RoverUn
         poseStack.popPose();
     }
 
+    private void ensureStacks() {
+        if (chassisStack == null || trackedHullStack == null || boatHullStack == null || wheelStack == null || cameraStack == null || mastStack == null || basketStack == null || mountStack == null) {
+            chassisStack = new ItemStack(ModItems.ROVER_CHASSIS.get());
+            trackedHullStack = new ItemStack(ModItems.ROVER_TRACKED.get());
+            boatHullStack = new ItemStack(ModItems.DRONE_BOAT.get());
+            wheelStack = new ItemStack(ModItems.ROVER_WHEEL.get());
+            cameraStack = new ItemStack(ModItems.ROVER_CAMERA.get());
+            mastStack = new ItemStack(ModItems.ROVER_MAST.get());
+            basketStack = new ItemStack(ModItems.ROVER_CARGO_BASKET.get());
+            mountStack = new ItemStack(ModItems.ROVER_WEAPON_MOUNT.get());
+        }
+    }
+
     private void render(RoverUnit rover, float partialTick, PoseStack poseStack,
                         SubmitBuffers buffer, int packedLight) {
+        ensureStacks();
         net.minecraft.world.entity.Entity entity = (net.minecraft.world.entity.Entity) rover;
         Minecraft mc = Minecraft.getInstance();
         boolean localRider = mc.player != null && (mc.player.getVehicle() == entity
