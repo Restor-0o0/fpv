@@ -465,6 +465,11 @@ public class AssemblyStationScreen extends AbstractContainerScreen<AssemblyStati
             g.drawString(font, Component.translatable("screen.fpv.assembly.bay_short"), 264, 158, muted, false);
         }
         g.drawString(font, Component.translatable("screen.fpv.assembly.repair_short"), 374, 158, muted, false);
+        if (isShown(AssemblyStationMenu.SLOT_ROCKET_LOADER)) {
+            g.drawString(font, Component.translatable("screen.fpv.assembly.rocket_status",
+                menu.loadedRockets(), org.restor.fpv.entity.DroneEntity.MAX_ROCKETS),
+                32, 127, 0xFFFF9F43, false);
+        }
     }
 
     private Component repairTargetName(ComponentType type, int index) {
@@ -507,6 +512,7 @@ public class AssemblyStationScreen extends AbstractContainerScreen<AssemblyStati
             case AssemblyStationMenu.SLOT_FIRMWARE -> 0xFF7BE08A;
             case AssemblyStationMenu.SLOT_VTX -> 0xFF8FC2FF;
             case AssemblyStationMenu.SLOT_FC -> 0xFFC7A0FF;
+            case AssemblyStationMenu.SLOT_ROCKET_LOADER -> 0xFFFF7A45;
             case AssemblyStationMenu.SLOT_REPAIR_MATERIAL -> 0xFF5FA8D3;
             case AssemblyStationMenu.SLOT_RESULT -> 0xFF66CC66;
             case AssemblyStationMenu.SLOT_CARD_IN, AssemblyStationMenu.SLOT_CARD_OUT -> 0xFFD9A05B;
@@ -553,6 +559,7 @@ public class AssemblyStationScreen extends AbstractContainerScreen<AssemblyStati
             case AssemblyStationMenu.SLOT_FIRMWARE -> new ItemStack(ModComponents.FIRMWARE_COMPANION.get());
             case AssemblyStationMenu.SLOT_VTX -> new ItemStack(ModComponents.VTX_200MW.get());
             case AssemblyStationMenu.SLOT_FC -> new ItemStack(ModComponents.FC_F411.get());
+            case AssemblyStationMenu.SLOT_ROCKET_LOADER -> new ItemStack(ModItems.MINI_ROCKET.get());
             case AssemblyStationMenu.SLOT_REPAIR_MATERIAL -> {
                 Item material = menu.repairMaterial();
                 yield new ItemStack(material != null ? material : Items.IRON_INGOT);
@@ -615,6 +622,8 @@ public class AssemblyStationScreen extends AbstractContainerScreen<AssemblyStati
             case AssemblyStationMenu.SLOT_FIRMWARE -> Component.translatable("screen.fpv.assembly.hint.firmware");
             case AssemblyStationMenu.SLOT_VTX -> Component.translatable("screen.fpv.assembly.hint.video_transmitter");
             case AssemblyStationMenu.SLOT_FC -> Component.translatable("screen.fpv.assembly.hint.controller");
+            case AssemblyStationMenu.SLOT_ROCKET_LOADER ->
+                Component.translatable("screen.fpv.assembly.hint.rockets");
             case AssemblyStationMenu.SLOT_REPAIR_MATERIAL ->
                 Component.translatable("screen.fpv.assembly.hint.repair");
             case AssemblyStationMenu.SLOT_CARD_IN, AssemblyStationMenu.SLOT_CARD_OUT ->

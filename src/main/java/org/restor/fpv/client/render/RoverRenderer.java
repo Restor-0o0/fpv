@@ -113,33 +113,59 @@ public class RoverRenderer<T extends net.minecraft.world.entity.Entity & RoverUn
         } else {
             renderCargoItem(entity.getSlotItem(0), poseStack, buffer, packedLight, 8f, entity.isBoat() ? 6.0f : 7.62f, 9.8f);
         }
-        // Extra equipment modules: rocket pods and warheads ride on the deck; the mine layer is a rear dispenser.
+        // Extra equipment modules: rocket pods sit on the deck, warheads keep their rack,
+        // and the mine layer hangs off the rear hull on its cradle (not on the wheels).
         {
-            int extraIndex = 0;
             float deckY = entity.isBoat() ? 8.8f : entity.isTracked() ? 8.9f : 7.8f;
+            float deckBase = (deckY - 8f) / 16f;
+            float hullRear = entity.isBoat() ? 0.5625f : entity.isTracked() ? 0.556f : 0.414f;
+            int mineCount = 0;
+            int rocketCount = 0;
+            for (int mi = 0; mi < 2; mi++) {
+                ItemStack modStack = entity.getSlotItem(mi);
+                if (modStack.isEmpty()) continue;
+                if (modStack.is(ModItems.MODULE_MINE_LAYER.get())) mineCount++;
+                else if (modStack.is(org.restor.fpv.component.ModComponents.MODULE_ROCKET_POD.get())) rocketCount++;
+            }
+            int mineIndex = 0, rocketIndex = 0, warheadIndex = 0;
             for (int mi = 0; mi < 2; mi++) {
                 ItemStack modStack = entity.getSlotItem(mi);
                 if (modStack.isEmpty()) continue;
                 if (modStack.is(ModItems.MODULE_MINE_LAYER.get())) {
+                    float ms = mineCount > 1 ? 0.64f : 0.78f;
+                    float mx = mineCount > 1 ? (mineIndex == 0 ? -0.20f : 0.20f) : 0.0f;
+                    float mz = hullRear + 0.02f + 0.29f * ms;   // open rack sits right behind the hull
                     poseStack.pushPose();
-                    poseStack.translate(0.0f, (deckY - 8f) / 16f + 0.19f, (4.2f - 8f) / 16f);
-                    poseStack.scale(0.72f, 0.72f, 0.72f);
-                    Minecraft.getInstance().getItemRenderer().renderStatic(modStack, ItemDisplayContext.NONE,
-                        packedLight, OverlayTexture.NO_OVERLAY, poseStack, buffer, null, 0);
+                    poseStack.translate(mx, deckBase + 0.325f * ms, mz);
+                    poseStack.mulPose(Axis.YP.rotationDegrees(180f));   // open side faces backwards
+                    poseStack.scale(ms, ms, ms);
+                    Minecraft.getInstance().getItemRenderer().renderStatic(modStack, ItemDisplayContext.NONE, packedLight, OverlayTexture.NO_OVERLAY, poseStack, buffer, null, 0);
                     poseStack.popPose();
+                    mineIndex++;
                     continue;
                 }
-                boolean extra = modStack.is(org.restor.fpv.component.ModComponents.MODULE_ROCKET_POD.get())
-                    || modStack.is(org.restor.fpv.component.ModComponents.MODULE_WARHEAD.get());
-                if (!extra) continue;
-                float px = extraIndex == 0 ? 4.8f : 11.2f;
-                poseStack.pushPose();
-                poseStack.translate((px - 8f) / 16f, (deckY - 8f) / 16f + 0.225f, (5.0f - 8f) / 16f + 0.03f);
-                poseStack.scale(0.62f, 0.62f, 0.62f);
-                Minecraft.getInstance().getItemRenderer().renderStatic(modStack, ItemDisplayContext.NONE,
-                    packedLight, OverlayTexture.NO_OVERLAY, poseStack, buffer, null, 0);
-                poseStack.popPose();
-                extraIndex++;
+                if (modStack.is(org.restor.fpv.component.ModComponents.MODULE_ROCKET_POD.get())) {
+                    float rs = 0.74f;
+                    float rx = rocketCount > 1 ? (rocketIndex == 0 ? -0.185f : 0.185f) : 0.0f;
+                    float rz = entity.hasCargoModule() ? -0.32f : hullRear - 0.19f;
+                    poseStack.pushPose();
+                    poseStack.translate(rx, deckBase + 0.303f * rs + 0.02f, rz);
+                    poseStack.mulPose(Axis.XP.rotationDegrees(7f));
+                    poseStack.scale(rs, rs, rs);
+                    Minecraft.getInstance().getItemRenderer().renderStatic(modStack, ItemDisplayContext.NONE, packedLight, OverlayTexture.NO_OVERLAY, poseStack, buffer, null, 0);
+                    poseStack.popPose();
+                    rocketIndex++;
+                    continue;
+                }
+                if (modStack.is(org.restor.fpv.component.ModComponents.MODULE_WARHEAD.get())) {
+                    float px = warheadIndex == 0 ? 4.8f : 11.2f;
+                    poseStack.pushPose();
+                    poseStack.translate((px - 8f) / 16f, deckBase + 0.225f, (5.0f - 8f) / 16f + 0.03f);
+                    poseStack.scale(0.62f, 0.62f, 0.62f);
+                    Minecraft.getInstance().getItemRenderer().renderStatic(modStack, ItemDisplayContext.NONE, packedLight, OverlayTexture.NO_OVERLAY, poseStack, buffer, null, 0);
+                    poseStack.popPose();
+                    warheadIndex++;
+                }
             }
         }
         if (showMastAssembly) {

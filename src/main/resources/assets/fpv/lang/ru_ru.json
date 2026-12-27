@@ -605,11 +605,11 @@
   "tooltip.fpv.mini_rocket.blast": "Радиус взрыва: %s блоков",
   "tooltip.fpv.mini_rocket.fire": "Выстрел — клавиша «Выстрел»",
   "tooltip.fpv.mini_rocket.impact": "Прямое попадание: %s урона",
-  "tooltip.fpv.mini_rocket.load": "Зарядка: шифт + ПКМ по дрону с НАР (%s направляющих)",
+  "tooltip.fpv.mini_rocket.load": "Заряжание: положите ракеты в отсек НАР на верстаке или Shift+ПКМ по дрону с блоком НАР (%s направляющих)",
   "tooltip.fpv.mini_rocket.terrain": "Пробивает до %s блоков",
   "tooltip.fpv.module.dart_gun": "§bРежим сопровождения: стреляет дротиками по враждебным мобам (рамы от 5\")",
   "tooltip.fpv.module.payload_bay": "§6Позволяет нести и сбрасывать заряды (рамы от 3.5\")",
-  "tooltip.fpv.module.rocket_pod": "§c6 мини-ракет на дронах; 4 штурмовые ракеты на модуль у роверов/катеров (8 на гусеничном). Shift+ПКМ ракетами — зарядить, пустой рукой — снять, огонь клавишей оружия",
+  "tooltip.fpv.module.rocket_pod": "§cПусковой блок РСЗО на 6 труб: 6 мини-ракет на дронах, 4 штурмовых ракеты на блок у ровера/катера (8 на гусеничном). Заряжание — слот в грузовом отсеке или отсек НАР на верстаке (либо Shift+ПКМ), огонь — клавиша стрельбы",
   "tooltip.fpv.module.storage": "§bРежим сопровождения: ящик на 9 слотов, ПКМ чтобы открыть (рамы от 3.5\")",
   "tooltip.fpv.module.targeting": "§eОткрывает ударный отсек на раме наблюдателя (рамы 8\"+)",
   "tooltip.fpv.module.warhead": "§cДетонирует при ударе в полёте (рамы от 5\")",
@@ -757,7 +757,7 @@
   "tooltip.fpv.assault_rocket.impact": "Прямое попадание: %s урона",
   "tooltip.fpv.assault_rocket.blast": "Радиус взрыва: %s блоков",
   "tooltip.fpv.assault_rocket.terrain": "Пробивает до %s блоков",
-  "tooltip.fpv.assault_rocket.load": "Зарядка: Shift+ПКМ по роверу или катеру с ракетным модулем (4 на модуль, 8 на гусеничном)",
+  "tooltip.fpv.assault_rocket.load": "Заряжание: положите ракеты в слот НАР в грузовом отсеке ровера/катера или Shift+ПКМ по машине (4 на блок, 8 на гусеничном)",
   "key.fpv.detonate_warhead": "Подорвать БЧ (ровер/катер)",
   "screen.fpv.rover_cargo.detonate_hint": "Модуль БЧ: J взрывает БЧ вместе с техникой",
   "item.fpv.sam_launcher": "Зенитный ракетный комплекс",
@@ -788,5 +788,9 @@
   "item.fpv.ags_17": "Автоматический гранатомёт АГС-17",
   "item.fpv.ammo_50bmg": "Лента .50 BMG (12,7x99)",
   "tooltip.fpv.gun.hand": "ПКМ - прицел, ЛКМ - огонь в руках; также ставится в боевой модуль",
-  "msg.fpv.gun_no_ammo": "Нет боеприпасов: %s"
+  "msg.fpv.gun_no_ammo": "Нет боеприпасов: %s",
+  "screen.fpv.rover_cargo.rocket_status": "НАР %s/%s",
+  "screen.fpv.assembly.rocket_status": "НАР %s/%s",
+  "screen.fpv.assembly.hint.rockets": "Отсек заряжания НАР (мини-ракеты)",
+  "tooltip.fpv.drone_rockets": "НАР: %s/%s"
 }

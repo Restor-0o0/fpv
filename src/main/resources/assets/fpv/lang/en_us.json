@@ -605,11 +605,11 @@
   "tooltip.fpv.mini_rocket.blast": "Blast radius: %s blocks",
   "tooltip.fpv.mini_rocket.fire": "Fire with the Fire Weapon key",
   "tooltip.fpv.mini_rocket.impact": "Direct hit: %s damage",
-  "tooltip.fpv.mini_rocket.load": "Load: sneak + right-click a drone that has a rocket pod (%s rails)",
+  "tooltip.fpv.mini_rocket.load": "Load: put rockets in the assembly bench rocket bay, or sneak + right-click a drone that has a rocket pod (%s rails)",
   "tooltip.fpv.mini_rocket.terrain": "Punches through up to %s blocks",
   "tooltip.fpv.module.dart_gun": "§bCompanion mode: shoots darts at hostile mobs (5\"+ frames)",
   "tooltip.fpv.module.payload_bay": "§6Lets the drone carry & drop charges (3.5\"+ frames)",
-  "tooltip.fpv.module.rocket_pod": "§cHolds 6 mini rockets on drones; 4 assault rockets per pod on rovers/boats (8 on tracked). Sneak + right-click with rockets to load, empty-handed to take them back, fire with the Fire Weapon key",
+  "tooltip.fpv.module.rocket_pod": "§cMLRS-style six-tube launcher: 6 mini rockets on drones, 4 assault rockets per pod on rovers/boats (8 on tracked). Load from the vehicle cargo slot or the assembly bench rocket bay (or sneak + right-click); fire with the Fire Weapon key",
   "tooltip.fpv.module.storage": "§bCompanion mode: 9-slot cargo box, right-click to open (3.5\"+ frames)",
   "tooltip.fpv.module.targeting": "§eOpens the strike bay on a spotter airframe (8\"+ frames)",
   "tooltip.fpv.module.warhead": "§cDetonates on impact once airborne (5\"+ frames)",
@@ -757,7 +757,7 @@
   "tooltip.fpv.assault_rocket.impact": "Direct hit: %s damage",
   "tooltip.fpv.assault_rocket.blast": "Blast radius: %s blocks",
   "tooltip.fpv.assault_rocket.terrain": "Punches through up to %s blocks",
-  "tooltip.fpv.assault_rocket.load": "Load: sneak + right-click a rover or boat with a rocket pod (4 per pod, 8 on tracked)",
+  "tooltip.fpv.assault_rocket.load": "Load: put rockets in the rocket slot of the rover/boat cargo bay, or sneak + right-click the vehicle (4 per pod, 8 on tracked)",
   "key.fpv.detonate_warhead": "Detonate Warhead (Rover/Boat)",
   "screen.fpv.rover_cargo.detonate_hint": "Warhead module: J detonates it together with the vehicle",
   "item.fpv.sam_launcher": "Anti-Air Missile Launcher",
@@ -788,5 +788,9 @@
   "item.fpv.ags_17": "AGS-17 Grenade Launcher",
   "item.fpv.ammo_50bmg": ".50 BMG Ammo Belt",
   "tooltip.fpv.gun.hand": "Right-click to aim; left-click to fire in hand; also mounts in a combat module",
-  "msg.fpv.gun_no_ammo": "No ammo: %s"
+  "msg.fpv.gun_no_ammo": "No ammo: %s",
+  "screen.fpv.rover_cargo.rocket_status": "RKT %s/%s",
+  "screen.fpv.assembly.rocket_status": "Rockets %s/%s",
+  "screen.fpv.assembly.hint.rockets": "Rocket pod loading bay (mini rockets)",
+  "tooltip.fpv.drone_rockets": "Rockets: %s/%s"
 }

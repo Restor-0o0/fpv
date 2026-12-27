@@ -36,6 +36,10 @@ public class ModularDroneItem extends DroneItem {
                     tooltip.add(Component.translatable("tooltip.fpv.assembly.unbalanced"));
                 }
             }
+            if (a.moduleType() == org.restor.fpv.component.ModuleType.ROCKET_POD) {
+                tooltip.add(Component.translatable("tooltip.fpv.drone_rockets",
+                    data.copyTag().getInt("RocketAmmo"), org.restor.fpv.entity.DroneEntity.MAX_ROCKETS));
+            }
             if (!a.isComplete()) tooltip.add(Component.translatable("tooltip.fpv.assembly_incomplete"));
         }
     }

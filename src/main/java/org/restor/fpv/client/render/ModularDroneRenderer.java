@@ -130,6 +130,7 @@ public class ModularDroneRenderer extends EntityRenderer<ModularDroneEntity> {
                             int light, float x, float y, float z, float spinDeg, float scale) {
         if (stack.isEmpty()) return;
         poseStack.pushPose();
+        if (stack.is(org.restor.fpv.component.ModComponents.MODULE_ROCKET_POD.get())) y -= 0.20f * scale;
         poseStack.translate(x, y, z);
         poseStack.scale(scale, scale, scale);
         if (spinDeg != 0) {

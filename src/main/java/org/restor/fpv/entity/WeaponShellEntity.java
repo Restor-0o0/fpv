@@ -53,7 +53,7 @@ public class WeaponShellEntity extends net.minecraft.world.entity.projectile.Thr
 
     @Override
     protected Item getDefaultItem() {
-        return org.restor.fpv.item.ModItems.AMMO_AGS.get();
+        return net.minecraft.world.item.Items.FIRE_CHARGE;
     }
 
     @Override

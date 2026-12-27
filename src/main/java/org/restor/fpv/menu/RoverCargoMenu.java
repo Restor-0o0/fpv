@@ -26,10 +26,16 @@ public class RoverCargoMenu extends AbstractContainerMenu {
     public static final int AMMO_SLOT = 5;
     public static final int AMMO_SLOT_COUNT = RoverUnit.AMMO_SLOT_COUNT;
     public static final int AMMO_SLOT_END = AMMO_SLOT + AMMO_SLOT_COUNT;
-    public static final int INV_START = RoverEntity.SLOT_COUNT;
+    public static final int ROCKET_SLOT = RoverEntity.SLOT_COUNT;
+    public static final int INV_START = ROCKET_SLOT + 1;
+    private static final int ROCKET_SLOT_X = 164;
+    private static final int ROCKET_SLOT_Y = 126;
 
     private final RoverUnit rover;
     private final Container[] items;
+    private final SimpleContainer rocketLoader = new SimpleContainer(1);
+    private final Player menuPlayer;
+    private boolean loadingRockets;
 
     public RoverCargoMenu(int id, Inventory inv, FriendlyByteBuf buf) {
         this(id, inv, inv.player.level().getEntity(buf.readInt()) instanceof RoverUnit r ? r : null);
@@ -38,6 +44,7 @@ public class RoverCargoMenu extends AbstractContainerMenu {
     public RoverCargoMenu(int id, Inventory inv, RoverUnit rover) {
         super(ModMenus.ROVER_CARGO.get(), id);
         this.rover = rover;
+        this.menuPlayer = inv.player;
         this.items = new Container[RoverEntity.SLOT_COUNT];
         for (int i = 0; i < RoverEntity.SLOT_COUNT; i++) {
             this.items[i] = rover != null ? rover.slotItemContainer(i) : new SimpleContainer(1);
@@ -91,6 +98,16 @@ public class RoverCargoMenu extends AbstractContainerMenu {
             @Override public int getMaxStackSize() { return 1; }
             private boolean hasDualGun() { return rover != null && rover.hasDualGunModule(); }
         });
+        // Dedicated rocket pod loading slot: rockets placed here are fed straight into the pod.
+        addSlot(new Slot(rocketLoader, 0, ROCKET_SLOT_X, ROCKET_SLOT_Y) {
+            @Override public boolean mayPlace(ItemStack stack) {
+                return hasRocketModule() && stack.is(org.restor.fpv.item.ModItems.ASSAULT_ROCKET.get());
+            }
+            @Override public boolean mayPickup(Player player) { return hasRocketModule(); }
+            @Override public boolean isActive() { return hasRocketModule(); }
+            @Override public int getMaxStackSize() { return 16; }
+            private boolean hasRocketModule() { return rover != null && rover.hasRocketModule(); }
+        });
 
         for (int row = 0; row < 3; row++) {
             for (int col = 0; col < 9; col++) {
@@ -136,7 +153,40 @@ public class RoverCargoMenu extends AbstractContainerMenu {
     public boolean hasCombatModule() { return rover != null && rover.hasCombatModule(); }
     public boolean hasMineModule() { return rover != null && rover.hasMineModule(); }
     public boolean hasDualGunModule() { return rover != null && rover.hasDualGunModule(); }
-    public boolean hasAnyModule() { return hasModule() || hasCombatModule() || hasMineModule(); }
+    public boolean hasRocketModule() { return rover != null && rover.hasRocketModule(); }
+    public int rocketAmmo() { return rover != null ? rover.getRocketAmmo() : 0; }
+    public int rocketCapacity() { return rover != null ? rover.rocketCapacity() : 0; }
+    public boolean hasAnyModule() { return hasModule() || hasCombatModule() || hasMineModule() || hasRocketModule(); }
+
+    @Override
+    public void slotsChanged(Container c) {
+        super.slotsChanged(c);
+        if (loadingRockets || c != rocketLoader || rover == null) return;
+        if (!(menuPlayer instanceof ServerPlayer sp)) return;
+        loadingRockets = true;
+        try {
+            ItemStack stack = rocketLoader.getItem(0);
+            if (!stack.isEmpty() && stack.is(org.restor.fpv.item.ModItems.ASSAULT_ROCKET.get())
+                && rover.hasRocketModule() && rover.getRocketAmmo() < rover.rocketCapacity()) {
+                rover.loadRockets(sp, stack);
+                if (stack.isEmpty()) rocketLoader.setItem(0, ItemStack.EMPTY);
+                else rocketLoader.setItem(0, stack);
+                broadcastChanges();
+            }
+        } finally {
+            loadingRockets = false;
+        }
+    }
+
+    @Override
+    public void removed(Player player) {
+        super.removed(player);
+        ItemStack left = rocketLoader.getItem(0);
+        if (!left.isEmpty()) {
+            rocketLoader.setItem(0, ItemStack.EMPTY);
+            if (!player.level().isClientSide()) org.restor.fpv.util.CraftPickup.giveTo(player, left);
+        }
+    }
     public boolean hasFirmware() { return rover != null && rover.firmware() != null; }
     public boolean isAutonomous() { return rover != null && rover.isAutonomous(); }
     public net.minecraft.network.chat.Component modeName() {
@@ -196,6 +246,8 @@ public class RoverCargoMenu extends AbstractContainerMenu {
                     return ItemStack.EMPTY;
                 }
             }
+        } else if (hasRocketModule() && stack.is(org.restor.fpv.item.ModItems.ASSAULT_ROCKET.get())) {
+            if (!moveItemStackTo(stack, ROCKET_SLOT, ROCKET_SLOT + 1, false)) return ItemStack.EMPTY;
         } else if (hasCombatModule() && isValidAmmo(stack)) {
             if (!moveItemStackTo(stack, AMMO_SLOT, AMMO_SLOT_END, false)) return ItemStack.EMPTY;
         } else {

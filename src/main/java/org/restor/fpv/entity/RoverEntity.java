@@ -1345,13 +1345,17 @@ public class RoverEntity extends Entity implements Pilotable, MenuProvider, Dron
         double pitchRad = Math.toRadians(aimPitch);
         Vec3 dir = new Vec3(-Math.sin(yawRad) * Math.cos(pitchRad),
             -Math.sin(pitchRad), Math.cos(yawRad) * Math.cos(pitchRad)).normalize();
-        Vec3 launch = new Vec3(getX(), getY() + getBbHeight() * 0.72, getZ())
-            .add(dir.scale(0.85)).add(0.0, 0.12, 0.0);
+        Vec3 launch = new Vec3(getX(), getY() + getBbHeight() * 0.78, getZ())
+            .add(dir.scale(0.9)).add(0.0, 0.12, 0.0);
         AssaultRocketEntity rocket = new AssaultRocketEntity(level(), launch.x, launch.y, launch.z);
         rocket.setOwner(player);
         rocket.shoot(dir.x, dir.y, dir.z, 2.6f, 0.8f);
         rocket.setDeltaMovement(rocket.getDeltaMovement().add(getDeltaMovement()));
         level().addFreshEntity(rocket);
+        if (level() instanceof net.minecraft.server.level.ServerLevel sl) {
+            sl.sendParticles(net.minecraft.core.particles.ParticleTypes.FLAME, launch.x, launch.y, launch.z, 8, 0.12, 0.12, 0.12, 0.03);
+            sl.sendParticles(net.minecraft.core.particles.ParticleTypes.SMOKE, launch.x, launch.y, launch.z, 14, 0.16, 0.16, 0.16, 0.05);
+        }
         rocketCooldown = 10;
         level().playSound(null, getX(), getY(), getZ(), org.restor.fpv.sound.ModSounds.WARHEAD_ARM.get(),
             net.minecraft.sounds.SoundSource.PLAYERS, 1.0f, 1.3f);

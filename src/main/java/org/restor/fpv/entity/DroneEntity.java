@@ -1463,6 +1463,7 @@ public class DroneEntity extends Entity implements Pilotable, RadioInterferenceR
         CompoundTag batteryTag = new CompoundTag();
         battery.save(batteryTag);
         persistent.put("Battery", batteryTag);
+        persistent.putInt("RocketAmmo", getRocketAmmo());
         if (companionOwnerId != null) persistent.putUUID("CompanionOwner", companionOwnerId);
         CustomData.update(DataComponents.CUSTOM_DATA, stack, tag -> tag.merge(persistent));
         return stack;
@@ -2020,6 +2021,11 @@ public class DroneEntity extends Entity implements Pilotable, RadioInterferenceR
             if (!infinite) entityData.set(DATA_ROCKET_AMMO, getRocketAmmo() - 1);
             weaponCooldown = WEAPON_COOLDOWN;
             launchProjectile(pilot, new org.restor.fpv.entity.MiniRocketEntity(level(), getX(), getY(), getZ()), 2.6f, 0.6f);
+            if (level() instanceof net.minecraft.server.level.ServerLevel sl) {
+                Vec3 fx = position().add(0, getBbHeight() * 0.28, 0);
+                sl.sendParticles(net.minecraft.core.particles.ParticleTypes.FLAME, fx.x, fx.y, fx.z, 6, 0.10, 0.10, 0.10, 0.02);
+                sl.sendParticles(net.minecraft.core.particles.ParticleTypes.SMOKE, fx.x, fx.y, fx.z, 10, 0.12, 0.12, 0.12, 0.03);
+            }
             playSound(org.restor.fpv.sound.ModSounds.WARHEAD_ARM.get(), 1.0f, 1.5f);
             return;
         }
@@ -2122,6 +2128,9 @@ public class DroneEntity extends Entity implements Pilotable, RadioInterferenceR
     public float getCameraAngle()    { return entityData.get(DATA_CAMERA_ANGLE); }
     public void readFromItemTag(CompoundTag tag) {
         if (tag.contains("Battery")) battery.load(tag.getCompound("Battery"));
+        if (tag.contains("RocketAmmo")) {
+            entityData.set(DATA_ROCKET_AMMO, Math.max(0, Math.min(rocketCapacity(), tag.getInt("RocketAmmo"))));
+        }
         if (tag.hasUUID("CompanionOwner")) companionOwnerId = tag.getUUID("CompanionOwner");
     }
 

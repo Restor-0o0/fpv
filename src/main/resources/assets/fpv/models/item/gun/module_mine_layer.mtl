@@ -5,6 +5,13 @@ Ks 0.2 0.2 0.2
 Ns 20
 d 1
 map_Kd #t_black
+newmtl brass
+Ka 0.2 0.2 0.2
+Kd 0.8 0.8 0.8
+Ks 0.2 0.2 0.2
+Ns 20
+d 1
+map_Kd #t_brass
 newmtl decal
 Ka 0.2 0.2 0.2
 Kd 0.8 0.8 0.8

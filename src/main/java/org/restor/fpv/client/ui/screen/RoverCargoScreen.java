@@ -71,6 +71,8 @@ public class RoverCargoScreen extends AbstractContainerScreen<RoverCargoMenu> {
                     g.renderOutline(ax, ay, ARROW_W, ARROW_H,
                         show ? (isHovering(ax, ay, ARROW_W, ARROW_H, mouseX, mouseY) ? GuiPanels.ACCENT : GuiPanels.SLOT_RESULT) : 0xFF3C3C46);
                 }
+            } else if (i == RoverCargoMenu.ROCKET_SLOT) {
+                if (menu.hasRocketModule()) GuiPanels.slot(g, x + slot.x, y + slot.y, GuiPanels.ACCENT);
             } else {
                 GuiPanels.slot(g, x + slot.x, y + slot.y);
             }
@@ -95,6 +97,8 @@ public class RoverCargoScreen extends AbstractContainerScreen<RoverCargoMenu> {
         if (menu.hasModule()) g.drawString(font, Component.translatable("screen.fpv.rover_cargo.label_cargo"), 100, 20, GuiPanels.LABEL, false);
         if (menu.hasCombatModule()) g.drawString(font, Component.translatable("screen.fpv.rover_cargo.label_combat"), 100, 62, GuiPanels.LABEL, false);
         if (menu.hasCombatModule()) g.drawString(font, Component.translatable("screen.fpv.rover_cargo.label_ammo"), 10, 116, GuiPanels.LABEL, false);
+        if (menu.hasRocketModule()) g.drawString(font, Component.translatable("screen.fpv.rover_cargo.rocket_status",
+            menu.rocketAmmo(), menu.rocketCapacity()), 150, 116, GuiPanels.SLOT_RESULT, false);
         var ai = aiLabel();
         g.drawString(font, ai, 12, 92, menu.hasFirmware() ? GuiPanels.SLOT_RESULT : GuiPanels.LABEL, false);
         String hint = menu.hasModule() ? "screen.fpv.rover_cargo.cargo_slots_hint" : "screen.fpv.rover_cargo.module_hint";
@@ -106,6 +110,7 @@ public class RoverCargoScreen extends AbstractContainerScreen<RoverCargoMenu> {
         ghostIcon(g, RoverCargoMenu.WEAPON_SLOT, new ItemStack(Items.BOW));
         ghostIcon(g, RoverCargoMenu.AMMO_SLOT, new ItemStack(Items.ARROW));
         if (menu.hasDualGunModule()) ghostIcon(g, RoverCargoMenu.WEAPON_SLOT_2, new ItemStack(Items.BOW));
+        if (menu.hasRocketModule()) ghostIcon(g, RoverCargoMenu.ROCKET_SLOT, new ItemStack(ModItems.ASSAULT_ROCKET.get()));
     }
 
     @Override

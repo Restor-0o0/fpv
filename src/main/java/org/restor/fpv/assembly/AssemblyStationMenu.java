@@ -43,10 +43,11 @@ public class AssemblyStationMenu extends AbstractContainerMenu {
     public static final int SLOT_VTX = SLOT_FIRMWARE + 1;                                    // 21
     public static final int SLOT_FC = SLOT_VTX + 1;                                          // 22
     public static final int SLOT_REPAIR_MATERIAL = SLOT_FC + 1;                              // 23
-    public static final int SLOT_CARD_IN = SLOT_REPAIR_MATERIAL + 1;                         // 22
-    public static final int SLOT_BAY_FIRST = SLOT_CARD_IN + 1;                               // 23..26
-    public static final int SLOT_RESULT = SLOT_BAY_FIRST + DroneAssembly.BAY_SIZE;           // 27
-    public static final int SLOT_CARD_OUT = SLOT_RESULT + 1;                                 // 28
+    public static final int SLOT_CARD_IN = SLOT_REPAIR_MATERIAL + 1;
+    public static final int SLOT_BAY_FIRST = SLOT_CARD_IN + 1;
+    public static final int SLOT_ROCKET_LOADER = SLOT_BAY_FIRST + DroneAssembly.BAY_SIZE;
+    public static final int SLOT_RESULT = SLOT_ROCKET_LOADER + 1;
+    public static final int SLOT_CARD_OUT = SLOT_RESULT + 1;
     public static final int SLOT_COUNT = SLOT_CARD_OUT + 1;
     public static final int INPUT_SLOT_COUNT = SLOT_RESULT;
     public static final int BUTTON_REPAIR = 0;
@@ -125,6 +126,14 @@ public class AssemblyStationMenu extends AbstractContainerMenu {
         for (int i = 0; i < DroneAssembly.BAY_SIZE; i++) {
             addSlot(new BaySlot(container, SLOT_BAY_FIRST + i, 264 + i * 18, 172));
         }
+        // Rocket pod loading bay: mini rockets left here are packed into the finished drone.
+        addSlot(new Slot(container, SLOT_ROCKET_LOADER, 10, 122) {
+            @Override public boolean mayPlace(ItemStack stack) {
+                return hasRocketPod() && stack.is(ModItems.MINI_ROCKET.get());
+            }
+            @Override public boolean isActive() { return hasItem() || hasRocketPod(); }
+            @Override public int getMaxStackSize() { return org.restor.fpv.entity.DroneEntity.MAX_ROCKETS; }
+        });
 
         addSlot(new Slot(resultContainer, 0, 232, 172) {
             @Override public boolean mayPlace(ItemStack stack) {
@@ -181,7 +190,10 @@ public class AssemblyStationMenu extends AbstractContainerMenu {
         refreshing = true;
         try {
             tryDisassemble();
-            if (!player.level().isClientSide) cleanupAfterFrameChange();
+            if (!player.level().isClientSide) {
+                cleanupAfterFrameChange();
+                cleanupRocketLoader();
+            }
             updateResult();
             updateCardResult();
         } finally {
@@ -221,6 +233,25 @@ public class AssemblyStationMenu extends AbstractContainerMenu {
             }
         }
         if (changed) container.setChanged();
+    }
+
+    /** Rocket bay is only live while a rocket pod module is fitted; otherwise hand the rockets back. */
+    private void cleanupRocketLoader() {
+        if (hasRocketPod()) return;
+        ItemStack rockets = container.getItem(SLOT_ROCKET_LOADER);
+        if (rockets.isEmpty()) return;
+        container.setItem(SLOT_ROCKET_LOADER, ItemStack.EMPTY);
+        if (!player.isCreative()) giveBack(rockets.copy());
+        container.setChanged();
+    }
+
+    public boolean hasRocketPod() {
+        return buildAssembly().moduleType() == org.restor.fpv.component.ModuleType.ROCKET_POD;
+    }
+
+    public int loadedRockets() {
+        return hasRocketPod() ? Math.min(org.restor.fpv.entity.DroneEntity.MAX_ROCKETS,
+            container.getItem(SLOT_ROCKET_LOADER).getCount()) : 0;
     }
 
     private void giveBack(ItemStack stack) {
@@ -325,7 +356,11 @@ public class AssemblyStationMenu extends AbstractContainerMenu {
         if (avionicsOnly || partialWing) {
             ItemStack result = new ItemStack(DroneAssembly.isPlaneFrame(a.frame)
                 ? ModItems.MODULAR_PLANE.get() : ModItems.MODULAR_DRONE.get());
-            CustomData.update(DataComponents.CUSTOM_DATA, result, t -> t.put("Assembly", a.save()));
+            int rockets = loadedRockets();
+            CustomData.update(DataComponents.CUSTOM_DATA, result, t -> {
+                t.put("Assembly", a.save());
+                if (rockets > 0) t.putInt("RocketAmmo", rockets);
+            });
             resultContainer.setItem(0, result);
         } else {
             resultContainer.setItem(0, ItemStack.EMPTY);
@@ -425,6 +460,19 @@ public class AssemblyStationMenu extends AbstractContainerMenu {
         for (int i = 0; i < DroneAssembly.BAY_SIZE; i++) {
             container.setItem(SLOT_BAY_FIRST + i, a.bay[i].copy());
         }
+        ItemStack oldRockets = container.getItem(SLOT_ROCKET_LOADER);
+        if (!oldRockets.isEmpty()) {
+            container.setItem(SLOT_ROCKET_LOADER, ItemStack.EMPTY);
+            if (!player.isCreative()) giveBack(oldRockets.copy());
+        }
+        int cachedRockets = tag.getInt("RocketAmmo");
+        if (cachedRockets > 0 && hasRocketPod()) {
+            int fit = Math.min(org.restor.fpv.entity.DroneEntity.MAX_ROCKETS, cachedRockets);
+            container.setItem(SLOT_ROCKET_LOADER, new ItemStack(ModItems.MINI_ROCKET.get(), fit));
+            if (cachedRockets > fit && !player.isCreative()) {
+                giveBack(new ItemStack(ModItems.MINI_ROCKET.get(), cachedRockets - fit));
+            }
+        }
         lastFrame = container.getItem(SLOT_FRAME).copy();
         resultContainer.setItem(0, ItemStack.EMPTY);
         return true;
@@ -437,6 +485,7 @@ public class AssemblyStationMenu extends AbstractContainerMenu {
         for (int i = 0; i < DroneAssembly.BAY_SIZE; i++) {
             if (!container.getItem(SLOT_BAY_FIRST + i).isEmpty()) return false;
         }
+        if (!container.getItem(SLOT_ROCKET_LOADER).isEmpty()) return false;
         return true;
     }
 
@@ -537,6 +586,7 @@ public class AssemblyStationMenu extends AbstractContainerMenu {
             for (int i = 0; i < DroneAssembly.BAY_SIZE; i++) {
                 container.setItem(SLOT_BAY_FIRST + i, ItemStack.EMPTY);
             }
+            container.setItem(SLOT_ROCKET_LOADER, ItemStack.EMPTY);
         } finally {
             refreshing = false;
         }
@@ -579,6 +629,8 @@ public class AssemblyStationMenu extends AbstractContainerMenu {
                 default -> { return ItemStack.EMPTY; }
             }
             if (!moveItemStackTo(stack, from, to, false)) return ItemStack.EMPTY;
+        } else if (stack.is(ModItems.MINI_ROCKET.get()) && hasRocketPod()) {
+            if (!moveItemStackTo(stack, SLOT_ROCKET_LOADER, SLOT_ROCKET_LOADER + 1, false)) return ItemStack.EMPTY;
         } else if (DroneCardItem.isCard(stack)
                    && moveItemStackTo(stack, SLOT_BAY_FIRST, SLOT_BAY_FIRST + DroneAssembly.BAY_SIZE, false)) {
             // handled by the bay
