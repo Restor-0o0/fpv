@@ -25,6 +25,7 @@ public class ModNetworking {
         registrar.playToServer(PlaneTargetStreamPacket.TYPE, PlaneTargetStreamPacket.STREAM_CODEC, PlaneTargetStreamPacket::handle);
         registrar.playToServer(FirePayloadPacket.TYPE, FirePayloadPacket.STREAM_CODEC, FirePayloadPacket::handle);
         registrar.playToServer(FireWeaponPacket.TYPE, FireWeaponPacket.STREAM_CODEC, FireWeaponPacket::handle);
+        registrar.playToServer(ModGunFirePacket.TYPE, ModGunFirePacket.STREAM_CODEC, ModGunFirePacket::handle);
         registrar.playToServer(DronePosePacket.TYPE, DronePosePacket.STREAM_CODEC, DronePosePacket::handle);
         registrar.playToServer(DroneDismountPacket.TYPE, DroneDismountPacket.STREAM_CODEC, DroneDismountPacket::handle);
         registrar.playToServer(RoverRemotePacket.TYPE, RoverRemotePacket.STREAM_CODEC, RoverRemotePacket::handle);

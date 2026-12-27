@@ -79,6 +79,7 @@ public class ClientEventHandler {
     private static net.minecraft.world.phys.Vec3 planeRawLockTarget;
     private static int planeLockManualTicks;
     private static boolean prevAttackKey;
+    private static boolean prevModGunAttack;
     // Orbit autopilot around the locked/crosshair point.
     private static boolean planeOrbitActive;
     private static net.minecraft.world.phys.Vec3 planeOrbitTarget;
@@ -160,6 +161,26 @@ public class ClientEventHandler {
     public static void onClientTick(ClientTickEvent.Post event) {
         if (MC.player == null || MC.level == null) return;
         FpvCameraAnchor.tick(MC);
+
+        // On-foot built-in guns: RMB aims, LMB fires (PointBlank-style controls).
+        if (MC.screen == null && MC.player.getVehicle() == null
+            && FpvCameraAnchor.viewEntity(MC) == MC.player
+            && LineOfSightSession.drone() == null && LineOfSightSession.boat() == null
+            && LineOfSightSession.rover() == null) {
+            net.minecraft.world.item.ItemStack heldGunStack = MC.player.getMainHandItem();
+            boolean attackGun = heldGunStack.getItem() instanceof org.restor.fpv.combat.ModGunItem
+                && MC.options.keyAttack.isDown();
+            if (attackGun) {
+                org.restor.fpv.combat.ModGunItem heldGun = (org.restor.fpv.combat.ModGunItem) heldGunStack.getItem();
+                boolean freshGun = !prevModGunAttack;
+                if (!heldGun.freshClick() || freshGun) {
+                    PacketDistributor.sendToServer(new org.restor.fpv.network.ModGunFirePacket(freshGun));
+                }
+            }
+            prevModGunAttack = attackGun;
+        } else {
+            prevModGunAttack = false;
+        }
 
         // Dev stub: model stand. Works on foot and in flight, so every part can be checked in-game.
         if (MC.screen == null && ModKeyBindings.OPEN_MODEL_VIEWER.consumeClick()) {
@@ -1322,7 +1343,14 @@ public class ClientEventHandler {
 
     @SubscribeEvent
     public static void onComputeFov(ViewportEvent.ComputeFov event) {
-        if (!fpvActive()) { fpvZoom = 1f; return; }
+        if (!fpvActive()) {
+            fpvZoom = 1f;
+            if (MC.player != null && MC.player.isUsingItem()
+                && MC.player.getUseItem().getItem() instanceof org.restor.fpv.combat.ModGunItem adsGun) {
+                event.setFOV((float) event.getFOV() * adsGun.adsZoom());
+            }
+            return;
+        }
         float fov = (float) event.getFOV();
         org.restor.fpv.component.ComponentStats camera = null;
         DroneEntity drone = PilotView.currentDrone();

@@ -54,6 +54,13 @@ public final class RoverInputGuard {
             event.setCanceled(true);
             event.setSwingHand(false);
         }
+        if (mc.player != null && mc.player.getVehicle() == null
+            && event.isAttack()
+            && mc.player.getMainHandItem().getItem() instanceof org.restor.fpv.combat.ModGunItem) {
+            // Built-in guns fire through their own LMB packet instead of vanilla attack/block breaking.
+            event.setCanceled(true);
+            event.setSwingHand(false);
+        }
     }
 
     public static boolean isAttackDown() { return attackDown; }

@@ -787,6 +787,6 @@
   "item.fpv.browning_m2": "Browning M2 .50 Machine Gun",
   "item.fpv.ags_17": "AGS-17 Grenade Launcher",
   "item.fpv.ammo_50bmg": ".50 BMG Ammo Belt",
-  "tooltip.fpv.gun.hand": "Right-click to fire in hand; also mounts in a combat module",
+  "tooltip.fpv.gun.hand": "Right-click to aim; left-click to fire in hand; also mounts in a combat module",
   "msg.fpv.gun_no_ammo": "No ammo: %s"
 }
