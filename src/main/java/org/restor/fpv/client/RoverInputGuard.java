@@ -30,7 +30,8 @@ public final class RoverInputGuard {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || mc.gui.screen() != null) return;
         if (!controlsVehicle(mc)) return;
-        if (event.getButton() == 0) {
+        // 26.3 delivers SDL mouse button ids (left = 1) through InputEvent.MouseButton.
+        if (event.getButton() == org.lwjgl.sdl.SDLMouse.SDL_BUTTON_LEFT) {
             if (event.getAction() == org.lwjgl.glfw.GLFW.GLFW_PRESS) {
                 attackDown = true;
                 attackClick = true;

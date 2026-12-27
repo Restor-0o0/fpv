@@ -222,6 +222,11 @@ public class RoverEntity extends Entity implements Pilotable, MenuProvider, Dron
     }
 
     @Override
+    protected net.minecraft.world.entity.InterpolationHandler createInterpolationHandler() {
+        return net.minecraft.world.entity.LinearInterpolationHandler.create(this, 2);
+    }
+
+    @Override
     public void tick() {
         super.tick();
         if (weaponCooldown > 0) weaponCooldown -= 1.0;
