@@ -6,18 +6,10 @@
     "IHI"
   ],
   "key": {
-    "I": {
-      "item": "minecraft:iron_ingot"
-    },
-    "R": {
-      "item": "minecraft:redstone"
-    },
-    "B": {
-      "item": "minecraft:bow"
-    },
-    "H": {
-      "item": "minecraft:hopper"
-    }
+    "I": "minecraft:iron_ingot",
+    "R": "minecraft:redstone",
+    "B": "minecraft:bow",
+    "H": "minecraft:hopper"
   },
   "result": {
     "id": "fpv:module_combat"

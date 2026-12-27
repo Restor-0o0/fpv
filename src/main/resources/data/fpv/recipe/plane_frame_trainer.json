@@ -6,18 +6,10 @@
     "SIS"
   ],
   "key": {
-    "S": {
-      "item": "minecraft:stick"
-    },
-    "I": {
-      "item": "minecraft:iron_ingot"
-    },
-    "W": {
-      "item": "minecraft:white_wool"
-    },
-    "P": {
-      "item": "minecraft:birch_planks"
-    }
+    "S": "minecraft:stick",
+    "I": "minecraft:iron_ingot",
+    "W": "minecraft:white_wool",
+    "P": "minecraft:birch_planks"
   },
   "result": {
     "id": "fpv:plane_frame_trainer"
