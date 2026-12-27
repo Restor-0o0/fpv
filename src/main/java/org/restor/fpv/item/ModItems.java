@@ -48,25 +48,25 @@ public class ModItems {
 
     public static final DeferredHolder<Item, Item> PKT = ITEMS.register("pkt",
         () -> new org.restor.fpv.combat.ModGunItem(new Item.Properties(), org.restor.fpv.combat.ModGunItem.Kind.MG,
-            () -> ModItems.AMMO_762.get(), 3, 6.0f, 0.0f, 5.4f, 0.55f, false, 0.85f));
+            () -> ModItems.AMMO_762.get(), 3, 6.0f, 0.0f, 6.0f, 0.16f, false, 0.85f));
     public static final DeferredHolder<Item, Item> KORD = ITEMS.register("kord",
         () -> new org.restor.fpv.combat.ModGunItem(new Item.Properties(), org.restor.fpv.combat.ModGunItem.Kind.MG,
-            () -> ModItems.AMMO_127.get(), 6, 11.0f, 0.0f, 5.6f, 0.60f, false, 0.70f));
+            () -> ModItems.AMMO_127.get(), 6, 11.0f, 0.0f, 6.2f, 0.18f, false, 0.70f));
     public static final DeferredHolder<Item, Item> UTYOS = ITEMS.register("utyos",
         () -> new org.restor.fpv.combat.ModGunItem(new Item.Properties(), org.restor.fpv.combat.ModGunItem.Kind.MG,
-            () -> ModItems.AMMO_127.get(), 8, 14.0f, 0.0f, 5.5f, 0.70f, false, 0.60f));
+            () -> ModItems.AMMO_127.get(), 8, 14.0f, 0.0f, 6.0f, 0.20f, false, 0.60f));
     public static final DeferredHolder<Item, Item> BROWNING_M2 = ITEMS.register("browning_m2",
         () -> new org.restor.fpv.combat.ModGunItem(new Item.Properties(), org.restor.fpv.combat.ModGunItem.Kind.MG,
-            () -> ModItems.AMMO_50BMG.get(), 7, 12.5f, 0.0f, 5.8f, 0.65f, false, 0.65f));
+            () -> ModItems.AMMO_50BMG.get(), 7, 12.5f, 0.0f, 6.4f, 0.18f, false, 0.65f));
     public static final DeferredHolder<Item, Item> AGS_17 = ITEMS.register("ags_17",
         () -> new org.restor.fpv.combat.ModGunItem(new Item.Properties(), org.restor.fpv.combat.ModGunItem.Kind.AGS,
-            () -> ModItems.AMMO_AGS.get(), 14, 8.0f, 2.0f, 2.1f, 0.50f, false, 0.50f));
+            () -> ModItems.AMMO_AGS.get(), 8, 8.0f, 2.0f, 3.8f, 0.22f, false, 0.50f));
     public static final DeferredHolder<Item, Item> SAM_LAUNCHER = ITEMS.register("sam_launcher",
         () -> new org.restor.fpv.combat.ModGunItem(new Item.Properties(), org.restor.fpv.combat.ModGunItem.Kind.SAM,
-            () -> ModItems.SAM_MISSILE.get(), 30, 18.0f, 2.2f, 2.4f, 0.20f, true, 0.45f));
+            () -> ModItems.SAM_MISSILE.get(), 30, 18.0f, 2.2f, 3.6f, 0.06f, true, 0.45f));
     public static final DeferredHolder<Item, Item> MORTAR = ITEMS.register("mortar",
         () -> new org.restor.fpv.combat.ModGunItem(new Item.Properties(), org.restor.fpv.combat.ModGunItem.Kind.MORTAR,
-            () -> ModItems.MORTAR_SHELL.get(), 42, 14.0f, 3.2f, 1.7f, 0.40f, true, 0.35f));
+            () -> ModItems.MORTAR_SHELL.get(), 42, 14.0f, 3.2f, 1.7f, 0.18f, true, 0.35f));
 
     public static final DeferredHolder<Item, Item> MODULE_DUAL_GUN = ITEMS.register("module_dual_gun",
         () -> new Item(new Item.Properties().stacksTo(1)));

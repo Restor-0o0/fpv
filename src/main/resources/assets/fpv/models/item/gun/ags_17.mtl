@@ -47,6 +47,20 @@ Ks 0.2 0.2 0.2
 Ns 20
 d 1
 map_Kd #t_gunl
+newmtl hazard
+Ka 0.2 0.2 0.2
+Kd 0.8 0.8 0.8
+Ks 0.2 0.2 0.2
+Ns 20
+d 1
+map_Kd #t_hazard
+newmtl lens
+Ka 0.2 0.2 0.2
+Kd 0.8 0.8 0.8
+Ks 0.2 0.2 0.2
+Ns 20
+d 1
+map_Kd #t_lens
 newmtl olive
 Ka 0.2 0.2 0.2
 Kd 0.8 0.8 0.8
@@ -68,10 +82,3 @@ Ks 0.2 0.2 0.2
 Ns 20
 d 1
 map_Kd #t_steel
-newmtl white
-Ka 0.2 0.2 0.2
-Kd 0.8 0.8 0.8
-Ks 0.2 0.2 0.2
-Ns 20
-d 1
-map_Kd #t_white

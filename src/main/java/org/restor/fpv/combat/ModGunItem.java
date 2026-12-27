@@ -103,23 +103,50 @@ public class ModGunItem extends Item {
         return false;
     }
 
-    @Override
-    public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
-        ItemStack held = player.getItemInHand(hand);
-        if (level.isClientSide) return InteractionResultHolder.sidedSuccess(held, true);
+    private boolean tryPlayerShot(Level level, Player player, boolean notify) {
         long now = level.getGameTime();
         Long last = LAST_FIRE.get(player.getUUID());
-        if (last != null && now - last < Math.max(1, cooldownTicks)) return InteractionResultHolder.consume(held);
+        if (last != null && now - last < Math.max(1, cooldownTicks)) return true;
         if (!consumePlayerAmmo(player)) {
-            player.displayClientMessage(Component.translatable("msg.fpv.gun_no_ammo",
+            if (notify) {
+                player.displayClientMessage(Component.translatable("msg.fpv.gun_no_ammo",
                 Component.translatable(ammoItem().getDescriptionId())), true);
-            return InteractionResultHolder.fail(held);
+            }
+            return false;
         }
         LAST_FIRE.put(player.getUUID(), now);
         Vec3 dir = player.getLookAngle();
         Vec3 origin = player.getEyePosition().add(dir.scale(0.35));
         fire((ServerLevel) level, player, origin, dir);
-        return InteractionResultHolder.success(held);
+        return true;
+    }
+
+    @Override
+    public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
+        ItemStack held = player.getItemInHand(hand);
+        if (freshClick) {
+            if (level.isClientSide) return InteractionResultHolder.sidedSuccess(held, true);
+            return tryPlayerShot(level, player, true)
+                ? InteractionResultHolder.success(held) : InteractionResultHolder.fail(held);
+        }
+        player.startUsingItem(hand);
+        if (level.isClientSide) return InteractionResultHolder.consume(held);
+        if (!tryPlayerShot(level, player, true)) {
+            player.stopUsingItem();
+            return InteractionResultHolder.fail(held);
+        }
+        return InteractionResultHolder.consume(held);
+    }
+
+    @Override
+    public int getUseDuration(ItemStack stack, net.minecraft.world.entity.LivingEntity entity) {
+        return freshClick ? 0 : 72000;
+    }
+
+    @Override
+    public void onUseTick(Level level, net.minecraft.world.entity.LivingEntity entity, ItemStack stack, int remaining) {
+        if (freshClick || level.isClientSide || !(entity instanceof Player player)) return;
+        if (!tryPlayerShot(level, player, false)) player.stopUsingItem();
     }
 
     @Override

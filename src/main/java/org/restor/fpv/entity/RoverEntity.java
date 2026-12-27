@@ -1412,10 +1412,12 @@ public class RoverEntity extends Entity implements Pilotable, MenuProvider, Dron
         int ammoSlot = findCompatibleAmmoSlot(weapon);
         ItemStack ammo = ammoSlot >= 0 ? slotItems[ammoSlot].getItem(0) : ItemStack.EMPTY;
         Vec3 muzzle = weaponMuzzle(dir, muzzleLocal, aimYaw, aimPitch);
+        Vec3 shotOrigin = weapon.getItem() instanceof org.restor.fpv.combat.ModGunItem
+            ? shotCameraOrigin().add(dir.scale(0.2)) : muzzle;
         projectilePickImmuneUntil = level().getGameTime() + 4;
         org.restor.fpv.combat.WeaponSupport.FireResult result =
             org.restor.fpv.combat.WeaponSupport.fire((net.minecraft.server.level.ServerLevel) level(),
-                player, weapon, ammo, muzzle, dir);
+                player, weapon, ammo, shotOrigin, dir);
         if (!result.fired()) return false;
         double base = Math.max(0.0, result.cooldownTicks());
         weaponCooldown = Math.max(-1.0, Math.min(0.0, weaponCooldown)) + base;
@@ -1432,6 +1434,17 @@ public class RoverEntity extends Entity implements Pilotable, MenuProvider, Dron
             spawnShotEffects(player, slotItems[weaponSlot].getItem(0), muzzle, dir, sl);
         }
         return true;
+    }
+
+    /** World-space camera-anchor lens used as the true crosshair ray origin for built-in guns. */
+    private Vec3 shotCameraOrigin() {
+        double s = modelScale() / 16.0;
+        org.joml.Vector3f v = new org.joml.Vector3f(12.3f - 8.0f, 17.15f - 8.0f, 12.3f - 8.0f);
+        v.rotateZ((float) Math.toRadians(getBodyRoll()));
+        v.rotateX((float) Math.toRadians(getBodyPitch()));
+        v.rotateY((float) Math.toRadians(180.0f - getYRot()));
+        double baseY = getY() + getBbHeight() * 0.5 + (isBoat() ? 0.25 : 0.0);
+        return new Vec3(getX() + v.x * s, baseY + v.y * s, getZ() + v.z * s);
     }
 
     private Vec3 weaponPivotWorld() {

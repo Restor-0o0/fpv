@@ -61,7 +61,7 @@ public class WeaponShellEntity extends net.minecraft.world.entity.projectile.Thr
         ModGunItem.Kind k = kind();
         if (k == ModGunItem.Kind.SAM) return 0.0;
         if (k == ModGunItem.Kind.MORTAR) return 0.035;
-        return 0.02;
+        return 0.012;
     }
 
     @Override
@@ -100,7 +100,7 @@ public class WeaponShellEntity extends net.minecraft.world.entity.projectile.Thr
         if (target == null) return;
         Vec3 to = target.position().add(0, target.getBbHeight() * 0.5, 0).subtract(position());
         if (to.lengthSqr() < 0.01) return;
-        Vec3 desired = to.normalize().scale(2.4);
+        Vec3 desired = to.normalize().scale(3.6);
         Vec3 cur = getDeltaMovement();
         setDeltaMovement(cur.scale(0.72).add(desired.scale(0.28)));
     }

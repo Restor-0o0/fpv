@@ -33,7 +33,7 @@ public class BulletEntity extends net.minecraft.world.entity.projectile.Throwabl
 
     @Override
     protected double getDefaultGravity() {
-        return 0.004;
+        return 0.0;
     }
 
     @Override
