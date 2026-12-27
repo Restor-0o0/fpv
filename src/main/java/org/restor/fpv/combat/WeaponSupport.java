@@ -61,6 +61,8 @@ public final class WeaponSupport {
                                     ItemStack ammo) {
             return ReloadResult.no();
         }
+        /** When true, a failed call stops the adapter chain instead of falling back to generic handlers. */
+        default boolean authoritative() { return false; }
     }
 
     private static final List<WeaponAdapter> ADAPTERS = new ArrayList<>();
@@ -85,6 +87,8 @@ public final class WeaponSupport {
         } catch (Throwable ignored) {
             // Optional third-party adapters must never prevent the built-ins from loading.
         }
+        register(new ModernArsenalAdapter());
+        register(new AVAAdapter());
         try { JsonAdapters.refresh(); } catch (Throwable ignored) {}
     }
 
@@ -108,6 +112,7 @@ public final class WeaponSupport {
                 if (!adapter.supports(weapon, ammo)) continue;
                 ReloadResult result = adapter.reload(level, player, weapon, ammo);
                 if (result != null && result.reloaded()) return result;
+                if (adapter.authoritative()) return result != null ? result : ReloadResult.no();
             } catch (Throwable ignored) {}
         }
         return ReloadResult.no();
@@ -154,6 +159,21 @@ public final class WeaponSupport {
                     Object data = comp.getClass().getMethod("from", ItemStack.class).invoke(comp, weapon);
                     Object consumer = data.getClass().getMethod("selectedAmmoConsumer").invoke(data);
                     if (SuperbWarfareAdapter.consumerAccepts(consumer, ammo)) return true;
+                }
+            } catch (Throwable ignored) {}
+            try {
+                Class<?> maGun = ModernArsenalAdapter.gunClass(weapon);
+                if (maGun != null) {
+                    Object ammoItem = maGun.getField("ammoItem").get(weapon.getItem());
+                    return ammo.getItem() == ammoItem;
+                }
+            } catch (Throwable ignored) {}
+            try {
+                Class<?> avaGun = AVAAdapter.gunClass(weapon);
+                if (avaGun != null) {
+                    Object ammoType = avaGun.getMethod("getAmmoType", ItemStack.class)
+                        .invoke(weapon.getItem(), weapon);
+                    return ammoType != null && ammo.getItem() == ammoType;
                 }
             } catch (Throwable ignored) {}
             String cls = ammo.getItem().getClass().getName().toLowerCase(java.util.Locale.ROOT);
@@ -217,6 +237,18 @@ public final class WeaponSupport {
                 }
             } catch (Throwable ignored) {}
             try {
+                if (ModernArsenalAdapter.gunClass(weapon) != null) {
+                    int cur = ModernArsenalAdapter.ammo(weapon);
+                    int cap = ModernArsenalAdapter.capacity(weapon.getItem());
+                    return cur + "/" + cap;
+                }
+            } catch (Throwable ignored) {}
+            try {
+                if (AVAAdapter.gunClass(weapon) != null) {
+                    return AVAAdapter.ammo(weapon) + "/" + AVAAdapter.capacity(weapon);
+                }
+            } catch (Throwable ignored) {}
+            try {
                 Class<?> c = weapon.getItem().getClass();
                 boolean superb = false;
                 while (c != null) {
@@ -239,6 +271,16 @@ public final class WeaponSupport {
     /** Semi-auto, burst and bolt/pump actions need a fresh trigger press rather than held fire. */
     public static boolean requiresFreshClick(ItemStack weapon) {
         if (weapon == null || weapon.isEmpty()) return false;
+        try {
+            if (ModernArsenalAdapter.gunClass(weapon) != null) {
+                return !ModernArsenalAdapter.automatic(weapon);
+            }
+        } catch (Throwable ignored) {}
+        try {
+            if (AVAAdapter.gunClass(weapon) != null) {
+                return !AVAAdapter.isAuto(weapon);
+            }
+        } catch (Throwable ignored) {}
         try {
             Class<?> pbGun = PointBlankAdapter.gunClass(weapon);
             if (pbGun != null) {
@@ -313,6 +355,7 @@ public final class WeaponSupport {
                     if (!adapter.supports(weapon, ammo)) continue;
                     FireResult result = adapter.fire(level, player, weapon, ammo, origin, dir);
                     if (result != null && result.fired()) return result;
+                    if (adapter.authoritative()) return result != null ? result : FireResult.no();
                 } catch (Throwable t) {
                     LOG.warn("[FPV-WEAPON] adapter {} fire error: {}", adapter.id(), describe(t));
                 }
@@ -1435,6 +1478,436 @@ public final class WeaponSupport {
                 args[i] = found;
             }
             return args;
+        }
+    }
+
+    /** Modern Arsenal: GunItem.pull(Level, Player, ItemStack) shoots, AMMO/RELOAD components hold magazine state. */
+    private static final class ModernArsenalAdapter implements WeaponAdapter {
+        private static final String GUN_CLASS = "com.levls.modernarsenal.GunItem";
+        private static final String MOD_CLASS = "com.levls.modernarsenal.ModernArsenal";
+
+        static Class<?> gunClass(ItemStack weapon) {
+            if (weapon == null || weapon.isEmpty()) return null;
+            Class<?> c = weapon.getItem().getClass();
+            while (c != null) {
+                if (c.getName().equals(GUN_CLASS)) return c;
+                c = c.getSuperclass();
+            }
+            return null;
+        }
+
+        private static Object component(String name) throws Exception {
+            return Class.forName(MOD_CLASS).getField(name).get(null);
+        }
+
+        private static boolean hasComponent(ItemStack stack, String name) throws Exception {
+            Object comp = component(name);
+            return (boolean) ItemStack.class.getMethod("has", net.minecraft.core.component.DataComponentType.class)
+                .invoke(stack, comp);
+        }
+
+        static int ammo(ItemStack stack) throws Exception {
+            Object comp = component("AMMO");
+            Object v = ItemStack.class.getMethod("getOrDefault",
+                net.minecraft.core.component.DataComponentType.class, Object.class).invoke(stack, comp, 0);
+            return v instanceof Number n ? n.intValue() : 0;
+        }
+
+        private static void setAmmo(ItemStack stack, int value) throws Exception {
+            Object comp = component("AMMO");
+            ItemStack.class.getMethod("set", net.minecraft.core.component.DataComponentType.class, Object.class)
+                .invoke(stack, comp, value);
+        }
+
+        private static void clearReload(ItemStack stack) throws Exception {
+            Object comp = component("RELOAD");
+            ItemStack.class.getMethod("remove", net.minecraft.core.component.DataComponentType.class)
+                .invoke(stack, comp);
+        }
+
+        private static Object stats(Object gun) throws Exception {
+            return gun.getClass().getField("stats").get(gun);
+        }
+
+        static int capacity(Object gun) throws Exception {
+            Object s = stats(gun);
+            return (int) s.getClass().getMethod("capacity").invoke(s);
+        }
+
+        static boolean automatic(ItemStack weapon) throws Exception {
+            Object s = stats(weapon.getItem());
+            return (boolean) s.getClass().getMethod("automatic").invoke(s);
+        }
+
+        private static int fireInterval(Object gun) throws Exception {
+            Object s = stats(gun);
+            return (int) s.getClass().getMethod("fireInterval").invoke(s);
+        }
+
+        private static int reloadTicks(Object gun) throws Exception {
+            Object s = stats(gun);
+            return (int) s.getClass().getMethod("reloadTicks").invoke(s);
+        }
+
+        private static boolean loadsSingly(Object gun) throws Exception {
+            Object s = stats(gun);
+            return (boolean) s.getClass().getMethod("loadsSingly").invoke(s);
+        }
+
+        @Override public String id() { return "fpv:modern_arsenal"; }
+        @Override public boolean authoritative() { return true; }
+
+        @Override public boolean supports(ItemStack weapon, ItemStack ammo) {
+            return gunClass(weapon) != null;
+        }
+
+        @Override public FireResult fire(ServerLevel level, ServerPlayer player, ItemStack weapon,
+                                         ItemStack ammo, Vec3 origin, Vec3 dir) {
+            Class<?> gc = gunClass(weapon);
+            if (gc == null) return FireResult.no();
+            ItemStack original = player.getMainHandItem().copy();
+            ItemStack useStack = weapon.copy();
+            ItemStack after = ItemStack.EMPTY;
+            boolean fired = false;
+            double cooldown = 4.0;
+            try {
+                clearReload(useStack);
+                Object gun = useStack.getItem();
+                int cap = capacity(gun);
+                if (!hasComponent(useStack, "AMMO") && cap > 0) setAmmo(useStack, cap);
+                int before = ammo(useStack);
+                if (before <= 0 && player.isCreative() && cap > 0) {
+                    setAmmo(useStack, cap);
+                    before = cap;
+                }
+                if (before <= 0) {
+                    LOG.info("[FPV-WEAPON] modern arsenal dry mag gun={}", weapon.getItem());
+                    return FireResult.no();
+                }
+                player.setItemInHand(InteractionHand.MAIN_HAND, useStack);
+                gc.getMethod("pull", net.minecraft.world.level.Level.class,
+                    net.minecraft.world.entity.player.Player.class, ItemStack.class)
+                    .invoke(gun, level, player, useStack);
+                after = player.getMainHandItem().copy();
+                int afterAmmo = ammo(after);
+                fired = afterAmmo < before;
+                if (fired) {
+                    int interval = fireInterval(gun);
+                    cooldown = Math.max(1.0, interval);
+                }
+                LOG.info("[FPV-WEAPON] modern arsenal fire gun={} ammo {}->{} fired={} cd={}",
+                    weapon.getItem(), before, afterAmmo, fired, cooldown);
+            } catch (Throwable t) {
+                fired = false;
+                LOG.warn("[FPV-WEAPON] modern arsenal fire error: {}", describe(t));
+            } finally {
+                player.setItemInHand(InteractionHand.MAIN_HAND, original);
+            }
+            if (!fired) return FireResult.no();
+            ItemStack updated = ItemStack.matches(after, weapon) ? null : after;
+            return new FireResult(true, cooldown, false, updated);
+        }
+
+        @Override public ReloadResult reload(ServerLevel level, ServerPlayer player, ItemStack weapon,
+                                              ItemStack ammo) {
+            Class<?> gc = gunClass(weapon);
+            if (gc == null) return ReloadResult.no();
+            try {
+                ItemStack useStack = weapon.copy();
+                clearReload(useStack);
+                Object gun = useStack.getItem();
+                int cap = capacity(gun);
+                int cur = ammo(useStack);
+                if (cap <= 0 || cur >= cap) return ReloadResult.no();
+                int loaded = 0;
+                ItemStack updatedAmmo = null;
+                if (player.isCreative()) {
+                    loaded = cap - cur;
+                } else {
+                    if (ammo.isEmpty()) return ReloadResult.no();
+                    Object ammoItem = gc.getField("ammoItem").get(gun);
+                    if (ammo.getItem() != ammoItem) {
+                        LOG.info("[FPV-WEAPON] modern arsenal reload wrong ammo gun={} ammo={} expected={}",
+                            weapon.getItem(), ammo.getItem(), ammoItem);
+                        return ReloadResult.no();
+                    }
+                    ItemStack ammoCopy = ammo.copy();
+                    if (loadsSingly(gun)) {
+                        int load = Math.min(cap - cur, ammoCopy.getCount());
+                        if (load <= 0) return ReloadResult.no();
+                        ammoCopy.shrink(load);
+                        loaded = load;
+                    } else {
+                        ammoCopy.shrink(1);
+                        loaded = cap - cur;
+                    }
+                    updatedAmmo = ammoCopy.isEmpty() ? ItemStack.EMPTY : ammoCopy.copy();
+                }
+                if (loaded <= 0) return ReloadResult.no();
+                setAmmo(useStack, Math.min(cap, cur + loaded));
+                int rt = reloadTicks(gun);
+                int cooldown = rt > 0 ? Math.max(4, Math.min(rt, 80)) : 10;
+                LOG.info("[FPV-WEAPON] modern arsenal reload gun={} ammo {}->{}/{} loaded={} updatedAmmo={}",
+                    weapon.getItem(), cur, Math.min(cap, cur + loaded), cap, loaded,
+                    updatedAmmo == null ? "none" : updatedAmmo.getCount());
+                return new ReloadResult(true, cooldown, 0, useStack.copy(), updatedAmmo);
+            } catch (Throwable t) {
+                LOG.warn("[FPV-WEAPON] modern arsenal reload error: {}", describe(t));
+                return ReloadResult.no();
+            }
+        }
+    }
+
+    /** A.V.A: replicate the client fire packet through ServerGunFire so its own hit-scan/projectile logic runs. */
+    private static final class AVAAdapter implements WeaponAdapter {
+        private static final String GUN_CLASS = "dice.ava.item.gun.AVAGunItem";
+        private static final java.util.concurrent.atomic.AtomicLong SEQUENCE =
+            new java.util.concurrent.atomic.AtomicLong(0L);
+
+        static Class<?> gunClass(ItemStack weapon) {
+            if (weapon == null || weapon.isEmpty()) return null;
+            Class<?> c = weapon.getItem().getClass();
+            while (c != null) {
+                if (c.getName().equals(GUN_CLASS)) return c;
+                c = c.getSuperclass();
+            }
+            return null;
+        }
+
+        private static Object component(String name) throws Exception {
+            Object holder = Class.forName("dice.ava.data_attachment.AVADataComponents")
+                .getField(name).get(null);
+            return holder.getClass().getMethod("get").invoke(holder);
+        }
+
+        private static boolean has(ItemStack stack, String name) throws Exception {
+            Object comp = component(name);
+            return (boolean) ItemStack.class.getMethod("has", net.minecraft.core.component.DataComponentType.class)
+                .invoke(stack, comp);
+        }
+
+        private static int getInt(ItemStack stack, String name, int def) throws Exception {
+            Object comp = component(name);
+            Object v = ItemStack.class.getMethod("getOrDefault",
+                net.minecraft.core.component.DataComponentType.class, Object.class).invoke(stack, comp, def);
+            return v instanceof Number n ? n.intValue() : def;
+        }
+
+        private static void setValue(ItemStack stack, String name, Object value) throws Exception {
+            Object comp = component(name);
+            ItemStack.class.getMethod("set", net.minecraft.core.component.DataComponentType.class, Object.class)
+                .invoke(stack, comp, value);
+        }
+
+        private static void clearTimers(ItemStack stack) throws Exception {
+            for (String name : new String[]{"TAG_ITEM_DRAW", "TAG_ITEM_PRE_RELOAD", "TAG_ITEM_POST_RELOAD",
+                "TAG_ITEM_RELOAD", "TAG_ITEM_SILENCER_INSTALL", "TAG_ITEM_FIRE"}) {
+                setValue(stack, name, 0);
+            }
+            setValue(stack, "TAG_ITEM_TICKS", 0.0f);
+        }
+
+        private static java.util.UUID ensureUuid(ItemStack stack) throws Exception {
+            Object comp = component("TAG_ITEM_UUID");
+            Object cur = ItemStack.class.getMethod("get", net.minecraft.core.component.DataComponentType.class)
+                .invoke(stack, comp);
+            if (cur instanceof java.util.UUID id) return id;
+            java.util.UUID id = java.util.UUID.randomUUID();
+            ItemStack.class.getMethod("set", net.minecraft.core.component.DataComponentType.class, Object.class)
+                .invoke(stack, comp, id);
+            return id;
+        }
+
+        static int ammo(ItemStack stack) throws Exception {
+            return getInt(stack, "TAG_ITEM_AMMO", 0);
+        }
+
+        static int capacity(ItemStack stack) throws Exception {
+            Class<?> gc = gunClass(stack);
+            if (gc == null) return 0;
+            return (int) gc.getMethod("getCapacity", ItemStack.class, boolean.class)
+                .invoke(stack.getItem(), stack, true);
+        }
+
+        static boolean isAuto(ItemStack weapon) throws Exception {
+            Class<?> gc = gunClass(weapon);
+            if (gc == null) return false;
+            return (boolean) gc.getMethod("isAuto", ItemStack.class).invoke(weapon.getItem(), weapon);
+        }
+
+        private static Object playerData(ServerPlayer player) throws Exception {
+            Class<?> pd = Class.forName("dice.ava.data_attachment.AVAPlayerData");
+            return pd.getMethod("player", net.minecraft.world.entity.player.Player.class).invoke(null, player);
+        }
+
+        private static long nextSequence() {
+            long now = System.nanoTime();
+            return SEQUENCE.updateAndGet(prev -> Math.max(now, prev + 1L));
+        }
+
+        @Override public String id() { return "fpv:ava"; }
+        @Override public boolean authoritative() { return true; }
+
+        @Override public boolean supports(ItemStack weapon, ItemStack ammo) {
+            return gunClass(weapon) != null;
+        }
+
+        @Override public FireResult fire(ServerLevel level, ServerPlayer player, ItemStack weapon,
+                                         ItemStack ammo, Vec3 origin, Vec3 dir) {
+            Class<?> gc = gunClass(weapon);
+            if (gc == null) return FireResult.no();
+            ItemStack original = player.getMainHandItem().copy();
+            ItemStack useStack = weapon.copy();
+            ItemStack after = ItemStack.EMPTY;
+            boolean fired = false;
+            double cooldown = 4.0;
+            boolean oldSprint = player.isSprinting();
+            Object data = null;
+            boolean adsChanged = false;
+            try {
+                clearTimers(useStack);
+                java.util.UUID uuid = ensureUuid(useStack);
+                int cap = capacity(useStack);
+                if (!has(useStack, "TAG_ITEM_AMMO") && cap > 0) setValue(useStack, "TAG_ITEM_AMMO", cap);
+                int before = ammo(useStack);
+                if (before <= 0 && player.isCreative() && cap > 0) {
+                    setValue(useStack, "TAG_ITEM_AMMO", cap);
+                    before = cap;
+                }
+                if (before <= 0) {
+                    LOG.info("[FPV-WEAPON] ava dry mag gun={} cap={}", weapon.getItem(), cap);
+                    return FireResult.no();
+                }
+                Object gun = useStack.getItem();
+                if ((boolean) gc.getMethod("isRequireAim", ItemStack.class).invoke(gun, useStack)) {
+                    data = playerData(player);
+                    boolean ads = (boolean) data.getClass().getMethod("isADS").invoke(data);
+                    if (!ads) {
+                        data.getClass().getMethod("setIsADS", net.minecraft.world.level.Level.class, boolean.class)
+                            .invoke(data, level, true);
+                        adsChanged = true;
+                    }
+                }
+                if (oldSprint) player.setSprinting(false);
+                player.setItemInHand(InteractionHand.MAIN_HAND, useStack);
+                Class<?> util = Class.forName("dice.ava.util.AVAGunUtil");
+                if (!(boolean) util.getMethod("canPlayerFire", net.minecraft.world.entity.player.Player.class,
+                        gc, ItemStack.class).invoke(null, player, gun, useStack)) {
+                    LOG.info("[FPV-WEAPON] ava canPlayerFire=false gun={}", weapon.getItem());
+                    return FireResult.no();
+                }
+                data = playerData(player);
+                int shotsBefore = (int) data.getClass().getMethod("getAccumlatedShots").invoke(data);
+                float fireRate = (float) gc.getMethod("getFireRate", ItemStack.class, boolean.class)
+                    .invoke(gun, useStack, true);
+                Class<?> msgCls = Class.forName("dice.ava.network.c2s.FireWeaponMessage");
+                Object msg = msgCls.getConstructor(java.util.UUID.class, long.class, float.class, float.class)
+                    .newInstance(uuid, nextSequence(), player.getYRot(), player.getXRot());
+                Class.forName("dice.ava.gun.timing.ServerGunFire")
+                    .getMethod("fire", ServerPlayer.class, msgCls).invoke(null, player, msg);
+                after = player.getMainHandItem().copy();
+                int shotsAfter = (int) data.getClass().getMethod("getAccumlatedShots").invoke(data);
+                fired = shotsAfter > shotsBefore;
+                if (fired) cooldown = fireRate > 0.001f ? Math.max(1.0, 20.0 / fireRate) : 4.0;
+                LOG.info("[FPV-WEAPON] ava fire gun={} ammo={}->{} fired={} cd={}",
+                    weapon.getItem(), before, ammo(after), fired, cooldown);
+            } catch (Throwable t) {
+                fired = false;
+                LOG.warn("[FPV-WEAPON] ava fire error: {}", describe(t));
+            } finally {
+                if (adsChanged) {
+                    try {
+                        if (data == null) data = playerData(player);
+                        data.getClass().getMethod("setIsADS", net.minecraft.world.level.Level.class, boolean.class)
+                            .invoke(data, level, false);
+                    } catch (Throwable ignored) {}
+                }
+                if (oldSprint) player.setSprinting(true);
+                player.setItemInHand(InteractionHand.MAIN_HAND, original);
+            }
+            if (!fired) return FireResult.no();
+            ItemStack updated = ItemStack.matches(after, weapon) ? null : after;
+            return new FireResult(true, cooldown, false, updated);
+        }
+
+        @Override public ReloadResult reload(ServerLevel level, ServerPlayer player, ItemStack weapon,
+                                              ItemStack ammo) {
+            Class<?> gc = gunClass(weapon);
+            if (gc == null) return ReloadResult.no();
+            try {
+                ItemStack useStack = weapon.copy();
+                clearTimers(useStack);
+                ensureUuid(useStack);
+                int cap = capacity(useStack);
+                int cur = ammo(useStack);
+                if (cap <= 0 || cur >= cap) return ReloadResult.no();
+                int loaded = 0;
+                ItemStack updatedAmmo = null;
+                if (player.isCreative()) {
+                    loaded = cap - cur;
+                } else {
+                    if (ammo.isEmpty()) return ReloadResult.no();
+                    Object ammoType = gc.getMethod("getAmmoType", ItemStack.class)
+                        .invoke(useStack.getItem(), useStack);
+                    if (ammoType == null || ammo.getItem() != ammoType) {
+                        LOG.info("[FPV-WEAPON] ava reload wrong ammo gun={} ammo={} expected={}",
+                            weapon.getItem(), ammo.getItem(), ammoType);
+                        return ReloadResult.no();
+                    }
+                    ItemStack ammoCopy = ammo.copy();
+                    int needed = cap - cur;
+                    if (ammoCopy.isDamageableItem()) {
+                        int max = ammoCopy.getMaxDamage();
+                        int dmg = ammoCopy.getDamageValue();
+                        int per = max - dmg;
+                        if (per <= 0) return ReloadResult.no();
+                        int count = ammoCopy.getCount();
+                        if (count <= 1) {
+                            int load = Math.min(needed, per);
+                            loaded = load;
+                            int nd = dmg + load;
+                            if (nd >= max) ammoCopy.setCount(0);
+                            else ammoCopy.setDamageValue(nd);
+                        } else {
+                            long total = (long) per * count;
+                            if (needed >= total) {
+                                loaded = (int) total;
+                                ammoCopy.setCount(0);
+                            } else {
+                                int full = needed / per;
+                                int rem = needed % per;
+                                if (rem == 0) {
+                                    ammoCopy.shrink(full);
+                                    loaded = needed;
+                                } else {
+                                    int use = full + 1;
+                                    if (ammoCopy.getCount() < use) return ReloadResult.no();
+                                    ammoCopy.shrink(use);
+                                    loaded = needed;
+                                }
+                            }
+                        }
+                    } else {
+                        int load = Math.min(needed, ammoCopy.getCount());
+                        if (load <= 0) return ReloadResult.no();
+                        ammoCopy.shrink(load);
+                        loaded = load;
+                    }
+                    updatedAmmo = ammoCopy.isEmpty() ? ItemStack.EMPTY : ammoCopy.copy();
+                }
+                if (loaded <= 0) return ReloadResult.no();
+                setValue(useStack, "TAG_ITEM_AMMO", Math.min(cap, cur + loaded));
+                int rt = (int) gc.getMethod("getReloadTime", ItemStack.class)
+                    .invoke(useStack.getItem(), useStack);
+                int cooldown = rt > 0 ? Math.max(5, Math.min(rt, 80)) : 20;
+                LOG.info("[FPV-WEAPON] ava reload gun={} ammo {}->{}/{} loaded={} updatedAmmo={}",
+                    weapon.getItem(), cur, Math.min(cap, cur + loaded), cap, loaded,
+                    updatedAmmo == null ? "none" : updatedAmmo.getCount());
+                return new ReloadResult(true, cooldown, 0, useStack.copy(), updatedAmmo);
+            } catch (Throwable t) {
+                LOG.warn("[FPV-WEAPON] ava reload error: {}", describe(t));
+                return ReloadResult.no();
+            }
         }
     }
 
