@@ -8,7 +8,6 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
 import net.neoforged.neoforge.client.settings.KeyModifier;
-import org.lwjgl.glfw.GLFW;
 
 import java.util.List;
 import java.util.function.Consumer;
@@ -105,7 +104,7 @@ final class KeyBindRow extends SettingRow {
     @Override
     boolean keyPressed(int keyCode, int scanCode) {
         if (!listening) return false;
-        if (keyCode == GLFW.GLFW_KEY_ESCAPE) {
+        if (keyCode == InputConstants.KEY_ESCAPE) {
             // Esc cancels binding capture without unbinding the key.
             stopListening();
             return true;

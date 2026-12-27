@@ -1,5 +1,7 @@
 package org.restor.fpv.client.ui.screen;
 
+import com.mojang.blaze3d.platform.InputConstants;
+
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
@@ -12,7 +14,6 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.CustomData;
-import org.lwjgl.glfw.GLFW;
 import org.restor.fpv.Fpv;
 import org.restor.fpv.assembly.DroneAssembly;
 import org.restor.fpv.assembly.DronePresets;
@@ -370,22 +371,22 @@ public class ModelViewerScreen extends Screen {
     @Override
     public boolean keyPressed(KeyEvent event) {
         int key = event.key();
-        if (key == GLFW.GLFW_KEY_TAB) {
+        if (key == InputConstants.KEY_TAB) {
             setMode(!buildMode);
             return true;
         }
-        if (key == GLFW.GLFW_KEY_SPACE) {
+        if (key == InputConstants.KEY_SPACE) {
             autoRotate = !autoRotate;
             return true;
         }
-        if (key == GLFW.GLFW_KEY_R) {
+        if (key == InputConstants.KEY_R) {
             resetView();
             return true;
         }
-        if (key == GLFW.GLFW_KEY_LEFT) { selectRelative(-1); return true; }
-        if (key == GLFW.GLFW_KEY_RIGHT) { selectRelative(1); return true; }
-        if (key == GLFW.GLFW_KEY_UP) { selectRelative(-cols()); return true; }
-        if (key == GLFW.GLFW_KEY_DOWN) { selectRelative(cols()); return true; }
+        if (key == InputConstants.KEY_LEFT) { selectRelative(-1); return true; }
+        if (key == InputConstants.KEY_RIGHT) { selectRelative(1); return true; }
+        if (key == InputConstants.KEY_UP) { selectRelative(-cols()); return true; }
+        if (key == InputConstants.KEY_DOWN) { selectRelative(cols()); return true; }
         return super.keyPressed(event);
     }
 

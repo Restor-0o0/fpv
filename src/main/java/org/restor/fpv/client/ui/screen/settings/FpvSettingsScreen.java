@@ -1,5 +1,7 @@
 package org.restor.fpv.client.ui.screen.settings;
 
+import com.mojang.blaze3d.platform.InputConstants;
+
 import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
@@ -8,7 +10,6 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.neoforged.neoforge.common.ModConfigSpec;
-import org.lwjgl.glfw.GLFW;
 import org.restor.fpv.Config;
 import org.restor.fpv.client.LineOfSightSession;
 import org.restor.fpv.client.ModKeyBindings;
@@ -763,20 +764,20 @@ public class FpvSettingsScreen extends Screen {
 
     @Override
     public boolean keyPressed(net.minecraft.client.input.KeyEvent event) {
-        int keyCode = event.key(), scanCode = event.keycode(), modifiers = event.modifiers();
+        int keyCode = event.key(), scanCode = event.keycode();
         if (listening != null) {
             listening.keyPressed(keyCode, scanCode);
             return true;
         }
-        if (keyCode == GLFW.GLFW_KEY_TAB) {
+        if (keyCode == InputConstants.KEY_TAB) {
             List<Tab> tabs = visibleTabs();
-            int step = (modifiers & GLFW.GLFW_MOD_SHIFT) != 0 ? -1 : 1;
+            int step = event.hasShiftDown() ? -1 : 1;
             selectTab(tabs.get(Math.floorMod(tabs.indexOf(tab) + step, tabs.size())));
             return true;
         }
-        if (keyCode == GLFW.GLFW_KEY_PAGE_DOWN || keyCode == GLFW.GLFW_KEY_PAGE_UP) {
+        if (keyCode == InputConstants.KEY_PAGEDOWN || keyCode == InputConstants.KEY_PAGEUP) {
             int page = listBottom() - listTop() - 30;
-            scrollTarget = Math.max(0, Math.min(maxScroll(), scrollTarget + (keyCode == GLFW.GLFW_KEY_PAGE_DOWN ? page : -page)));
+            scrollTarget = Math.max(0, Math.min(maxScroll(), scrollTarget + (keyCode == InputConstants.KEY_PAGEDOWN ? page : -page)));
             return true;
         }
         if (ModKeyBindings.OPEN_SETTINGS.matches(event)) {

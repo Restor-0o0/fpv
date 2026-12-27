@@ -1,5 +1,7 @@
 package org.restor.fpv.client.ui.screen;
 
+import com.mojang.blaze3d.platform.InputConstants;
+
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
@@ -12,7 +14,6 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.neoforged.neoforge.client.network.ClientPacketDistributor;
-import org.lwjgl.glfw.GLFW;
 import org.restor.fpv.assembly.AssemblySlotRules;
 import org.restor.fpv.assembly.AssemblyStationMenu;
 import org.restor.fpv.assembly.DroneAssembly;
@@ -901,11 +902,11 @@ public class AssemblyStationScreen extends AbstractContainerScreen<AssemblyStati
 
     @Override
     public boolean keyPressed(KeyEvent event) {
-        if (event.key() == GLFW.GLFW_KEY_ESCAPE && dropdownSlot >= 0) {
+        if (event.key() == InputConstants.KEY_ESCAPE && dropdownSlot >= 0) {
             dropdownSlot = -1;
             return true;
         }
-        if (event.key() == GLFW.GLFW_KEY_ESCAPE && (inspectMode || inspectSlot >= 0)) {
+        if (event.key() == InputConstants.KEY_ESCAPE && (inspectMode || inspectSlot >= 0)) {
             inspectMode = false;
             inspectSlot = -1;
             if (inspectButton != null) inspectButton.setMessage(inspectLabel());
