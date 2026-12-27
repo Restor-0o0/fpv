@@ -180,6 +180,14 @@ public class RoverRenderer<T extends net.minecraft.world.entity.Entity & RoverUn
                 if (isModernArsenalGun(wp)) {
                     // Modern Arsenal models are authored along +X with the muzzle at +X.
                     poseStack.rotate(Axis.YP.rotationDegrees(90f));
+                } else if (isAvaGun(wp)) {
+                    float[] d = avaDisplay(wp);
+                    if (d != null) {
+                        poseStack.rotate(new org.joml.Quaternionf().rotationXYZ(
+                            (float) Math.toRadians(d[0]), (float) Math.toRadians(d[1]),
+                            (float) Math.toRadians(d[2])));
+                        poseStack.scale(d[3], d[4], d[5]);
+                    }
                 }
                 if (probe != null && !pointBlank) {
                     // Transform the gun-local muzzle point through the exact pose used to render the
@@ -242,6 +250,66 @@ public class RoverRenderer<T extends net.minecraft.world.entity.Entity & RoverUn
             c = c.getSuperclass();
         }
         return false;
+    }
+
+    private static final java.util.Map<net.minecraft.world.item.Item, float[]> AVA_DISPLAY =
+        new java.util.concurrent.ConcurrentHashMap<>();
+
+    private static boolean isAvaGun(ItemStack stack) {
+        if (stack == null || stack.isEmpty()) return false;
+        Class<?> c = stack.getItem().getClass();
+        while (c != null) {
+            if (c.getName().equals("dice.ava.item.gun.AVAGunItem")) return true;
+            c = c.getSuperclass();
+        }
+        return false;
+    }
+
+    /** A.V.A authors every gun at its own model scale/orientation and normalizes it with the
+     *  first-person item display transform. Rover mounts use the raw context, so apply the
+     *  rotation/scale part of that transform without the first-person hand translation. */
+    private static float[] avaDisplay(ItemStack stack) {
+        net.minecraft.world.item.Item item = stack.getItem();
+        float[] cached = AVA_DISPLAY.get(item);
+        if (cached != null) return cached.length == 0 ? null : cached;
+        float[] result = null;
+        try {
+            Class<?> models = Class.forName("dice.ava.client.renderer.AVAItemModels");
+            Object inst = models.getField("INSTANCE").get(null);
+            Object getter = ((java.util.Map<?, ?>) models.getMethod("getModelGetters").invoke(inst)).get(item);
+            if (getter != null) {
+                Class<?> getterCls = Class.forName("api.dice.game.client.model.ModelGetter");
+                Object model = getterCls.getMethod("getModel",
+                        Class.forName("net.minecraft.client.renderer.item.ItemModel"), ItemStack.class,
+                        net.minecraft.client.multiplayer.ClientLevel.class,
+                        Class.forName("net.minecraft.world.entity.ItemOwner"))
+                    .invoke(getter, null, stack, Minecraft.getInstance().level, null);
+                if (model != null) {
+                    java.lang.reflect.Field pf = null;
+                    for (Class<?> c = model.getClass(); c != null; c = c.getSuperclass()) {
+                        try { pf = c.getDeclaredField("properties"); break; } catch (Throwable ignored) {}
+                    }
+                    if (pf != null) {
+                        pf.setAccessible(true);
+                        Object props = pf.get(model);
+                        Object display = props.getClass().getField("display").get(props);
+                        if (display instanceof java.util.Map<?, ?> dm) {
+                            Object persp = dm.get(net.minecraft.world.item.ItemDisplayContext.FIRST_PERSON_RIGHT_HAND);
+                            if (persp != null) {
+                                Object rot = persp.getClass().getField("rotation").get(persp);
+                                Object sc = persp.getClass().getField("scale").get(persp);
+                                result = new float[]{
+                                    ((org.joml.Vector3f) rot).x, ((org.joml.Vector3f) rot).y, ((org.joml.Vector3f) rot).z,
+                                    ((org.joml.Vector3f) sc).x, ((org.joml.Vector3f) sc).y, ((org.joml.Vector3f) sc).z
+                                };
+                            }
+                        }
+                    }
+                }
+            }
+        } catch (Throwable ignored) {}
+        AVA_DISPLAY.put(item, result == null ? new float[0] : result);
+        return result;
     }
 
     private static java.lang.reflect.Field taczCurrentEntityField;
