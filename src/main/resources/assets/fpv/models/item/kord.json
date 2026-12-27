@@ -6,22 +6,13 @@
   "automatic_culling": false,
   "shade_quads": true,
   "textures": {
-    "particle": "fpv:item/gun/obj/gunmetal",
-    "t_black": "fpv:item/gun/obj/black_oxide",
-    "t_lens": "fpv:item/gun/obj/lens",
-    "t_gunl": "fpv:item/gun/obj/gunmetal_light",
-    "t_rubber": "fpv:item/gun/obj/rubber",
-    "t_copper": "fpv:item/gun/obj/copper",
-    "t_gun": "fpv:item/gun/obj/gunmetal",
-    "t_bake": "fpv:item/gun/obj/bake",
-    "t_brass": "fpv:item/gun/obj/brass",
-    "t_decal": "fpv:item/gun/obj/decal",
-    "t_steel": "fpv:item/gun/obj/steel"
+    "particle": "fpv:item/gun/ported/kord",
+    "t_tex": "fpv:item/gun/ported/kord"
   },
   "display": {
     "gui": {
       "rotation": [
-        0,
+        8,
         -90,
         0
       ],
@@ -31,9 +22,9 @@
         0
       ],
       "scale": [
-        1.25,
-        1.25,
-        1.25
+        1.12,
+        1.12,
+        1.12
       ]
     },
     "ground": {
@@ -48,9 +39,9 @@
         0
       ],
       "scale": [
-        0.45,
-        0.45,
-        0.45
+        0.4,
+        0.4,
+        0.4
       ]
     },
     "fixed": {
@@ -70,23 +61,6 @@
         0.85
       ]
     },
-    "thirdperson_righthand": {
-      "rotation": [
-        0,
-        90,
-        15
-      ],
-      "translation": [
-        0,
-        2.5,
-        1.0
-      ],
-      "scale": [
-        0.7,
-        0.7,
-        0.7
-      ]
-    },
     "firstperson_righthand": {
       "rotation": [
         0,
@@ -95,13 +69,30 @@
       ],
       "translation": [
         0,
-        1.8,
-        1.2
+        1.6,
+        0.6
       ],
       "scale": [
-        0.7,
-        0.7,
-        0.7
+        0.6,
+        0.6,
+        0.6
+      ]
+    },
+    "thirdperson_righthand": {
+      "rotation": [
+        0,
+        90,
+        12
+      ],
+      "translation": [
+        0,
+        2.2,
+        0.6
+      ],
+      "scale": [
+        0.6,
+        0.6,
+        0.6
       ]
     }
   }
