@@ -169,6 +169,7 @@ public class RoverRenderer<T extends net.minecraft.world.entity.Entity & RoverUn
                     float rs = rocketCount > 1 ? 0.68f : 0.80f;
                     float rx = rocketCount > 1 ? (rocketIndex == 0 ? -0.16f : 0.16f) : (boat ? -0.23f : 0.0f);
                     float rz = boat ? 0.06f : tracked ? 0.29f : 0.20f;
+                    float wf = tracked ? 1.0f : 0.64f;
                     float baseY = hullDeck - 0.005f;
                     if (entity.hasCargoModule()) {
                         if (boat) rz -= 0.19f;
@@ -179,7 +180,7 @@ public class RoverRenderer<T extends net.minecraft.world.entity.Entity & RoverUn
                     poseStack.pushPose();
                     poseStack.translate(rx, baseY, rz);
                     poseStack.mulPose(Axis.YP.rotationDegrees(-podYaw));
-                    poseStack.scale(rs, rs, rs);
+                    poseStack.scale(rs * wf, rs, rs);
                     poseStack.translate(0.5f, 0.5f, 0.5f);
                     Minecraft.getInstance().getItemRenderer().renderStatic(rocketMountStack, ItemDisplayContext.NONE, packedLight, OverlayTexture.NO_OVERLAY, poseStack, buffer, null, 0);
                     poseStack.popPose();
@@ -194,9 +195,9 @@ public class RoverRenderer<T extends net.minecraft.world.entity.Entity & RoverUn
                     poseStack.popPose();
                     // twin hydraulic rams from the cradle base to the forward underside of the pack
                     for (int side = -1; side <= 1; side += 2) {
-                        org.joml.Vector3f aoff = new org.joml.Vector3f(side * 0.16f * rs, 0.072f * rs, -0.150f * rs)
+                        org.joml.Vector3f aoff = new org.joml.Vector3f(side * 0.15f * wf * rs, 0.06875f * rs, -0.1375f * rs)
                             .rotateY((float) Math.toRadians(-podYaw));
-                        org.joml.Vector3f boff = new org.joml.Vector3f(side * 0.16f * rs, -0.160f * rs, -0.550f * rs)
+                        org.joml.Vector3f boff = new org.joml.Vector3f(side * 0.16f * wf * rs, -0.18875f * rs, -0.5344f * rs)
                             .rotateX((float) Math.toRadians(podElev))
                             .rotateY((float) Math.toRadians(-podYaw));
                         float ax = rx + aoff.x, ay = baseY + aoff.y, az = rz + aoff.z;
