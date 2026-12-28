@@ -99,14 +99,12 @@ public class RoverCargoMenu extends AbstractContainerMenu {
             private boolean hasDualGun() { return rover != null && rover.hasDualGunModule(); }
         });
         // Dedicated rocket pod loading slot: rockets placed here are fed straight into the pod.
+        // Shared ordnance loader slot: rockets feed the rocket pod, mines feed the mine layer.
         addSlot(new Slot(rocketLoader, 0, ROCKET_SLOT_X, ROCKET_SLOT_Y) {
-            @Override public boolean mayPlace(ItemStack stack) {
-                return hasRocketModule() && stack.is(org.restor.fpv.item.ModItems.ASSAULT_ROCKET.get());
-            }
-            @Override public boolean mayPickup(Player player) { return hasRocketModule(); }
-            @Override public boolean isActive() { return hasRocketModule(); }
+            @Override public boolean mayPlace(ItemStack stack) { return isLoadableOrdnance(stack); }
+            @Override public boolean mayPickup(Player player) { return hasOrdnanceModule(); }
+            @Override public boolean isActive() { return hasOrdnanceModule(); }
             @Override public int getMaxStackSize() { return 16; }
-            private boolean hasRocketModule() { return rover != null && rover.hasRocketModule(); }
         });
 
         for (int row = 0; row < 3; row++) {
@@ -156,7 +154,22 @@ public class RoverCargoMenu extends AbstractContainerMenu {
     public boolean hasRocketModule() { return rover != null && rover.hasRocketModule(); }
     public int rocketAmmo() { return rover != null ? rover.getRocketAmmo() : 0; }
     public int rocketCapacity() { return rover != null ? rover.rocketCapacity() : 0; }
+    public int mineApAmmo() { return rover != null ? rover.getMineApAmmo() : 0; }
+    public int mineAtAmmo() { return rover != null ? rover.getMineAtAmmo() : 0; }
+    public int mineAmmo() { return rover != null ? rover.mineAmmo() : 0; }
+    public int mineCapacity() { return rover != null ? rover.mineCapacity() : 0; }
     public boolean hasAnyModule() { return hasModule() || hasCombatModule() || hasMineModule() || hasRocketModule(); }
+
+    private boolean hasOrdnanceModule() { return rover != null && (rover.hasRocketModule() || rover.hasMineModule()); }
+    private static boolean isMineItem(ItemStack stack) {
+        return !stack.isEmpty() && (stack.is(org.restor.fpv.item.ModItems.MINE_AP.get())
+            || stack.is(org.restor.fpv.item.ModItems.MINE_AT.get()));
+    }
+    private boolean isLoadableOrdnance(ItemStack stack) {
+        if (rover == null || stack == null || stack.isEmpty()) return false;
+        if (rover.hasRocketModule() && stack.is(org.restor.fpv.item.ModItems.ASSAULT_ROCKET.get())) return true;
+        return rover.hasMineModule() && isMineItem(stack);
+    }
 
     @Override
     public void slotsChanged(Container c) {
@@ -166,9 +179,17 @@ public class RoverCargoMenu extends AbstractContainerMenu {
         loadingRockets = true;
         try {
             ItemStack stack = rocketLoader.getItem(0);
+            boolean loaded = false;
             if (!stack.isEmpty() && stack.is(org.restor.fpv.item.ModItems.ASSAULT_ROCKET.get())
                 && rover.hasRocketModule() && rover.getRocketAmmo() < rover.rocketCapacity()) {
                 rover.loadRockets(sp, stack);
+                loaded = true;
+            } else if (isMineItem(stack) && rover.hasMineModule()
+                && rover.mineAmmo() < rover.mineCapacity()) {
+                rover.loadMines(sp, stack);
+                loaded = true;
+            }
+            if (loaded) {
                 if (stack.isEmpty()) rocketLoader.setItem(0, ItemStack.EMPTY);
                 else rocketLoader.setItem(0, stack);
                 broadcastChanges();
@@ -247,6 +268,8 @@ public class RoverCargoMenu extends AbstractContainerMenu {
                 }
             }
         } else if (hasRocketModule() && stack.is(org.restor.fpv.item.ModItems.ASSAULT_ROCKET.get())) {
+            if (!moveItemStackTo(stack, ROCKET_SLOT, ROCKET_SLOT + 1, false)) return ItemStack.EMPTY;
+        } else if (hasMineModule() && isMineItem(stack)) {
             if (!moveItemStackTo(stack, ROCKET_SLOT, ROCKET_SLOT + 1, false)) return ItemStack.EMPTY;
         } else if (hasCombatModule() && isValidAmmo(stack)) {
             if (!moveItemStackTo(stack, AMMO_SLOT, AMMO_SLOT_END, false)) return ItemStack.EMPTY;

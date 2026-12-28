@@ -55,6 +55,23 @@ public interface RoverUnit extends DroneCraft {
     }
     int getRocketAmmo();
     void setRocketAmmo(int value);
+
+    default int mineLayerCount() {
+        int n = 0;
+        for (int i = 0; i < 2; i++) {
+            if (getSlotItem(i).is(org.restor.fpv.item.ModItems.MODULE_MINE_LAYER.get())) n++;
+        }
+        return n;
+    }
+    default int mineCapacity() { return mineLayerCount() * 6; }
+    int getMineApAmmo();
+    void setMineApAmmo(int value);
+    int getMineAtAmmo();
+    void setMineAtAmmo(int value);
+    default int mineAmmo() { return getMineApAmmo() + getMineAtAmmo(); }
+    void loadMines(ServerPlayer player, ItemStack held);
+    void dropMine(ServerPlayer player);
+    boolean isRemotePilot(ServerPlayer player);
     default boolean hasDualGunModule() {
         for (int i = 0; i < 2; i++) {
             if (getSlotItem(i).is(org.restor.fpv.item.ModItems.MODULE_DUAL_GUN.get())) return true;

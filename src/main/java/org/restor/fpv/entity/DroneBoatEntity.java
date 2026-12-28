@@ -65,6 +65,10 @@ public class DroneBoatEntity extends Boat implements RoverUnit, MenuProvider, Pi
         SynchedEntityData.defineId(DroneBoatEntity.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Integer> DATA_ROCKET_AMMO =
         SynchedEntityData.defineId(DroneBoatEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Integer> DATA_MINE_AP =
+        SynchedEntityData.defineId(DroneBoatEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Integer> DATA_MINE_AT =
+        SynchedEntityData.defineId(DroneBoatEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<String> DATA_WARHEAD =
         SynchedEntityData.defineId(DroneBoatEntity.class, EntityDataSerializers.STRING);
     private static final EntityDataAccessor<ItemStack> DATA_SLOT_ITEM_0 =
@@ -176,6 +180,8 @@ public class DroneBoatEntity extends Boat implements RoverUnit, MenuProvider, Pi
         builder.define(DATA_HAS_COMBAT, false);
         builder.define(DATA_HAS_MINE, false);
         builder.define(DATA_ROCKET_AMMO, 0);
+        builder.define(DATA_MINE_AP, 0);
+        builder.define(DATA_MINE_AT, 0);
         builder.define(DATA_WARHEAD, "he");
         builder.define(DATA_SLOT_ITEM_0, ItemStack.EMPTY);
         builder.define(DATA_SLOT_ITEM_1, ItemStack.EMPTY);
@@ -426,6 +432,7 @@ public class DroneBoatEntity extends Boat implements RoverUnit, MenuProvider, Pi
                 }
             }
             entityData.set(DATA_HAS_MINE, nowMine);
+            dropExcessMines();
             if (!hasDualGunModule()) {
                 entityData.set(DATA_ACTIVE_GUN, 0);
                 if (!slotItems[SLOT_WEAPON_2].isEmpty()) dropSlot(SLOT_WEAPON_2);
@@ -455,6 +462,7 @@ public class DroneBoatEntity extends Boat implements RoverUnit, MenuProvider, Pi
         entityData.set(DATA_HAS_MODULE, false);
         entityData.set(DATA_HAS_COMBAT, false);
         entityData.set(DATA_HAS_MINE, false);
+        dropExcessMines();
         entityData.set(DATA_AUTO_MODE, DroneMode.OFF.ordinal());
         autoTarget = null;
     }
@@ -682,6 +690,36 @@ public class DroneBoatEntity extends Boat implements RoverUnit, MenuProvider, Pi
 
     @Override public int getRocketAmmo() { return entityData.get(DATA_ROCKET_AMMO); }
     @Override public void setRocketAmmo(int value) { entityData.set(DATA_ROCKET_AMMO, Math.max(0, Math.min(rocketCapacity(), value))); }
+    @Override public int getMineApAmmo() { return entityData.get(DATA_MINE_AP); }
+    @Override public void setMineApAmmo(int value) { entityData.set(DATA_MINE_AP, Math.max(0, Math.min(mineCapacity(), value))); }
+    @Override public int getMineAtAmmo() { return entityData.get(DATA_MINE_AT); }
+    @Override public void setMineAtAmmo(int value) { entityData.set(DATA_MINE_AT, Math.max(0, Math.min(mineCapacity(), value))); }
+
+    @Override
+    public void loadMines(ServerPlayer player, ItemStack held) {
+        if (level().isClientSide() || held == null || held.isEmpty()) return;
+        boolean isAp = held.is(org.restor.fpv.item.ModItems.MINE_AP.get());
+        boolean isAt = held.is(org.restor.fpv.item.ModItems.MINE_AT.get());
+        if (!isAp && !isAt) return;
+        if (!hasMineModule()) {
+            player.sendSystemMessage(Component.translatable("msg.fpv.mine_no_module"));
+            return;
+        }
+        int space = mineCapacity() - mineAmmo();
+        if (space <= 0) {
+            player.sendSystemMessage(Component.translatable("msg.fpv.mine_full"));
+            return;
+        }
+        int take = Math.min(space, held.getCount());
+        if (take <= 0) return;
+        if (isAp) setMineApAmmo(getMineApAmmo() + take);
+        else setMineAtAmmo(getMineAtAmmo() + take);
+        if (!player.getAbilities().instabuild) held.shrink(take);
+        player.sendSystemMessage(Component.translatable("msg.fpv.mine_loaded", mineAmmo(), mineCapacity()));
+        level().playSound(null, getX(), getY(), getZ(), org.restor.fpv.sound.ModSounds.PAYLOAD_RELEASE.get(),
+            net.minecraft.sounds.SoundSource.PLAYERS, 0.7f, 1.1f);
+    }
+
     @Override public org.restor.fpv.warhead.WarheadType getWarhead() { return org.restor.fpv.warhead.WarheadType.byId(entityData.get(DATA_WARHEAD)); }
     @Override public void setWarhead(org.restor.fpv.warhead.WarheadType type) { if (type != null) entityData.set(DATA_WARHEAD, type.id()); }
     @Override public float warheadCapacityKg() { return 64.0f; }
@@ -705,6 +743,67 @@ public class DroneBoatEntity extends Boat implements RoverUnit, MenuProvider, Pi
         player.sendSystemMessage(Component.translatable("msg.fpv.rocket_loaded", getRocketAmmo(), rocketCapacity()));
         level().playSound(null, getX(), getY(), getZ(), org.restor.fpv.sound.ModSounds.PAYLOAD_RELEASE.get(),
             net.minecraft.sounds.SoundSource.PLAYERS, 0.7f, 1.1f);
+    }
+
+    public void dropMine(ServerPlayer player) {
+        if (level().isClientSide() || mineCooldown > 0 || !hasMineModule()) return;
+        boolean wantAt = player.getMainHandItem().is(org.restor.fpv.item.ModItems.MINE_AT.get())
+            || player.getOffhandItem().is(org.restor.fpv.item.ModItems.MINE_AT.get());
+        int ap = getMineApAmmo(), at = getMineAtAmmo();
+        boolean infinite = org.restor.fpv.rules.ServerRule.INFINITE_AMMO.on();
+        boolean useAt;
+        if (wantAt) useAt = at > 0 || ap <= 0;
+        else useAt = ap <= 0 && at > 0;
+        if (!infinite) {
+            int available = useAt ? at : ap;
+            if (available <= 0) {
+                player.sendSystemMessage(Component.translatable("msg.fpv.mine_empty"));
+                return;
+            }
+            if (useAt) setMineAtAmmo(at - 1);
+            else setMineApAmmo(ap - 1);
+        }
+        double yawRad = Math.toRadians(getYRot());
+        double fx = -Math.sin(yawRad), fz = Math.cos(yawRad);
+        double bx = getX() - fx * 1.45, bz = getZ() - fz * 1.45;
+        Vec3 from = new Vec3(bx, getY() + 0.6, bz);
+        Vec3 to = new Vec3(bx, getY() - 2.0, bz);
+        net.minecraft.world.phys.BlockHitResult hit = level().clip(new net.minecraft.world.level.ClipContext(
+            from, to, net.minecraft.world.level.ClipContext.Block.COLLIDER,
+            net.minecraft.world.level.ClipContext.Fluid.NONE, this));
+        Vec3 atPos = hit.getType() == net.minecraft.world.phys.HitResult.Type.BLOCK
+            ? hit.getLocation().add(0.0, 0.02, 0.0) : new Vec3(bx, getY() + 0.05, bz);
+        MineEntity mine = new MineEntity(ModEntities.MINE.get(), level());
+        mine.setAntiTank(useAt);
+        mine.setOwnerUuid(player.getUUID());
+        mine.setPos(atPos);
+        if (!level().addFreshEntity(mine)) {
+            if (!infinite) {
+                if (useAt) setMineAtAmmo(getMineAtAmmo() + 1);
+                else setMineApAmmo(getMineApAmmo() + 1);
+            }
+            return;
+        }
+        mineCooldown = 10;
+    }
+
+    private void dropMineStack(net.minecraft.world.item.Item item, int count) {
+        if (count <= 0 || level().isClientSide()) return;
+        ItemStack stack = new ItemStack(item, count);
+        spawnAtLocation(stack);
+    }
+
+    private void dropExcessMines() {
+        if (level().isClientSide()) return;
+        int cap = mineCapacity();
+        int ap = getMineApAmmo(), at = getMineAtAmmo();
+        while (ap + at > cap) {
+            if (at > 0) { at--; dropMineStack(org.restor.fpv.item.ModItems.MINE_AT.get(), 1); }
+            else if (ap > 0) { ap--; dropMineStack(org.restor.fpv.item.ModItems.MINE_AP.get(), 1); }
+            else break;
+        }
+        setMineApAmmo(ap);
+        setMineAtAmmo(at);
     }
 
     @Override
@@ -950,6 +1049,11 @@ public class DroneBoatEntity extends Boat implements RoverUnit, MenuProvider, Pi
         }
         if (held.is(org.restor.fpv.item.ModItems.ASSAULT_ROCKET.get())) {
             if (!level().isClientSide() && player instanceof ServerPlayer sp) loadRockets(sp, held);
+            return InteractionResult.sidedSuccess(level().isClientSide);
+        }
+        if (held.is(org.restor.fpv.item.ModItems.MINE_AP.get())
+            || held.is(org.restor.fpv.item.ModItems.MINE_AT.get())) {
+            if (!level().isClientSide() && player instanceof ServerPlayer sp) loadMines(sp, held);
             return InteractionResult.sidedSuccess(level().isClientSide);
         }
         if (held.getItem() instanceof org.restor.fpv.item.RcTransmitterItem) {
@@ -1248,6 +1352,13 @@ public class DroneBoatEntity extends Boat implements RoverUnit, MenuProvider, Pi
         entityData.set(DATA_HAS_COMBAT, RoverEntity.isCombatModule(m0) || RoverEntity.isCombatModule(m1));
         entityData.set(DATA_HAS_MINE, RoverEntity.isMineModule(m0) || RoverEntity.isMineModule(m1));
         entityData.set(DATA_ROCKET_AMMO, Math.max(0, Math.min(rocketCapacity(), tag.getInt("RocketAmmo"))));
+        {
+            int mineCap = mineCapacity();
+            int savedAp = Math.min(mineCap, Math.max(0, tag.getInt("MineAP")));
+            int savedAt = Math.min(mineCap - savedAp, Math.max(0, tag.getInt("MineAT")));
+            setMineApAmmo(savedAp);
+            setMineAtAmmo(savedAt);
+        }
         if (tag.contains("Warhead")) setWarhead(org.restor.fpv.warhead.WarheadType.byId(tag.getString("Warhead")));
         entityData.set(DATA_ACTIVE_GUN, tag.getInt("ActiveGun") & 1);
         companionOwnerId = tag.hasUUID("CompanionOwner") ? tag.getUUID("CompanionOwner") : null;
@@ -1271,6 +1382,8 @@ public class DroneBoatEntity extends Boat implements RoverUnit, MenuProvider, Pi
             }
         }
         tag.putInt("RocketAmmo", getRocketAmmo());
+        tag.putInt("MineAP", getMineApAmmo());
+        tag.putInt("MineAT", getMineAtAmmo());
         tag.putString("Warhead", getWarhead().id());
         tag.putInt("ActiveGun", getActiveGunIndex());
         if (companionOwnerId != null) tag.putUUID("CompanionOwner", companionOwnerId);

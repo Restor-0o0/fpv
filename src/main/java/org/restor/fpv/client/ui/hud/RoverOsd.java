@@ -116,6 +116,17 @@ final class RoverOsd {
                     dry ? 0xFFFF5555 : (reserve == 0 ? 0xFFFFAA00 : GREEN));
                 y += lh;
             }
+            if (rover.hasRocketModule()) {
+                graphics.drawString(font, "RKT: " + rover.getRocketAmmo() + "/" + rover.rocketCapacity(),
+                    MARGIN, y, rover.getRocketAmmo() > 0 ? GREEN : 0xFFFFAA00);
+                y += lh;
+            }
+            if (rover.hasMineModule()) {
+                graphics.drawString(font, "MINES: " + rover.getMineApAmmo() + "AP " + rover.getMineAtAmmo()
+                    + "AT  " + rover.mineAmmo() + "/" + rover.mineCapacity(), MARGIN, y,
+                    rover.mineAmmo() > 0 ? GREEN : 0xFFFFAA00);
+                y += lh;
+            }
             float camYaw = rover.getCamYaw();
             float camPitch = rover.getCamPitch();
             if (org.restor.fpv.assembly.CameraViewState.isExternal()) {
