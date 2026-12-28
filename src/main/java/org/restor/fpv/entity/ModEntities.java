@@ -235,12 +235,6 @@ public class ModEntities {
             .updateInterval(1)
             .build("weapon_shell"));
 
-    public static final DeferredHolder<EntityType<?>, EntityType<LoiterMunitionEntity>> LOITER_MUNITION = ENTITIES.register("loiter_munition",
-        () -> EntityType.Builder.<LoiterMunitionEntity>of(LoiterMunitionEntity::new, MobCategory.MISC)
-            .sized(1.2f, 0.45f)
-            .clientTrackingRange(256)
-            .updateInterval(1)
-            .build("loiter_munition"));
 
     public static final DeferredHolder<EntityType<?>, EntityType<CarriedCargoEntity>> CARRIED_CARGO = ENTITIES.register("carried_cargo",
         () -> EntityType.Builder.<CarriedCargoEntity>of(CarriedCargoEntity::new, MobCategory.MISC)

@@ -70,6 +70,8 @@ public class ModItems {
         () -> new Item(new Item.Properties()));
     public static final DeferredHolder<Item, Item> ROVER_ROCKET_RAM = ITEMS.register("rover_rocket_ram",
         () -> new Item(new Item.Properties()));
+    public static final DeferredHolder<Item, Item> ROVER_MINE_LAYER_RACK = ITEMS.register("rover_mine_layer_rack",
+        () -> new Item(new Item.Properties()));
     public static final DeferredHolder<Item, Item> MODULE_COMBAT = ITEMS.register("module_combat",
         () -> new Item(new Item.Properties().stacksTo(1)));
     public static final DeferredHolder<Item, Item> MODULE_MINE_LAYER = ITEMS.register("module_mine_layer",
@@ -111,8 +113,6 @@ public class ModItems {
     public static final DeferredHolder<Item, Item> PLANE_LOITER = ITEMS.register("plane_loiter",
         () -> new PlaneItem(org.restor.fpv.entity.ModEntities.PLANE_LOITER));
 
-    public static final DeferredHolder<Item, Item> LOITER_MUNITION = ITEMS.register("loiter_munition",
-        () -> new LoiterMunitionItem(new Item.Properties().stacksTo(8)));
 
     public static final DeferredHolder<Item, Item> PLANE_LONGRANGE = ITEMS.register("plane_longrange",
         () -> new PlaneItem(org.restor.fpv.entity.ModEntities.PLANE_LONGRANGE));

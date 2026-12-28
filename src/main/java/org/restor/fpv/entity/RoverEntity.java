@@ -1292,7 +1292,7 @@ public class RoverEntity extends Entity implements Pilotable, MenuProvider, Dron
         if (level().isClientSide()) return;
         int cap = mineCapacity();
         int ap = getMineApAmmo(), at = getMineAtAmmo();
-        while (ap + at > cap) {
+        while (ap + at * 4 > cap) {
             if (at > 0) { at--; dropMineStack(org.restor.fpv.item.ModItems.MINE_AT.get(), 1); }
             else if (ap > 0) { ap--; dropMineStack(org.restor.fpv.item.ModItems.MINE_AP.get(), 1); }
             else break;
@@ -1343,17 +1343,20 @@ public class RoverEntity extends Entity implements Pilotable, MenuProvider, Dron
             player.sendSystemMessage(Component.translatable("msg.fpv.mine_no_module"));
             return;
         }
+        int cost = isAt ? 4 : 1;
         int space = mineCapacity() - mineAmmo();
-        if (space <= 0) {
+        int maxCount = space / cost;
+        if (maxCount <= 0) {
             player.sendSystemMessage(Component.translatable("msg.fpv.mine_full"));
             return;
         }
-        int take = Math.min(space, held.getCount());
+        int take = Math.min(maxCount, held.getCount());
         if (take <= 0) return;
         if (isAp) setMineApAmmo(getMineApAmmo() + take);
         else setMineAtAmmo(getMineAtAmmo() + take);
         if (!player.getAbilities().instabuild) held.shrink(take);
-        player.sendSystemMessage(Component.translatable("msg.fpv.mine_loaded", mineAmmo(), mineCapacity()));
+        player.sendSystemMessage(Component.translatable("msg.fpv.mine_loaded",
+            getMineApAmmo(), getMineAtAmmo(), mineAmmo(), mineCapacity()));
         level().playSound(null, getX(), getY(), getZ(), org.restor.fpv.sound.ModSounds.PAYLOAD_RELEASE.get(),
             net.minecraft.sounds.SoundSource.PLAYERS, 0.7f, 1.1f);
     }
@@ -1859,8 +1862,10 @@ public class RoverEntity extends Entity implements Pilotable, MenuProvider, Dron
         entityData.set(DATA_ROCKET_AMMO, Math.max(0, Math.min(rocketCapacity(), tag.getInt("RocketAmmo"))));
         {
             int mineCap = mineCapacity();
-            int savedAp = Math.min(mineCap, Math.max(0, tag.getInt("MineAP")));
-            int savedAt = Math.min(mineCap - savedAp, Math.max(0, tag.getInt("MineAT")));
+            int savedAp = Math.max(0, tag.getInt("MineAP"));
+            int savedAt = Math.max(0, tag.getInt("MineAT"));
+            if (savedAt * 4 > mineCap) savedAt = mineCap / 4;
+            if (savedAp > mineCap - savedAt * 4) savedAp = mineCap - savedAt * 4;
             setMineApAmmo(savedAp);
             setMineAtAmmo(savedAt);
         }

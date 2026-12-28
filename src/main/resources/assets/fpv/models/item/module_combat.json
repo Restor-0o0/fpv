@@ -6,19 +6,14 @@
   "automatic_culling": false,
   "shade_quads": true,
   "textures": {
-    "particle": "fpv:item/gun/obj/gunmetal",
-    "t_black": "fpv:item/gun/obj/black_oxide",
-    "t_olived": "fpv:item/gun/obj/olive_dark",
-    "t_steel": "fpv:item/gun/obj/steel",
-    "t_gunl": "fpv:item/gun/obj/gunmetal_light",
-    "t_copper": "fpv:item/gun/obj/copper",
-    "t_rubber": "fpv:item/gun/obj/rubber",
-    "t_yellow": "fpv:item/gun/obj/yellow",
-    "t_brass": "fpv:item/gun/obj/brass",
-    "t_lens": "fpv:item/gun/obj/lens",
-    "t_olive": "fpv:item/gun/obj/olive",
-    "t_decal": "fpv:item/gun/obj/decal",
-    "t_gun": "fpv:item/gun/obj/gunmetal"
+    "particle": "fpv:item/material/metal_dark",
+    "t_brass": "fpv:item/material/metal_dark",
+    "t_olive": "fpv:item/material/paint_olive",
+    "t_metal": "fpv:item/material/metal_brushed",
+    "t_led": "fpv:item/material/led_green",
+    "t_dark": "fpv:item/material/plastic_black",
+    "t_lens": "fpv:item/material/lens",
+    "t_metal_dark": "fpv:item/material/metal_dark"
   },
   "display": {
     "gui": {
@@ -28,14 +23,14 @@
         0
       ],
       "translation": [
-        -9.19,
-        6.45,
+        -10.36,
+        7.34,
         0.0
       ],
       "scale": [
-        0.9,
-        0.9,
-        0.9
+        0.95,
+        0.95,
+        0.95
       ]
     },
     "ground": {

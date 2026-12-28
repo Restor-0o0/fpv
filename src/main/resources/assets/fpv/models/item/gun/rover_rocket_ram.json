@@ -8,8 +8,8 @@
   "textures": {
     "particle": "fpv:item/material/metal_dark",
     "t_dark": "fpv:item/material/plastic_black",
-    "t_metal_dark": "fpv:item/material/metal_dark",
-    "t_metal": "fpv:item/material/metal_brushed"
+    "t_metal": "fpv:item/material/metal_brushed",
+    "t_metal_dark": "fpv:item/material/metal_dark"
   },
   "display": {
     "gui": {

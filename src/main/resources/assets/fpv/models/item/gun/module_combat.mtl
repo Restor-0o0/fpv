@@ -1,10 +1,3 @@
-newmtl black
-Ka 0.2 0.2 0.2
-Kd 0.8 0.8 0.8
-Ks 0.2 0.2 0.2
-Ns 20
-d 1
-map_Kd #t_black
 newmtl brass
 Ka 0.2 0.2 0.2
 Kd 0.8 0.8 0.8
@@ -12,34 +5,20 @@ Ks 0.2 0.2 0.2
 Ns 20
 d 1
 map_Kd #t_brass
-newmtl copper
+newmtl dark
 Ka 0.2 0.2 0.2
 Kd 0.8 0.8 0.8
 Ks 0.2 0.2 0.2
 Ns 20
 d 1
-map_Kd #t_copper
-newmtl decal
+map_Kd #t_dark
+newmtl led
 Ka 0.2 0.2 0.2
 Kd 0.8 0.8 0.8
 Ks 0.2 0.2 0.2
 Ns 20
 d 1
-map_Kd #t_decal
-newmtl gun
-Ka 0.2 0.2 0.2
-Kd 0.8 0.8 0.8
-Ks 0.2 0.2 0.2
-Ns 20
-d 1
-map_Kd #t_gun
-newmtl gunl
-Ka 0.2 0.2 0.2
-Kd 0.8 0.8 0.8
-Ks 0.2 0.2 0.2
-Ns 20
-d 1
-map_Kd #t_gunl
+map_Kd #t_led
 newmtl lens
 Ka 0.2 0.2 0.2
 Kd 0.8 0.8 0.8
@@ -47,6 +26,20 @@ Ks 0.2 0.2 0.2
 Ns 20
 d 1
 map_Kd #t_lens
+newmtl metal
+Ka 0.2 0.2 0.2
+Kd 0.8 0.8 0.8
+Ks 0.2 0.2 0.2
+Ns 20
+d 1
+map_Kd #t_metal
+newmtl metal_dark
+Ka 0.2 0.2 0.2
+Kd 0.8 0.8 0.8
+Ks 0.2 0.2 0.2
+Ns 20
+d 1
+map_Kd #t_metal_dark
 newmtl olive
 Ka 0.2 0.2 0.2
 Kd 0.8 0.8 0.8
@@ -54,31 +47,3 @@ Ks 0.2 0.2 0.2
 Ns 20
 d 1
 map_Kd #t_olive
-newmtl olived
-Ka 0.2 0.2 0.2
-Kd 0.8 0.8 0.8
-Ks 0.2 0.2 0.2
-Ns 20
-d 1
-map_Kd #t_olived
-newmtl rubber
-Ka 0.2 0.2 0.2
-Kd 0.8 0.8 0.8
-Ks 0.2 0.2 0.2
-Ns 20
-d 1
-map_Kd #t_rubber
-newmtl steel
-Ka 0.2 0.2 0.2
-Kd 0.8 0.8 0.8
-Ks 0.2 0.2 0.2
-Ns 20
-d 1
-map_Kd #t_steel
-newmtl yellow
-Ka 0.2 0.2 0.2
-Kd 0.8 0.8 0.8
-Ks 0.2 0.2 0.2
-Ns 20
-d 1
-map_Kd #t_yellow

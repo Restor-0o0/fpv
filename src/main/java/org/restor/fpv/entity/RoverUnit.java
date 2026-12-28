@@ -63,12 +63,12 @@ public interface RoverUnit extends DroneCraft {
         }
         return n;
     }
-    default int mineCapacity() { return mineLayerCount() * 6; }
+    default int mineCapacity() { return mineLayerCount() * 24; }
     int getMineApAmmo();
     void setMineApAmmo(int value);
     int getMineAtAmmo();
     void setMineAtAmmo(int value);
-    default int mineAmmo() { return getMineApAmmo() + getMineAtAmmo(); }
+    default int mineAmmo() { return getMineApAmmo() + getMineAtAmmo() * 4; }
     void loadMines(ServerPlayer player, ItemStack held);
     void dropMine(ServerPlayer player);
     boolean isRemotePilot(ServerPlayer player);

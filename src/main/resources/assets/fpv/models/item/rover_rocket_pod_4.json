@@ -7,15 +7,15 @@
   "shade_quads": true,
   "textures": {
     "particle": "fpv:item/material/metal_dark",
-    "t_red": "fpv:item/material/paint_red",
     "t_white": "fpv:item/material/paint_white",
-    "t_metal_dark": "fpv:item/material/metal_dark",
-    "t_metal": "fpv:item/material/metal_brushed",
     "t_olive": "fpv:item/material/paint_olive",
-    "t_lens": "fpv:item/material/lens",
-    "t_rubber": "fpv:item/material/rubber",
+    "t_metal": "fpv:item/material/metal_brushed",
+    "t_red": "fpv:item/material/paint_red",
     "t_led": "fpv:item/material/led_green",
+    "t_rubber": "fpv:item/material/rubber",
     "t_dark": "fpv:item/material/plastic_black",
+    "t_lens": "fpv:item/material/lens",
+    "t_metal_dark": "fpv:item/material/metal_dark",
     "t_yellow": "fpv:item/material/paint_yellow"
   },
   "display": {

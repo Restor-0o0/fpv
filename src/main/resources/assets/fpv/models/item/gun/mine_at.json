@@ -6,8 +6,11 @@
   "automatic_culling": false,
   "shade_quads": true,
   "textures": {
-    "particle": "fpv:item/gun/ported/mine_at",
-    "t_tex": "fpv:item/gun/ported/mine_at"
+    "particle": "fpv:item/material/metal_dark",
+    "t_olive": "fpv:item/material/paint_olive",
+    "t_metal": "fpv:item/material/metal_brushed",
+    "t_metal_dark": "fpv:item/material/metal_dark",
+    "t_yellow": "fpv:item/material/paint_yellow"
   },
   "display": {
     "gui": {
@@ -17,14 +20,14 @@
         0
       ],
       "translation": [
-        -10.75,
-        7.13,
+        -26.59,
+        16.4,
         0.0
       ],
       "scale": [
-        0.95,
-        0.95,
-        0.95
+        2.35,
+        2.35,
+        2.35
       ]
     },
     "ground": {
@@ -35,13 +38,13 @@
       ],
       "translation": [
         0,
-        3,
+        1,
         0
       ],
       "scale": [
-        0.35,
-        0.35,
-        0.35
+        0.95,
+        0.95,
+        0.95
       ]
     },
     "fixed": {
@@ -56,9 +59,9 @@
         0
       ],
       "scale": [
-        0.75,
-        0.75,
-        0.75
+        0.8,
+        0.8,
+        0.8
       ]
     },
     "firstperson_righthand": {
@@ -73,9 +76,9 @@
         0
       ],
       "scale": [
-        0.55,
-        0.55,
-        0.55
+        1.0,
+        1.0,
+        1.0
       ]
     },
     "thirdperson_righthand": {
@@ -90,9 +93,9 @@
         0
       ],
       "scale": [
-        0.45,
-        0.45,
-        0.45
+        0.9,
+        0.9,
+        0.9
       ]
     }
   }

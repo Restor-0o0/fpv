@@ -113,17 +113,29 @@ public class Fpv {
                 output.accept(ModComponents.CAMERA_WIDE.get());
                 output.accept(ModComponents.FC_F411.get());
                 output.accept(ModComponents.FC_H7.get());
+                output.accept(ModComponents.FIRMWARE_COMPANION.get());
+                output.accept(ModComponents.FIRMWARE_SCOUT.get());
+                output.accept(ModComponents.FIRMWARE_GUARDIAN.get());
+                output.accept(ModComponents.FIRMWARE_TRADER.get());
+            })
+            .build());
+
+    public static final DeferredHolder<CreativeModeTab, CreativeModeTab> FPV_MODULES_TAB = CREATIVE_TABS.register("fpv_modules",
+        () -> CreativeModeTab.builder()
+            .title(Component.translatable("itemGroup.fpv.modules"))
+            .icon(() -> new ItemStack(ModItems.MODULE_COMBAT.get()))
+            .displayItems((params, output) -> {
+                // Rover / boat modules
+                output.accept(ModItems.MODULE_COMBAT.get());
+                output.accept(ModItems.MODULE_DUAL_GUN.get());
+                output.accept(ModItems.MODULE_MINE_LAYER.get());
+                output.accept(ModComponents.MODULE_ROCKET_POD.get());
+                // Drone modules
                 output.accept(ModComponents.MODULE_PAYLOAD_BAY.get());
                 output.accept(ModComponents.MODULE_WARHEAD.get());
                 output.accept(ModComponents.MODULE_DART_GUN.get());
                 output.accept(ModComponents.MODULE_STORAGE.get());
                 output.accept(ModComponents.MODULE_TARGETING.get());
-                output.accept(ModComponents.MODULE_ROCKET_POD.get());
-                output.accept(ModItems.LOITER_MUNITION.get());
-                output.accept(ModComponents.FIRMWARE_COMPANION.get());
-                output.accept(ModComponents.FIRMWARE_SCOUT.get());
-                output.accept(ModComponents.FIRMWARE_GUARDIAN.get());
-                output.accept(ModComponents.FIRMWARE_TRADER.get());
             })
             .build());
 
@@ -132,9 +144,6 @@ public class Fpv {
             .title(Component.translatable("itemGroup.fpv.weapons"))
             .icon(() -> new ItemStack(ModItems.MODULE_COMBAT.get()))
             .displayItems((params, output) -> {
-                output.accept(ModItems.MODULE_COMBAT.get());
-                output.accept(ModItems.MODULE_DUAL_GUN.get());
-                output.accept(ModItems.MODULE_MINE_LAYER.get());
                 output.accept(ModItems.MINE_AP.get());
                 output.accept(ModItems.MINE_AT.get());
                 output.accept(ModItems.DROP_CHARGE.get());
