@@ -150,8 +150,8 @@ public class RoverRenderer<T extends net.minecraft.world.entity.Entity & RoverUn
                 ItemStack modStack = entity.getSlotItem(mi);
                 if (modStack.isEmpty()) continue;
                 if (modStack.is(ModItems.MODULE_MINE_LAYER.get())) {
-                    float ms = mineCount > 1 ? (tracked ? 0.62f : boat ? 0.58f : 0.54f)
-                                             : (tracked ? 0.80f : boat ? 0.72f : 0.68f);
+                    float ms = mineCount > 1 ? (tracked ? 0.58f : boat ? 0.56f : 0.52f)
+                                             : (tracked ? 0.76f : boat ? 0.72f : 0.68f);
                     float mx = mineCount > 1 ? (mineIndex == 0 ? (boat ? -0.20f : -0.16f) : (boat ? 0.02f : 0.16f))
                                              : (boat ? -0.18f : 0.0f);
                     float mz = hullRear - 0.552f * ms - 0.015f;

@@ -9,9 +9,9 @@
     "particle": "fpv:item/material/metal_dark",
     "t_metal_dark": "fpv:item/material/metal_dark",
     "t_hazard": "fpv:block/station_hazard",
-    "t_dark": "fpv:item/material/plastic_black",
-    "t_olive": "fpv:item/material/paint_olive",
     "t_metal": "fpv:item/material/metal_brushed",
+    "t_olive": "fpv:item/material/paint_olive",
+    "t_dark": "fpv:item/material/plastic_black",
     "t_yellow": "fpv:item/material/paint_yellow"
   },
   "display": {
@@ -22,9 +22,9 @@
         0
       ],
       "translation": [
-        0,
-        0,
-        0
+        -10.01,
+        5.65,
+        0.0
       ],
       "scale": [
         0.88,
