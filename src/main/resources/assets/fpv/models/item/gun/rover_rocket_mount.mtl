@@ -1,17 +1,3 @@
-newmtl dark
-Ka 0.2 0.2 0.2
-Kd 0.8 0.8 0.8
-Ks 0.2 0.2 0.2
-Ns 20
-d 1
-map_Kd #t_dark
-newmtl hazard
-Ka 0.2 0.2 0.2
-Kd 0.8 0.8 0.8
-Ks 0.2 0.2 0.2
-Ns 20
-d 1
-map_Kd #t_hazard
 newmtl metal
 Ka 0.2 0.2 0.2
 Kd 0.8 0.8 0.8
@@ -26,10 +12,3 @@ Ks 0.2 0.2 0.2
 Ns 20
 d 1
 map_Kd #t_metal_dark
-newmtl olive
-Ka 0.2 0.2 0.2
-Kd 0.8 0.8 0.8
-Ks 0.2 0.2 0.2
-Ns 20
-d 1
-map_Kd #t_olive

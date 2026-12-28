@@ -609,7 +609,7 @@
   "tooltip.fpv.mini_rocket.terrain": "Punches through up to %s blocks",
   "tooltip.fpv.module.dart_gun": "§bCompanion mode: shoots darts at hostile mobs (5\"+ frames)",
   "tooltip.fpv.module.payload_bay": "§6Lets the drone carry & drop charges (3.5\"+ frames)",
-  "tooltip.fpv.module.rocket_pod": "§cLong six-tube MLRS launcher on a traversing deck stand: 6 mini rockets on drones, 4 assault rockets per pod on rovers/boats (8 on tracked). Load from the vehicle cargo slot or the assembly bench rocket bay (or sneak + right-click); aim with the pilot camera (traverse in 5-degree steps, elevation 0-45 degrees), fire with the Fire Weapon key",
+  "tooltip.fpv.module.rocket_pod": "§cMLRS-style six-tube launcher: 6 mini rockets on drones, 4 assault rockets per pod on rovers/boats (8 on tracked). Load from the vehicle cargo slot or the assembly bench rocket bay (or sneak + right-click); fire with the Fire Weapon key",
   "tooltip.fpv.module.storage": "§bCompanion mode: 9-slot cargo box, right-click to open (3.5\"+ frames)",
   "tooltip.fpv.module.targeting": "§eOpens the strike bay on a spotter airframe (8\"+ frames)",
   "tooltip.fpv.module.warhead": "§cDetonates on impact once airborne (5\"+ frames)",
