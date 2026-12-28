@@ -23,7 +23,7 @@ public class AssaultRocketEntity extends MiniRocketEntity {
     protected float impactDamageMultiplier() { return 1.5f; }
 
     @Override
-    protected float blastRadiusMultiplier() { return 1.35f; }
+    protected float blastRadiusMultiplier() { return 1.40f; }
 
     @Override
     protected Item getDefaultItem() { return org.restor.fpv.item.ModItems.ASSAULT_ROCKET.get(); }

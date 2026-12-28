@@ -724,7 +724,7 @@ public class DroneBoatEntity extends Boat implements RoverUnit, MenuProvider, Pi
             -Math.sin(pitchRad), Math.cos(yawRad) * Math.cos(pitchRad)).normalize();
         float rs = rocketPodCount() > 1 ? 0.68f : 0.80f;
         float hullDeck = isBoat() ? -0.10f : isTracked() ? 0.045f : -0.02375f;
-        float pivotZ = isBoat() ? 0.08f : isTracked() ? 0.36f : 0.25f;
+        float pivotZ = isBoat() ? 0.06f : isTracked() ? 0.29f : 0.20f;
         double ms = modelScale();
         double entityYaw = Math.toRadians(getYRot());
         double localX = isBoat() ? -0.23 * rs * ms : 0.0;

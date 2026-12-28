@@ -65,6 +65,11 @@ public class ModItems {
     // Hidden prop item: rocket pod stand model rendered under the launcher on rovers/boats.
     public static final DeferredHolder<Item, Item> ROVER_ROCKET_MOUNT = ITEMS.register("rover_rocket_mount",
         () -> new Item(new Item.Properties()));
+    // Hidden prop items: 4-tube launcher pack for wheeled rover/boat, and hydraulic ram helper.
+    public static final DeferredHolder<Item, Item> ROVER_ROCKET_POD_4 = ITEMS.register("rover_rocket_pod_4",
+        () -> new Item(new Item.Properties()));
+    public static final DeferredHolder<Item, Item> ROVER_ROCKET_RAM = ITEMS.register("rover_rocket_ram",
+        () -> new Item(new Item.Properties()));
     public static final DeferredHolder<Item, Item> MODULE_COMBAT = ITEMS.register("module_combat",
         () -> new Item(new Item.Properties().stacksTo(1)));
     public static final DeferredHolder<Item, Item> MODULE_MINE_LAYER = ITEMS.register("module_mine_layer",

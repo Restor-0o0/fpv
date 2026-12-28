@@ -31,6 +31,8 @@ public class RoverRenderer<T extends net.minecraft.world.entity.Entity & RoverUn
     private final ItemStack basketStack;
     private final ItemStack mountStack;
     private final ItemStack rocketMountStack;
+    private final ItemStack rocketPod4Stack;
+    private final ItemStack rocketRamStack;
 
     public RoverRenderer(EntityRendererProvider.Context ctx) {
         super(ctx);
@@ -43,6 +45,8 @@ public class RoverRenderer<T extends net.minecraft.world.entity.Entity & RoverUn
         this.basketStack = new ItemStack(ModItems.ROVER_CARGO_BASKET.get());
         this.mountStack = new ItemStack(ModItems.ROVER_WEAPON_MOUNT.get());
         this.rocketMountStack = new ItemStack(ModItems.ROVER_ROCKET_MOUNT.get());
+        this.rocketPod4Stack = new ItemStack(ModItems.ROVER_ROCKET_POD_4.get());
+        this.rocketRamStack = new ItemStack(ModItems.ROVER_ROCKET_RAM.get());
     }
 
     @Override
@@ -146,7 +150,8 @@ public class RoverRenderer<T extends net.minecraft.world.entity.Entity & RoverUn
                 ItemStack modStack = entity.getSlotItem(mi);
                 if (modStack.isEmpty()) continue;
                 if (modStack.is(ModItems.MODULE_MINE_LAYER.get())) {
-                    float ms = mineCount > 1 ? 0.64f : 0.88f;
+                    float ms = mineCount > 1 ? (tracked ? 0.62f : boat ? 0.58f : 0.54f)
+                                             : (tracked ? 0.80f : boat ? 0.72f : 0.68f);
                     float mx = mineCount > 1 ? (mineIndex == 0 ? (boat ? -0.20f : -0.16f) : (boat ? 0.02f : 0.16f))
                                              : (boat ? -0.18f : 0.0f);
                     float mz = hullRear - 0.552f * ms - 0.015f;
@@ -163,13 +168,14 @@ public class RoverRenderer<T extends net.minecraft.world.entity.Entity & RoverUn
                 if (modStack.is(org.restor.fpv.component.ModComponents.MODULE_ROCKET_POD.get())) {
                     float rs = rocketCount > 1 ? 0.68f : 0.80f;
                     float rx = rocketCount > 1 ? (rocketIndex == 0 ? -0.16f : 0.16f) : (boat ? -0.23f : 0.0f);
-                    float rz = boat ? 0.08f : tracked ? 0.36f : 0.25f;
+                    float rz = boat ? 0.06f : tracked ? 0.29f : 0.20f;
                     float baseY = hullDeck - 0.005f;
                     if (entity.hasCargoModule()) {
                         if (boat) rz -= 0.19f;
                         else baseY += 0.22f;
                     }
-                    // fixed deck stand (skid + pedestal + yoke)
+                    ItemStack podStack = tracked ? modStack : rocketPod4Stack;
+                    // fixed deck stand (skid + U cradle + trunnion pins)
                     poseStack.pushPose();
                     poseStack.translate(rx, baseY, rz);
                     poseStack.mulPose(Axis.YP.rotationDegrees(-podYaw));
@@ -184,8 +190,31 @@ public class RoverRenderer<T extends net.minecraft.world.entity.Entity & RoverUn
                     poseStack.mulPose(Axis.XP.rotationDegrees(podElev));
                     poseStack.scale(rs, rs, rs);
                     poseStack.translate(0.5f, 0.5f, 0.5f);
-                    Minecraft.getInstance().getItemRenderer().renderStatic(modStack, ItemDisplayContext.NONE, packedLight, OverlayTexture.NO_OVERLAY, poseStack, buffer, null, 0);
+                    Minecraft.getInstance().getItemRenderer().renderStatic(podStack, ItemDisplayContext.NONE, packedLight, OverlayTexture.NO_OVERLAY, poseStack, buffer, null, 0);
                     poseStack.popPose();
+                    // twin hydraulic rams from the cradle base to the forward underside of the pack
+                    for (int side = -1; side <= 1; side += 2) {
+                        org.joml.Vector3f aoff = new org.joml.Vector3f(side * 0.16f * rs, 0.072f * rs, -0.150f * rs)
+                            .rotateY((float) Math.toRadians(-podYaw));
+                        org.joml.Vector3f boff = new org.joml.Vector3f(side * 0.16f * rs, -0.160f * rs, -0.550f * rs)
+                            .rotateX((float) Math.toRadians(podElev))
+                            .rotateY((float) Math.toRadians(-podYaw));
+                        float ax = rx + aoff.x, ay = baseY + aoff.y, az = rz + aoff.z;
+                        float bx = rx + boff.x, by = baseY + 0.275f * rs + boff.y, bz = rz + boff.z;
+                        float vx = bx - ax, vy = by - ay, vz = bz - az;
+                        float len = (float) Math.sqrt(vx * vx + vy * vy + vz * vz);
+                        if (len < 0.001f) continue;
+                        float ramYaw = (float) Math.toDegrees(Math.atan2(vx, vz));
+                        float ramPitch = (float) -Math.toDegrees(Math.asin(Math.max(-1f, Math.min(1f, vy / len))));
+                        poseStack.pushPose();
+                        poseStack.translate(ax, ay, az);
+                        poseStack.mulPose(Axis.YP.rotationDegrees(ramYaw));
+                        poseStack.mulPose(Axis.XP.rotationDegrees(ramPitch));
+                        poseStack.scale(0.50f, 0.50f, len);
+                        poseStack.translate(0.5f, 0.5f, 0.5f);
+                        Minecraft.getInstance().getItemRenderer().renderStatic(rocketRamStack, ItemDisplayContext.NONE, packedLight, OverlayTexture.NO_OVERLAY, poseStack, buffer, null, 0);
+                        poseStack.popPose();
+                    }
                     rocketIndex++;
                     continue;
                 }

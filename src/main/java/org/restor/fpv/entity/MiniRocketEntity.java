@@ -60,11 +60,20 @@ public class MiniRocketEntity extends net.minecraft.world.entity.projectile.Thro
     public void tick() {
         super.tick();
         if (level().isClientSide) {
-            Vec3 back = getDeltaMovement().scale(-0.35);
+            Vec3 back = getDeltaMovement().scale(-0.45);
             level().addParticle(ParticleTypes.SMOKE, getX() + back.x, getY() + back.y, getZ() + back.z, 0, 0, 0);
             level().addParticle(ParticleTypes.FLAME, getX(), getY(), getZ(), 0, 0, 0);
-        } else if (tickCount > MAX_LIFE) {
-            detonate(position(), null);
+            level().addParticle(ParticleTypes.LARGE_SMOKE, getX() + back.x * 1.8, getY() + back.y * 1.8, getZ() + back.z * 1.8, 0, 0.01, 0);
+        } else {
+            if (level() instanceof net.minecraft.server.level.ServerLevel sl) {
+                Vec3 back = getDeltaMovement().scale(-0.55);
+                sl.sendParticles(ParticleTypes.SMOKE, getX() + back.x, getY() + back.y, getZ() + back.z, 2, 0.04, 0.04, 0.04, 0.01);
+                sl.sendParticles(ParticleTypes.FLAME, getX(), getY(), getZ(), 1, 0.03, 0.03, 0.03, 0.005);
+                if (tickCount % 2 == 0) {
+                    sl.sendParticles(ParticleTypes.LARGE_SMOKE, getX() + back.x, getY() + back.y, getZ() + back.z, 1, 0.06, 0.06, 0.06, 0.01);
+                }
+            }
+            if (tickCount > MAX_LIFE) detonate(position(), null);
         }
     }
 
@@ -97,6 +106,12 @@ public class MiniRocketEntity extends net.minecraft.world.entity.projectile.Thro
         Level lvl = level();
         Explosive ex = explosive();
         float radius = ex.param(Explosive.Stat.POWER).f() * blastRadiusMultiplier();
+        if (lvl instanceof net.minecraft.server.level.ServerLevel sl) {
+            sl.sendParticles(ParticleTypes.EXPLOSION_EMITTER, at.x, at.y, at.z, 2, 0.9, 0.45, 0.9, 0.0);
+            sl.sendParticles(ParticleTypes.FLAME, at.x, at.y + 0.2, at.z, 40, 1.2, 0.7, 1.2, 0.09);
+            sl.sendParticles(ParticleTypes.LARGE_SMOKE, at.x, at.y + 0.3, at.z, 30, 1.3, 0.8, 1.3, 0.05);
+            sl.sendParticles(ParticleTypes.SMOKE, at.x, at.y + 0.5, at.z, 24, 1.5, 0.9, 1.5, 0.08);
+        }
         if (radius > 0.0f) lvl.explode(owner, at.x, at.y, at.z, radius, Level.ExplosionInteraction.NONE);
         if (hit != null) punchThrough(lvl, hit, heading, owner, ex);
     }
