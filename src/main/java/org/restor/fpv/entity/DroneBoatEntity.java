@@ -716,14 +716,23 @@ public class DroneBoatEntity extends Boat implements RoverUnit, MenuProvider, Pi
             return;
         }
         if (!infinite) setRocketAmmo(getRocketAmmo() - 1);
-        float aimYaw = Mth.clamp(Mth.wrapDegrees(player.getYRot() - getYRot()), -MAX_AIM_YAW, MAX_AIM_YAW);
-        float aimPitch = Mth.clamp(player.getXRot(), -MAX_AIM_UP, MAX_AIM_DOWN);
-        double yawRad = Math.toRadians(getYRot() + aimYaw);
-        double pitchRad = Math.toRadians(aimPitch);
+        float podYaw = Math.round(Mth.clamp(Mth.wrapDegrees(player.getYRot() - getYRot()), -180f, 180f) / 5f) * 5f;
+        float podElev = Math.round(Mth.clamp(-player.getXRot(), 0f, 45f) / 5f) * 5f;
+        double yawRad = Math.toRadians(getYRot() + podYaw);
+        double pitchRad = Math.toRadians(-podElev);
         Vec3 dir = new Vec3(-Math.sin(yawRad) * Math.cos(pitchRad),
             -Math.sin(pitchRad), Math.cos(yawRad) * Math.cos(pitchRad)).normalize();
-        Vec3 launch = new Vec3(getX(), getY() + getBbHeight() * 0.78, getZ())
-            .add(dir.scale(0.9)).add(0.0, 0.12, 0.0);
+        float rs = rocketPodCount() > 1 ? 0.68f : 0.80f;
+        float hullDeck = isBoat() ? -0.10f : isTracked() ? 0.0375f : -0.00375f;
+        float deckCenterZ = isBoat() ? -0.20f : isTracked() ? 0.17f : 0.07f;
+        double ms = modelScale();
+        double entityYaw = Math.toRadians(getYRot());
+        double localZ = (deckCenterZ - 0.020f * rs) * ms;
+        double px = getX() + Math.sin(entityYaw) * localZ;
+        double pz = getZ() - Math.cos(entityYaw) * localZ;
+        double py = getY() + getBbHeight() * 0.5 + (hullDeck + 0.01f + 0.58125f * rs) * ms
+            + 0.12 * Math.sin(Math.toRadians(podElev));
+        Vec3 launch = new Vec3(px, py, pz).add(dir.scale(0.40 + 0.25 * rs));
         AssaultRocketEntity rocket = new AssaultRocketEntity(level(), launch.x, launch.y, launch.z);
         rocket.setOwner(player);
         rocket.shoot(dir.x, dir.y, dir.z, 2.6f, 0.8f);

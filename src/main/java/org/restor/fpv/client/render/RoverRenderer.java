@@ -30,6 +30,7 @@ public class RoverRenderer<T extends net.minecraft.world.entity.Entity & RoverUn
     private final ItemStack mastStack;
     private final ItemStack basketStack;
     private final ItemStack mountStack;
+    private final ItemStack rocketMountStack;
 
     public RoverRenderer(EntityRendererProvider.Context ctx) {
         super(ctx);
@@ -41,6 +42,7 @@ public class RoverRenderer<T extends net.minecraft.world.entity.Entity & RoverUn
         this.mastStack = new ItemStack(ModItems.ROVER_MAST.get());
         this.basketStack = new ItemStack(ModItems.ROVER_CARGO_BASKET.get());
         this.mountStack = new ItemStack(ModItems.ROVER_WEAPON_MOUNT.get());
+        this.rocketMountStack = new ItemStack(ModItems.ROVER_ROCKET_MOUNT.get());
     }
 
     @Override
@@ -113,8 +115,8 @@ public class RoverRenderer<T extends net.minecraft.world.entity.Entity & RoverUn
         } else {
             renderCargoItem(entity.getSlotItem(0), poseStack, buffer, packedLight, 8f, entity.isBoat() ? 6.0f : 7.62f, 9.8f);
         }
-        // Extra equipment modules: the mine ramp lies along the hull centreline pitched 30 degrees
-        // nose-up, the long MLRS pack sits on the deck, warheads keep their rack.
+        // Extra equipment modules: the mine ramp lies along the hull centreline pitched 15 degrees
+        // nose-up, the long MLRS pack turns on its fixed deck stand, warheads keep their rack.
         // OBJ module vertices are centred on the model origin, while ItemRenderer shifts every
         // item by -0.5 block (block-model convention): add +0.5 in item space after scaling.
         {
@@ -123,6 +125,8 @@ public class RoverRenderer<T extends net.minecraft.world.entity.Entity & RoverUn
             float hullDeck = boat ? -0.10f : tracked ? 0.0375f : -0.00375f;
             float hullRear = boat ? 0.5625f : tracked ? 0.556f : 0.414f;
             float legacyDeckBase = ((boat ? 8.8f : tracked ? 8.9f : 7.8f) - 8f) / 16f;
+            float podYaw = Math.round(Mth.wrapDegrees(entity.getCamYaw()) / 5f) * 5f;
+            float podElev = Math.round(Mth.clamp(-entity.getCamPitch(), 0f, 45f) / 5f) * 5f;
             int mineCount = 0;
             int rocketCount = 0;
             for (int mi = 0; mi < 2; mi++) {
@@ -136,13 +140,13 @@ public class RoverRenderer<T extends net.minecraft.world.entity.Entity & RoverUn
                 ItemStack modStack = entity.getSlotItem(mi);
                 if (modStack.isEmpty()) continue;
                 if (modStack.is(ModItems.MODULE_MINE_LAYER.get())) {
-                    float ms = mineCount > 1 ? 0.72f : 0.95f;
+                    float ms = mineCount > 1 ? 0.68f : 0.92f;
                     float mx = mineCount > 1 ? (mineIndex == 0 ? (boat ? -0.20f : -0.16f) : (boat ? 0.02f : 0.16f))
                                              : (boat ? -0.18f : 0.0f);
-                    float mz = hullRear - 0.3655f * ms - 0.015f;
+                    float mz = hullRear - 0.5071f * ms - 0.018f;
                     poseStack.pushPose();
-                    poseStack.translate(mx, hullDeck + 0.270f * ms + 0.01f, mz);
-                    poseStack.mulPose(Axis.XP.rotationDegrees(30f));   // rear low, nose 30 degrees up
+                    poseStack.translate(mx, hullDeck + 0.2673f * ms + 0.012f, mz);
+                    poseStack.mulPose(Axis.XP.rotationDegrees(15f));   // rear low, nose 15 degrees up
                     poseStack.scale(ms, ms, ms);
                     poseStack.translate(0.5f, 0.5f, 0.5f);   // cancel ItemRenderer's block-centre shift for OBJ
                     Minecraft.getInstance().getItemRenderer().renderStatic(modStack, ItemDisplayContext.NONE, packedLight, OverlayTexture.NO_OVERLAY, poseStack, buffer, null, 0);
@@ -152,19 +156,29 @@ public class RoverRenderer<T extends net.minecraft.world.entity.Entity & RoverUn
                 }
                 if (modStack.is(org.restor.fpv.component.ModComponents.MODULE_ROCKET_POD.get())) {
                     float rs = rocketCount > 1 ? 0.68f : 0.80f;
-                    float rx = rocketCount > 1 ? (rocketIndex == 0 ? -0.16f : 0.16f) : (boat ? -0.17f : 0.0f);
+                    float rx = rocketCount > 1 ? (rocketIndex == 0 ? -0.16f : 0.16f) : (boat ? -0.18f : 0.0f);
                     float deckCenterZ = boat ? -0.20f : tracked ? 0.17f : 0.07f;
-                    float rz = deckCenterZ - 0.051f * rs;
-                    float baseY = hullDeck;
+                    float rz = deckCenterZ - 0.020f * rs;
+                    float baseY = hullDeck + 0.01f;
                     if (entity.hasCargoModule()) {
                         if (boat) rz -= 0.19f;
                         else baseY += 0.22f;
                     }
+                    // fixed deck stand (skid + pedestal + yoke)
                     poseStack.pushPose();
-                    poseStack.translate(rx, baseY + 0.416f * rs + 0.012f, rz);
-                    poseStack.mulPose(Axis.XP.rotationDegrees(7f));
+                    poseStack.translate(rx, baseY, rz);
+                    poseStack.mulPose(Axis.YP.rotationDegrees(-podYaw));
                     poseStack.scale(rs, rs, rs);
-                    poseStack.translate(0.5f, 0.5f, 0.5f);   // cancel ItemRenderer's block-centre shift for OBJ
+                    poseStack.translate(0.5f, 0.5f, 0.5f);
+                    Minecraft.getInstance().getItemRenderer().renderStatic(rocketMountStack, ItemDisplayContext.NONE, packedLight, OverlayTexture.NO_OVERLAY, poseStack, buffer, null, 0);
+                    poseStack.popPose();
+                    // tilting tube pack, pivoting on the yoke trunnions
+                    poseStack.pushPose();
+                    poseStack.translate(rx, baseY + 0.58125f * rs, rz);
+                    poseStack.mulPose(Axis.YP.rotationDegrees(-podYaw));
+                    poseStack.mulPose(Axis.XP.rotationDegrees(podElev));
+                    poseStack.scale(rs, rs, rs);
+                    poseStack.translate(0.5f, 0.5f, 0.5f);
                     Minecraft.getInstance().getItemRenderer().renderStatic(modStack, ItemDisplayContext.NONE, packedLight, OverlayTexture.NO_OVERLAY, poseStack, buffer, null, 0);
                     poseStack.popPose();
                     rocketIndex++;

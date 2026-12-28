@@ -7,12 +7,12 @@
   "shade_quads": true,
   "textures": {
     "particle": "fpv:item/material/metal_dark",
+    "t_olive": "fpv:item/material/paint_olive",
+    "t_metal_dark": "fpv:item/material/metal_dark",
     "t_dark": "fpv:item/material/plastic_black",
     "t_yellow": "fpv:item/material/paint_yellow",
-    "t_metal": "fpv:item/material/metal_brushed",
-    "t_metal_dark": "fpv:item/material/metal_dark",
     "t_hazard": "fpv:block/station_hazard",
-    "t_olive": "fpv:item/material/paint_olive"
+    "t_metal": "fpv:item/material/metal_brushed"
   },
   "display": {
     "gui": {
@@ -27,9 +27,9 @@
         0
       ],
       "scale": [
-        0.86,
-        0.86,
-        0.86
+        0.88,
+        0.88,
+        0.88
       ]
     },
     "ground": {
