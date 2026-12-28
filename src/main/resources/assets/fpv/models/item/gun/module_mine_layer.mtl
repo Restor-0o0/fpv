@@ -12,13 +12,6 @@ Ks 0.2 0.2 0.2
 Ns 20
 d 1
 map_Kd #t_hazard
-newmtl led
-Ka 0.2 0.2 0.2
-Kd 0.8 0.8 0.8
-Ks 0.2 0.2 0.2
-Ns 20
-d 1
-map_Kd #t_led
 newmtl metal
 Ka 0.2 0.2 0.2
 Kd 0.8 0.8 0.8
@@ -40,20 +33,6 @@ Ks 0.2 0.2 0.2
 Ns 20
 d 1
 map_Kd #t_olive
-newmtl red
-Ka 0.2 0.2 0.2
-Kd 0.8 0.8 0.8
-Ks 0.2 0.2 0.2
-Ns 20
-d 1
-map_Kd #t_red
-newmtl rubber
-Ka 0.2 0.2 0.2
-Kd 0.8 0.8 0.8
-Ks 0.2 0.2 0.2
-Ns 20
-d 1
-map_Kd #t_rubber
 newmtl yellow
 Ka 0.2 0.2 0.2
 Kd 0.8 0.8 0.8

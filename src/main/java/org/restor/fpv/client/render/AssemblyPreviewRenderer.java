@@ -242,7 +242,11 @@ public final class AssemblyPreviewRenderer {
                                      boolean flip, boolean zSpin) {
         if (stack.isEmpty()) return;
         ps.pushPose();
-        if (stack.is(org.restor.fpv.component.ModComponents.MODULE_ROCKET_POD.get())) y -= 0.24f * scale;
+        boolean rocketPod = stack.is(org.restor.fpv.component.ModComponents.MODULE_ROCKET_POD.get());
+        if (rocketPod) {
+            scale *= 0.5f;
+            y -= 0.34f * scale;
+        }
         ps.translate(x, y, z);
         ps.scale(scale, scale, scale);
         if (flip) ps.mulPose(Axis.YP.rotationDegrees(180f));
