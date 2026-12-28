@@ -26,6 +26,8 @@ public class MiniRocketEntity extends net.minecraft.world.entity.projectile.Thro
     }
 
     protected Explosive explosive() { return Explosive.MINI_ROCKET; }
+    protected float impactDamageMultiplier() { return 1.0f; }
+    protected float blastRadiusMultiplier() { return 1.0f; }
 
     public static float blastRadius() {
         return Explosive.MINI_ROCKET.param(Explosive.Stat.POWER).f();
@@ -71,7 +73,7 @@ public class MiniRocketEntity extends net.minecraft.world.entity.projectile.Thro
         super.onHitEntity(result);
         if (level().isClientSide) return;
         Entity owner = getOwner();
-        float damage = explosive().param(Explosive.Stat.IMPACT_DAMAGE).f();
+        float damage = explosive().param(Explosive.Stat.IMPACT_DAMAGE).f() * impactDamageMultiplier();
         if (damage > 0.0f) {
             result.getEntity().hurt(owner instanceof net.minecraft.world.entity.LivingEntity living
                 ? damageSources().mobProjectile(this, living)
@@ -94,7 +96,7 @@ public class MiniRocketEntity extends net.minecraft.world.entity.projectile.Thro
         discard();
         Level lvl = level();
         Explosive ex = explosive();
-        float radius = ex.param(Explosive.Stat.POWER).f();
+        float radius = ex.param(Explosive.Stat.POWER).f() * blastRadiusMultiplier();
         if (radius > 0.0f) lvl.explode(owner, at.x, at.y, at.z, radius, Level.ExplosionInteraction.NONE);
         if (hit != null) punchThrough(lvl, hit, heading, owner, ex);
     }

@@ -6,25 +6,30 @@
   "automatic_culling": false,
   "shade_quads": true,
   "textures": {
-    "particle": "fpv:item/gun/ported/assault_rocket",
-    "t_tex": "fpv:item/gun/ported/assault_rocket"
+    "particle": "fpv:item/material/metal_dark",
+    "t_white": "fpv:item/material/paint_white",
+    "t_yellow": "fpv:item/material/paint_yellow",
+    "t_metal": "fpv:item/material/metal_brushed",
+    "t_red": "fpv:item/material/paint_red",
+    "t_metal_dark": "fpv:item/material/metal_dark",
+    "t_dark": "fpv:item/material/plastic_black"
   },
   "display": {
     "gui": {
       "rotation": [
-        22,
-        -45,
+        30,
+        225,
         0
       ],
       "translation": [
-        0.87,
-        1.37,
+        0,
+        0,
         0
       ],
       "scale": [
-        1.12,
-        1.12,
-        1.12
+        0.88,
+        0.88,
+        0.88
       ]
     },
     "ground": {
@@ -35,13 +40,13 @@
       ],
       "translation": [
         0,
-        2,
+        3,
         0
       ],
       "scale": [
-        0.45,
-        0.45,
-        0.45
+        0.35,
+        0.35,
+        0.35
       ]
     },
     "fixed": {
@@ -56,43 +61,43 @@
         0
       ],
       "scale": [
-        0.85,
-        0.85,
-        0.85
+        0.75,
+        0.75,
+        0.75
       ]
     },
     "firstperson_righthand": {
       "rotation": [
         0,
-        90,
+        45,
         0
       ],
       "translation": [
         0,
-        1.4,
-        0.4
+        1.5,
+        0
       ],
       "scale": [
-        0.5,
-        0.5,
-        0.5
+        0.55,
+        0.55,
+        0.55
       ]
     },
     "thirdperson_righthand": {
       "rotation": [
-        0,
-        90,
-        10
+        75,
+        45,
+        0
       ],
       "translation": [
         0,
-        2.0,
-        0.4
+        2.5,
+        0
       ],
       "scale": [
-        0.5,
-        0.5,
-        0.5
+        0.45,
+        0.45,
+        0.45
       ]
     }
   }

@@ -122,7 +122,7 @@ public class RoverRenderer<T extends net.minecraft.world.entity.Entity & RoverUn
         {
             boolean boat = entity.isBoat();
             boolean tracked = entity.isTracked();
-            float hullDeck = boat ? -0.10f : tracked ? 0.0375f : -0.00375f;
+            float hullDeck = boat ? -0.10f : tracked ? 0.045f : -0.02375f;
             float hullRear = boat ? 0.5625f : tracked ? 0.556f : 0.414f;
             float legacyDeckBase = ((boat ? 8.8f : tracked ? 8.9f : 7.8f) - 8f) / 16f;
             float aimYaw = entity.getCamYaw();
@@ -131,7 +131,7 @@ public class RoverRenderer<T extends net.minecraft.world.entity.Entity & RoverUn
                 aimYaw = Mth.wrapDegrees(Mth.rotLerp(partialTick, mc.player.yRotO, mc.player.getYRot()) - yaw);
                 aimPitch = Mth.lerp(partialTick, mc.player.xRotO, mc.player.getXRot());
             }
-            float podYaw = Math.round(aimYaw / 5f) * 5f;
+            float podYaw = Math.round(Mth.clamp(aimYaw, -90f, 90f) / 5f) * 5f;
             float podElev = Math.round(Mth.clamp(-aimPitch, 0f, 45f) / 5f) * 5f;
             int mineCount = 0;
             int rocketCount = 0;
@@ -149,9 +149,9 @@ public class RoverRenderer<T extends net.minecraft.world.entity.Entity & RoverUn
                     float ms = mineCount > 1 ? 0.64f : 0.88f;
                     float mx = mineCount > 1 ? (mineIndex == 0 ? (boat ? -0.20f : -0.16f) : (boat ? 0.02f : 0.16f))
                                              : (boat ? -0.18f : 0.0f);
-                    float mz = hullRear - 0.5042f * ms - 0.018f;
+                    float mz = hullRear - 0.552f * ms - 0.015f;
                     poseStack.pushPose();
-                    poseStack.translate(mx, hullDeck + 0.3418f * ms + 0.012f, mz);
+                    poseStack.translate(mx, hullDeck + 0.2137f * ms - 0.006f, mz);
                     poseStack.mulPose(Axis.XP.rotationDegrees(15f));   // rear low, nose 15 degrees up
                     poseStack.scale(ms, ms, ms);
                     poseStack.translate(0.5f, 0.5f, 0.5f);   // cancel ItemRenderer's block-centre shift for OBJ
@@ -164,7 +164,7 @@ public class RoverRenderer<T extends net.minecraft.world.entity.Entity & RoverUn
                     float rs = rocketCount > 1 ? 0.68f : 0.80f;
                     float rx = rocketCount > 1 ? (rocketIndex == 0 ? -0.16f : 0.16f) : (boat ? -0.23f : 0.0f);
                     float rz = boat ? 0.08f : tracked ? 0.36f : 0.25f;
-                    float baseY = hullDeck + 0.01f;
+                    float baseY = hullDeck - 0.005f;
                     if (entity.hasCargoModule()) {
                         if (boat) rz -= 0.19f;
                         else baseY += 0.22f;
