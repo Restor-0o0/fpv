@@ -130,12 +130,13 @@ public class ModularDroneRenderer extends EntityRenderer<ModularDroneEntity> {
                             int light, float x, float y, float z, float spinDeg, float scale) {
         if (stack.isEmpty()) return;
         poseStack.pushPose();
-        if (stack.is(org.restor.fpv.component.ModComponents.MODULE_ROCKET_POD.get())) y -= 0.20f * scale;
+        if (stack.is(org.restor.fpv.component.ModComponents.MODULE_ROCKET_POD.get())) y -= 0.24f * scale;
         poseStack.translate(x, y, z);
         poseStack.scale(scale, scale, scale);
         if (spinDeg != 0) {
             poseStack.mulPose(com.mojang.math.Axis.YP.rotationDegrees(spinDeg));
         }
+        if (stack.is(org.restor.fpv.component.ModComponents.MODULE_ROCKET_POD.get())) poseStack.translate(0.5f, 0.5f, 0.5f);
         Minecraft.getInstance().getItemRenderer().renderStatic(stack, ItemDisplayContext.NONE,
             light, OverlayTexture.NO_OVERLAY, poseStack, buffer, null, 0);
         poseStack.popPose();

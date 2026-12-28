@@ -115,6 +115,8 @@ public class RoverRenderer<T extends net.minecraft.world.entity.Entity & RoverUn
         }
         // Extra equipment modules: rocket pods sit on the deck, warheads keep their rack,
         // and the mine layer hangs off the rear hull on its cradle (not on the wheels).
+        // OBJ module vertices are centred on the model origin, while ItemRenderer shifts every
+        // item by -0.5 block (block-model convention): add +0.5 in item space after scaling.
         {
             float deckY = entity.isBoat() ? 8.8f : entity.isTracked() ? 8.9f : 7.8f;
             float deckBase = (deckY - 8f) / 16f;
@@ -132,26 +134,28 @@ public class RoverRenderer<T extends net.minecraft.world.entity.Entity & RoverUn
                 ItemStack modStack = entity.getSlotItem(mi);
                 if (modStack.isEmpty()) continue;
                 if (modStack.is(ModItems.MODULE_MINE_LAYER.get())) {
-                    float ms = mineCount > 1 ? 0.64f : 0.78f;
+                    float ms = mineCount > 1 ? 0.48f : 0.58f;
                     float mx = mineCount > 1 ? (mineIndex == 0 ? -0.20f : 0.20f) : 0.0f;
-                    float mz = hullRear + 0.02f + 0.29f * ms;   // open rack sits right behind the hull
+                    float mz = hullRear + 0.01f + 0.316f * ms;   // open rack sits right behind the hull
                     poseStack.pushPose();
-                    poseStack.translate(mx, deckBase + 0.325f * ms, mz);
+                    poseStack.translate(mx, deckBase + 0.324f * ms, mz);
                     poseStack.mulPose(Axis.YP.rotationDegrees(180f));   // open side faces backwards
                     poseStack.scale(ms, ms, ms);
+                    poseStack.translate(0.5f, 0.5f, 0.5f);   // cancel ItemRenderer's block-centre shift for OBJ
                     Minecraft.getInstance().getItemRenderer().renderStatic(modStack, ItemDisplayContext.NONE, packedLight, OverlayTexture.NO_OVERLAY, poseStack, buffer, null, 0);
                     poseStack.popPose();
                     mineIndex++;
                     continue;
                 }
                 if (modStack.is(org.restor.fpv.component.ModComponents.MODULE_ROCKET_POD.get())) {
-                    float rs = 0.74f;
-                    float rx = rocketCount > 1 ? (rocketIndex == 0 ? -0.185f : 0.185f) : 0.0f;
+                    float rs = rocketCount > 1 ? 0.48f : 0.56f;
+                    float rx = rocketCount > 1 ? (rocketIndex == 0 ? -0.17f : 0.17f) : 0.0f;
                     float rz = entity.hasCargoModule() ? -0.32f : hullRear - 0.19f;
                     poseStack.pushPose();
-                    poseStack.translate(rx, deckBase + 0.303f * rs + 0.02f, rz);
+                    poseStack.translate(rx, deckBase + 0.303f * rs + 0.04f, rz);
                     poseStack.mulPose(Axis.XP.rotationDegrees(7f));
                     poseStack.scale(rs, rs, rs);
+                    poseStack.translate(0.5f, 0.5f, 0.5f);   // cancel ItemRenderer's block-centre shift for OBJ
                     Minecraft.getInstance().getItemRenderer().renderStatic(modStack, ItemDisplayContext.NONE, packedLight, OverlayTexture.NO_OVERLAY, poseStack, buffer, null, 0);
                     poseStack.popPose();
                     rocketIndex++;
