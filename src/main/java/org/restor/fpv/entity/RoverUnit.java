@@ -63,7 +63,8 @@ public interface RoverUnit extends DroneCraft {
         }
         return n;
     }
-    default int mineCapacity() { return mineLayerCount() * 24; }
+    default int mineRackCount() { return mineLayerCount() * (isTracked() ? 2 : 1); }
+    default int mineCapacity() { return mineRackCount() * 24; }
     int getMineApAmmo();
     void setMineApAmmo(int value);
     int getMineAtAmmo();

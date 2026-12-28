@@ -818,22 +818,27 @@ public class DroneBoatEntity extends Boat implements RoverUnit, MenuProvider, Pi
             return;
         }
         if (!infinite) setRocketAmmo(getRocketAmmo() - 1);
-        float podYaw = Math.round(Mth.clamp(Mth.wrapDegrees(player.getYRot() - getYRot()), -90f, 90f) / 5f) * 5f;
+        float podYaw = Mth.wrapDegrees(Math.round(Mth.wrapDegrees(player.getYRot() - getYRot()) / 5f) * 5f);
         float podElev = Math.round(Mth.clamp(-player.getXRot(), 0f, 45f) / 5f) * 5f;
         double yawRad = Math.toRadians(getYRot() + podYaw);
         double pitchRad = Math.toRadians(-podElev);
         Vec3 dir = new Vec3(-Math.sin(yawRad) * Math.cos(pitchRad),
             -Math.sin(pitchRad), Math.cos(yawRad) * Math.cos(pitchRad)).normalize();
         float rs = rocketPodCount() > 1 ? 0.68f : 0.80f;
-        float hullDeck = isBoat() ? -0.10f : isTracked() ? 0.045f : -0.02375f;
-        float pivotZ = isBoat() ? 0.06f : isTracked() ? 0.29f : 0.20f;
+        float hullDeck = isBoat() ? -0.08125f : isTracked() ? 0.034f : -0.02375f;
+        float pivotZ = isBoat() ? 0.03f : isTracked() ? 0.29f : 0.20f;
+        float podLift = 0.0f;
+        if (hasCargoModule()) {
+            if (isBoat()) pivotZ -= 0.16f;
+            else podLift = 0.22f;
+        }
         double ms = modelScale();
         double entityYaw = Math.toRadians(getYRot());
-        double localX = isBoat() ? -0.23 * rs * ms : 0.0;
+        double localX = 0.0;
         double localZ = pivotZ * ms;
         double px = getX() - localX * Math.cos(entityYaw) + Math.sin(entityYaw) * localZ;
         double pz = getZ() - localX * Math.sin(entityYaw) - Math.cos(entityYaw) * localZ;
-        double py = getY() + getBbHeight() * 0.5 + (hullDeck - 0.005f + 0.275f * rs) * ms
+        double py = getY() + getBbHeight() * 0.5 + (hullDeck - 0.005f + podLift + 0.275f * rs) * ms
             + 0.12 * Math.sin(Math.toRadians(podElev));
         Vec3 launch = new Vec3(px, py, pz).add(dir.scale(0.40 + 0.25 * rs));
         AssaultRocketEntity rocket = new AssaultRocketEntity(level(), launch.x, launch.y, launch.z);

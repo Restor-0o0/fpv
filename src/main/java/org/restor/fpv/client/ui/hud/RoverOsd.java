@@ -28,7 +28,7 @@ final class RoverOsd {
                         bindHint(MC.options.keyShift, "hud.fpv.hint_exit"),
                         bindHint(MC.options.keyAttack, "hud.fpv.hint_fire"),
                         bindHint(ModKeyBindings.RELOAD_WEAPON, "hud.fpv.hint_reload"),
-                        bindHint(ModKeyBindings.DROP_MINE, "hud.fpv.hint_mine"),
+                        bindHint(MC.options.keyAttack, "hud.fpv.hint_mine"),
                         "[W/S] DRIVE   [A/D] STEER");
                 } else {
                     y = keyHints(graphics, y,
@@ -44,7 +44,7 @@ final class RoverOsd {
                     new KeyMapping[]{ModKeyBindings.OPEN_SETTINGS, ModKeyBindings.TOGGLE_HUD},
                     bindHint(MC.options.keyInventory, "hud.fpv.hint_cargo"),
                     bindHint(MC.options.keyShift, "hud.fpv.hint_exit"),
-                    bindHint(ModKeyBindings.DROP_MINE, "hud.fpv.hint_mine"),
+                    bindHint(MC.options.keyAttack, "hud.fpv.hint_mine"),
                     "[W/S] DRIVE   [A/D] STEER");
             } else if (org.restor.fpv.item.RcLink.isTransmitter(rover.getSlotItem(0))) {
                 y = keyHints(graphics, y,

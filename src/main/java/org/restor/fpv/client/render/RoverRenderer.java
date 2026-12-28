@@ -132,7 +132,7 @@ public class RoverRenderer<T extends net.minecraft.world.entity.Entity & RoverUn
         {
             boolean boat = entity.isBoat();
             boolean tracked = entity.isTracked();
-            float hullDeck = boat ? -0.10f : tracked ? 0.045f : -0.02375f;
+            float hullDeck = boat ? -0.08125f : tracked ? 0.034f : -0.02375f;
             float hullRear = boat ? 0.5625f : tracked ? 0.556f : 0.414f;
             float legacyDeckBase = ((boat ? 8.8f : tracked ? 8.9f : 7.8f) - 8f) / 16f;
             float aimYaw = entity.getCamYaw();
@@ -141,7 +141,7 @@ public class RoverRenderer<T extends net.minecraft.world.entity.Entity & RoverUn
                 aimYaw = Mth.wrapDegrees(Mth.rotLerp(partialTick, mc.player.yRotO, mc.player.getYRot()) - yaw);
                 aimPitch = Mth.lerp(partialTick, mc.player.xRotO, mc.player.getXRot());
             }
-            float podYaw = Math.round(Mth.clamp(aimYaw, -90f, 90f) / 5f) * 5f;
+            float podYaw = Mth.wrapDegrees(Math.round(Mth.wrapDegrees(aimYaw) / 5f) * 5f);
             float podElev = Math.round(Mth.clamp(-aimPitch, 0f, 45f) / 5f) * 5f;
             int mineCount = 0;
             int rocketCount = 0;
@@ -151,66 +151,84 @@ public class RoverRenderer<T extends net.minecraft.world.entity.Entity & RoverUn
                 if (modStack.is(ModItems.MODULE_MINE_LAYER.get())) mineCount++;
                 else if (modStack.is(org.restor.fpv.component.ModComponents.MODULE_ROCKET_POD.get())) rocketCount++;
             }
-            int mineIndex = 0, rocketIndex = 0, warheadIndex = 0;
+            int mineRackIndex = 0, rocketIndex = 0, warheadIndex = 0;
             int mineLeftAt = entity.getMineAtAmmo();
             int mineLeftAp = entity.getMineApAmmo();
+            int mineRackTotal = mineCount * (tracked ? 2 : 1);
             for (int mi = 0; mi < 2; mi++) {
                 ItemStack modStack = entity.getSlotItem(mi);
                 if (modStack.isEmpty()) continue;
                 if (modStack.is(ModItems.MODULE_MINE_LAYER.get())) {
-                    boolean doubleTracked = tracked && mineCount > 1;
-                    float ms = mineCount > 1 ? (tracked ? 0.88f : boat ? 0.56f : 0.52f)
-                                             : (tracked ? 0.76f : boat ? 0.72f : 0.68f);
-                    float mx;
-                    if (mineCount > 1) {
-                        if (doubleTracked) mx = mineIndex == 0 ? -0.215f : 0.215f;
-                        else mx = mineIndex == 0 ? (boat ? -0.20f : -0.16f) : (boat ? 0.02f : 0.16f);
-                    } else mx = boat ? -0.18f : 0.0f;
-                    float mz = hullRear - 0.552f * ms - 0.015f;
-                    poseStack.pushPose();
-                    poseStack.translate(mx, hullDeck + 0.2137f * ms - 0.006f, mz);
-                    poseStack.mulPose(Axis.XP.rotationDegrees(15f));   // rear low, nose 15 degrees up
-                    poseStack.scale(ms, ms, ms);
-                    poseStack.translate(0.5f, 0.5f, 0.5f);   // cancel ItemRenderer's block-centre shift for OBJ
-                    Minecraft.getInstance().getItemRenderer().renderStatic(mineRackStack, ItemDisplayContext.NONE, packedLight, OverlayTexture.NO_OVERLAY, poseStack, buffer, null, 0);
-                    int showAt = Math.min(mineLeftAt, 6);
-                    int showAp = Math.min(mineLeftAp, (6 - showAt) * 4);
-                    mineLeftAt -= showAt;
-                    mineLeftAp -= showAp;
-                    int apUsed = 0;
-                    for (int row = 0; row < 6; row++) {
-                        boolean lower = row < 3;
-                        float deckRaw = lower ? 7.60f : 10.03f;
-                        float zRaw = 3.0f + (row % 3) * 5.1f;
-                        if (row < showAt) {
-                            poseStack.pushPose();
-                            poseStack.translate(0.0f, (deckRaw + 0.52f - 8.38f) / 16f, (zRaw - 8.15f) / 16f);
-                            Minecraft.getInstance().getItemRenderer().renderStatic(mineAtStack, ItemDisplayContext.NONE, packedLight, OverlayTexture.NO_OVERLAY, poseStack, buffer, null, 0);
-                            poseStack.popPose();
-                        } else {
-                            int n = Math.min(4, showAp - apUsed);
-                            for (int c = 0; c < n; c++) {
-                                float xRaw = 6.2f + c * 1.2f;
-                                poseStack.pushPose();
-                                poseStack.translate((xRaw - 8.0f) / 16f, (deckRaw + 0.13f - 8.38f) / 16f, (zRaw - 8.15f) / 16f);
-                                Minecraft.getInstance().getItemRenderer().renderStatic(mineApStack, ItemDisplayContext.NONE, packedLight, OverlayTexture.NO_OVERLAY, poseStack, buffer, null, 0);
-                                poseStack.popPose();
+                    int racksPerModule = tracked ? 2 : 1;
+                    for (int rack = 0; rack < racksPerModule; rack++) {
+                        float ms;
+                        float mx;
+                        float mz;
+                        if (tracked) {
+                            if (mineRackTotal <= 2) {
+                                ms = 0.60f;
+                                mx = mineRackIndex == 0 ? -0.14f : 0.14f;
+                                mz = 0.195f;
+                            } else {
+                                ms = 0.30f;
+                                mx = (mineRackIndex & 1) == 0 ? -0.145f : 0.145f;
+                                mz = mineRackIndex < 2 ? 0.08f : 0.33f;
                             }
-                            apUsed += n;
+                        } else {
+                            if (mineRackTotal > 1) {
+                                ms = boat ? 0.56f : 0.52f;
+                                mx = mineRackIndex == 0 ? (boat ? -0.20f : -0.16f) : (boat ? 0.02f : 0.16f);
+                            } else {
+                                ms = boat ? 0.72f : 0.68f;
+                                mx = boat ? -0.18f : 0.0f;
+                            }
+                            mz = hullRear - 0.552f * ms - 0.015f;
                         }
+                        poseStack.pushPose();
+                        poseStack.translate(mx, hullDeck + 0.2137f * ms - 0.006f, mz);
+                        poseStack.mulPose(Axis.XP.rotationDegrees(15f));   // rear low, nose 15 degrees up
+                        poseStack.scale(ms, ms, ms);
+                        poseStack.translate(0.5f, 0.5f, 0.5f);   // cancel ItemRenderer's block-centre shift for OBJ
+                        Minecraft.getInstance().getItemRenderer().renderStatic(mineRackStack, ItemDisplayContext.NONE, packedLight, OverlayTexture.NO_OVERLAY, poseStack, buffer, null, 0);
+                        int showAt = Math.min(mineLeftAt, 6);
+                        int showAp = Math.min(mineLeftAp, (6 - showAt) * 4);
+                        mineLeftAt -= showAt;
+                        mineLeftAp -= showAp;
+                        int apUsed = 0;
+                        for (int row = 0; row < 6; row++) {
+                            boolean lower = row < 3;
+                            float deckRaw = lower ? 7.60f : 10.03f;
+                            float zRaw = 3.0f + (row % 3) * 5.1f;
+                            if (row < showAt) {
+                                poseStack.pushPose();
+                                poseStack.translate(0.0f, (deckRaw + 0.52f - 8.38f) / 16f, (zRaw - 8.15f) / 16f);
+                                Minecraft.getInstance().getItemRenderer().renderStatic(mineAtStack, ItemDisplayContext.NONE, packedLight, OverlayTexture.NO_OVERLAY, poseStack, buffer, null, 0);
+                                poseStack.popPose();
+                            } else {
+                                int n = Math.min(4, showAp - apUsed);
+                                for (int c = 0; c < n; c++) {
+                                    float xRaw = 6.2f + c * 1.2f;
+                                    poseStack.pushPose();
+                                    poseStack.translate((xRaw - 8.0f) / 16f, (deckRaw + 0.13f - 8.38f) / 16f, (zRaw - 8.15f) / 16f);
+                                    Minecraft.getInstance().getItemRenderer().renderStatic(mineApStack, ItemDisplayContext.NONE, packedLight, OverlayTexture.NO_OVERLAY, poseStack, buffer, null, 0);
+                                    poseStack.popPose();
+                                }
+                                apUsed += n;
+                            }
+                        }
+                        poseStack.popPose();
+                        mineRackIndex++;
                     }
-                    poseStack.popPose();
-                    mineIndex++;
                     continue;
                 }
                 if (modStack.is(org.restor.fpv.component.ModComponents.MODULE_ROCKET_POD.get())) {
                     float rs = rocketCount > 1 ? 0.68f : 0.80f;
                     float rx = rocketCount > 1 ? (rocketIndex == 0 ? -0.16f : 0.16f) : 0.0f;
-                    float rz = tracked ? 0.29f : 0.20f;
+                    float rz = tracked ? 0.29f : boat ? 0.03f : 0.20f;
                     float wf = tracked ? 1.0f : 0.64f;
                     float baseY = hullDeck - 0.005f;
                     if (entity.hasCargoModule()) {
-                        if (boat) rz -= 0.33f;
+                        if (boat) rz -= 0.16f;
                         else baseY += 0.22f;
                     }
                     ItemStack podStack = tracked ? modStack : rocketPod4Stack;
