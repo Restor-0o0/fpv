@@ -609,7 +609,7 @@
   "tooltip.droneage.mini_rocket.terrain": "Punches through up to %s blocks",
   "tooltip.droneage.module.dart_gun": "§bCompanion mode: shoots darts at hostile mobs (5\"+ frames)",
   "tooltip.droneage.module.payload_bay": "§6Lets the drone carry & drop charges (3.5\"+ frames)",
-  "tooltip.droneage.module.rocket_pod": "§cMLRS-style launcher: six-tube 3x2 rack for drones; wheeled rover and boat use a compact four-tube 2x2 pack, tracked rover uses the six-tube pack. Load from the cargo bay loader slot or right-click the vehicle with rockets; aim with the pilot camera (5-degree steps, full 360 traverse, elevation 0-45), fire with LMB",
+  "tooltip.droneage.module.rocket_pod": "MLRS launcher: tracked rover/boat use the large pack (6/4 tubes); the wheeled rover carries a compact two-tube pack with a +/-5 degree horizontal traverse. Load from the cargo bay loader slot or right-click the vehicle with rockets; fire with LMB",
   "tooltip.droneage.module.storage": "§bCompanion mode: 9-slot cargo box, right-click to open (3.5\"+ frames)",
   "tooltip.droneage.module.targeting": "§eOpens the strike bay on a spotter airframe (8\"+ frames)",
   "tooltip.droneage.module.warhead": "§cDetonates on impact once airborne (5\"+ frames)",

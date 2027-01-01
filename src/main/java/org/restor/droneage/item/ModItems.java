@@ -244,6 +244,8 @@ public class ModItems {
         () -> new Item(new Item.Properties()));
     public static final DeferredHolder<Item, Item> ROVER_MOD_ROCKET_POD = ITEMS.register("rover_mod_rocket_pod",
         () -> new Item(new Item.Properties()));
+    public static final DeferredHolder<Item, Item> ROVER_MOD_ROCKET_HEAD = ITEMS.register("rover_mod_rocket_pod_head",
+        () -> new Item(new Item.Properties()));
     public static final DeferredHolder<Item, Item> ROVER_MOD_WARHEAD = ITEMS.register("rover_mod_warhead",
         () -> new Item(new Item.Properties()));
     public static final DeferredHolder<Item, Item> ROVER_MOD_PAYLOAD_BAY = ITEMS.register("rover_mod_payload_bay",

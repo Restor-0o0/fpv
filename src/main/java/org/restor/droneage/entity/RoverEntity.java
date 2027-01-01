@@ -2026,7 +2026,10 @@ public class RoverEntity extends Entity implements Pilotable, MenuProvider, Dron
             return;
         }
         if (!infinite) setRocketAmmo(getRocketAmmo() - 1);
-        float podYaw = Mth.wrapDegrees(Math.round(Mth.wrapDegrees(player.getYRot() - getYRot()) / 5f) * 5f);
+        float rawPodYaw = Mth.wrapDegrees(Math.round(Mth.wrapDegrees(player.getYRot() - getYRot()) / 5f) * 5f);
+        // Wheeled rover MLRS: only two tubes and a +/-5 degree horizontal traverse arc.
+        float traverseLimit = isTracked() || isBoat() ? 180f : 5f;
+        float podYaw = Mth.clamp(rawPodYaw, -traverseLimit, traverseLimit);
         float podElev = Math.round(Mth.clamp(-player.getXRot(), 0f, 45f) / 5f) * 5f;
         double yawRad = Math.toRadians(getYRot() + podYaw);
         double pitchRad = Math.toRadians(-podElev);

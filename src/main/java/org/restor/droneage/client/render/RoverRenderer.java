@@ -34,6 +34,10 @@ public class RoverRenderer<T extends net.minecraft.world.entity.Entity & RoverUn
     private final ItemStack courierStack;
     private final ItemStack lidStack;
     private final ItemStack courierWheelStack;
+    private final ItemStack rocketBaseStack;
+    private final ItemStack rocketHeadStack;
+    private static final float ROCKET_PIVOT_Y = 9.92f;
+    private static final float ROCKET_PIVOT_Z = 6.0f;
     private final java.util.Map<net.minecraft.world.item.Item, ItemStack> courierModuleModels =
         new java.util.IdentityHashMap<>();
     private final java.util.Map<net.minecraft.world.item.Item, float[]> courierSharedModules =
@@ -71,14 +75,14 @@ public class RoverRenderer<T extends net.minecraft.world.entity.Entity & RoverUn
         this.courierStack = new ItemStack(ModItems.ROVER_COURIER_BODY.get());
         this.lidStack = new ItemStack(ModItems.ROVER_LID.get());
         this.courierWheelStack = new ItemStack(ModItems.ROVER_COURIER_WHEEL.get());
+        this.rocketBaseStack = new ItemStack(ModItems.ROVER_MOD_ROCKET_POD.get());
+        this.rocketHeadStack = new ItemStack(ModItems.ROVER_MOD_ROCKET_HEAD.get());
         courierModuleModels.put(ModItems.MODULE_COMBAT.get(), new ItemStack(ModItems.ROVER_MOD_COMBAT.get()));
         courierModuleModels.put(ModItems.MODULE_DUAL_GUN.get(), new ItemStack(ModItems.ROVER_MOD_DUAL_GUN.get()));
         courierModuleModels.put(ModItems.MODULE_GRENADE_LAUNCHER.get(), new ItemStack(ModItems.ROVER_MOD_GRENADE_LAUNCHER.get()));
         courierModuleModels.put(ModItems.MODULE_MORTAR.get(), new ItemStack(ModItems.ROVER_MOD_MORTAR.get()));
         courierModuleModels.put(ModItems.MODULE_MINE_LAYER.get(), new ItemStack(ModItems.ROVER_MOD_MINE_LAYER.get()));
         courierModuleModels.put(ModItems.MODULE_DRONE_LAUNCHER.get(), new ItemStack(ModItems.ROVER_MOD_DRONE_LAUNCHER.get()));
-        courierModuleModels.put(org.restor.droneage.component.ModComponents.MODULE_ROCKET_POD.get(),
-            new ItemStack(ModItems.ROVER_MOD_ROCKET_POD.get()));
         courierModuleModels.put(org.restor.droneage.component.ModComponents.MODULE_WARHEAD.get(),
             new ItemStack(ModItems.ROVER_MOD_WARHEAD.get()));
         courierModuleModels.put(org.restor.droneage.component.ModComponents.MODULE_PAYLOAD_BAY.get(),
@@ -165,8 +169,31 @@ public class RoverRenderer<T extends net.minecraft.world.entity.Entity & RoverUn
     }
     private static String lastMuzzleLog;
 
-    private void renderCourierModule(ItemStack stack, PoseStack poseStack, MultiBufferSource buffer, int packedLight) {
+    private void renderCourierModule(ItemStack stack, PoseStack poseStack, MultiBufferSource buffer, int packedLight,
+                                     T entity, float partialTick, float yaw, boolean playerAim) {
         if (stack.isEmpty()) return;
+        if (stack.is(org.restor.droneage.component.ModComponents.MODULE_ROCKET_POD.get())) {
+            Minecraft.getInstance().getItemRenderer().renderStatic(rocketBaseStack, ItemDisplayContext.NONE,
+                packedLight, OverlayTexture.NO_OVERLAY, poseStack, buffer, null, 0);
+            float aimYaw = entity.getCamYaw();
+            float aimPitch = entity.getCamPitch();
+            Minecraft mc = Minecraft.getInstance();
+            if (playerAim && mc.player != null) {
+                aimYaw = Mth.wrapDegrees(Mth.rotLerp(partialTick, mc.player.yRotO, mc.player.getYRot()) - yaw);
+                aimPitch = Mth.lerp(partialTick, mc.player.xRotO, mc.player.getXRot());
+            }
+            float podYaw = Mth.clamp(Mth.wrapDegrees(Math.round(Mth.wrapDegrees(aimYaw) / 5f) * 5f), -5f, 5f);
+            float podElev = Math.round(Mth.clamp(-aimPitch, 0f, 45f) / 5f) * 5f;
+            poseStack.pushPose();
+            poseStack.translate(0f, (ROCKET_PIVOT_Y - 8f) / 16f, (ROCKET_PIVOT_Z - 8f) / 16f);
+            poseStack.mulPose(Axis.YP.rotationDegrees(-podYaw));
+            poseStack.mulPose(Axis.XP.rotationDegrees(podElev));
+            poseStack.translate(0f, -(ROCKET_PIVOT_Y - 8f) / 16f, -(ROCKET_PIVOT_Z - 8f) / 16f);
+            Minecraft.getInstance().getItemRenderer().renderStatic(rocketHeadStack, ItemDisplayContext.NONE,
+                packedLight, OverlayTexture.NO_OVERLAY, poseStack, buffer, null, 0);
+            poseStack.popPose();
+            return;
+        }
         ItemStack model = courierModuleModels.get(stack.getItem());
         if (model != null) {
             Minecraft.getInstance().getItemRenderer().renderStatic(model, ItemDisplayContext.NONE,
@@ -230,7 +257,7 @@ public class RoverRenderer<T extends net.minecraft.world.entity.Entity & RoverUn
                 ItemDisplayContext.NONE, packedLight, OverlayTexture.NO_OVERLAY, poseStack, buffer, null, 0);
             if (hasModules) {
                 ItemStack shown = org.restor.droneage.entity.RoverEntity.isInstalledModule(mod0) ? mod0 : mod1;
-                renderCourierModule(shown, poseStack, buffer, packedLight);
+                renderCourierModule(shown, poseStack, buffer, packedLight, entity, partialTick, y, playerAim);
             }
             float spinL = entity.getLeftWheelSpinDegrees(partialTick);
             float spinR = entity.getRightWheelSpinDegrees(partialTick);
