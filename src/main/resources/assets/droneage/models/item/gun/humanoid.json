@@ -6,8 +6,8 @@
   "automatic_culling": false,
   "shade_quads": true,
   "textures": {
-    "particle": "droneage:item/humanoid",
-    "t_main": "droneage:item/humanoid"
+    "particle": "droneage:item/humanoid_m0",
+    "t_m0": "droneage:item/humanoid_m0"
   },
   "display": {
     "gui": {
@@ -22,9 +22,9 @@
         0
       ],
       "scale": [
-        0.92,
-        0.92,
-        0.92
+        0.8,
+        0.8,
+        0.8
       ]
     },
     "ground": {

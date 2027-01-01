@@ -12,10 +12,20 @@ OBJ/MTL for the DroneAge mod and re-centred/re-scaled for DroneAge items:
 - ags_17, mine_ap, ammo_* crates, module_combat, module_dual_gun, module_mine_layer: generated for DroneAge.
 
 
-Humanoid Robot (humanoid): Carve "Cargo Courier" low-poly robot, CC0 1.0 (https://www.getcarve.app/free-3d-models/robots), vertex colours baked to palette atlas.
+Humanoid Robot (humanoid): Mint.gg "Humanoid Robot" realistic white-armor android, CC0 1.0 (https://mint.gg/free-3d-models/humanoid-robot), embedded diffuse texture retained.
 
 Courier Rover (rover_courier): Carve "Six Wheel Rover" low-poly delivery rover (six wheels, cargo lid, sensor tower, antenna), CC0 1.0 (https://www.getcarve.app/free-3d-models/robots), vertex colours baked to palette atlas.
 
 Farmer Rover (rover_farmer): Mint.gg free farm robot model, CC0 1.0 (https://mint.gg/free-3d-drone-models), embedded diffuse texture retained.
 
 Miner Rover (rover_miner): Mint.gg free tracked rover robot model, CC0 1.0 (https://mint.gg/free-3d-drone-models), embedded diffuse texture retained.
+
+Delivery Drone (delivery_drone): Mint.gg "Package Delivery Drone", CC0 1.0 (https://mint.gg/free-3d-models/package-delivery-drone), embedded diffuse texture retained.
+
+Agricultural Drone (agri_drone): Mint.gg "Agricultural Spraying Drone", CC0 1.0 (https://mint.gg/free-3d-models/agricultural-spraying-drone), embedded diffuse texture retained.
+
+VTOL Drone (vtol_drone): Mint.gg "VTOL Fixed-Wing Drone", CC0 1.0 (https://mint.gg/free-3d-models/vtol-fixed-wing-drone), embedded diffuse texture retained.
+
+Surveillance Drone (surveillance_drone): Mint.gg "Military Surveillance Drone", CC0 1.0 (https://mint.gg/free-3d-models/military-surveillance-drone), embedded diffuse texture retained.
+
+Cargo Lifter Drone (cargo_lifter_drone): Carve "Cargo Lifter" heavy drone, CC0 1.0 (https://www.getcarve.app/free-3d-models/robots), vertex colours baked to palette atlas.
