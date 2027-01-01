@@ -11,19 +11,28 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import org.restor.droneage.entity.RoverEntity;
 
+import java.util.function.Consumer;
 import java.util.function.Supplier;
 
 public class RoverItem extends Item {
     private final Supplier<? extends EntityType<? extends RoverEntity>> typeSupplier;
+    private final Consumer<RoverEntity> initializer;
 
     public RoverItem(Item.Properties props, Supplier<? extends EntityType<? extends RoverEntity>> typeSupplier) {
+        this(props, typeSupplier, rover -> {});
+    }
+
+    public RoverItem(Item.Properties props, Supplier<? extends EntityType<? extends RoverEntity>> typeSupplier,
+                     Consumer<RoverEntity> initializer) {
         super(props.stacksTo(1));
         this.typeSupplier = typeSupplier;
+        this.initializer = initializer;
     }
 
     public RoverEntity spawn(ServerLevel level, Vec3 pos, float yRot) {
         RoverEntity rover = typeSupplier.get().create(level);
         if (rover == null) return null;
+        initializer.accept(rover);
         rover.setPos(pos);
         rover.setYRot(yRot);
         level.addFreshEntity(rover);
@@ -41,6 +50,7 @@ public class RoverItem extends Item {
         if (!state.getCollisionShape(level, pos).isEmpty()) spawnPos = spawnPos.add(0, 0.5, 0);
         RoverEntity rover = typeSupplier.get().create((ServerLevel) level);
         if (rover == null) return InteractionResult.PASS;
+        initializer.accept(rover);
         rover.setPos(spawnPos);
         rover.setYRot(player != null ? player.getYRot() : 0f);
         level.addFreshEntity(rover);

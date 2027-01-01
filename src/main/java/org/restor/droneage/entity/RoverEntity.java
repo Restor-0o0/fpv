@@ -768,6 +768,10 @@ public class RoverEntity extends Entity implements Pilotable, MenuProvider, Dron
     public InteractionResult interact(Player player, InteractionHand hand) {
         if (org.restor.droneage.item.RcLink.tryBindCraft(player, hand, this)) return net.minecraft.world.InteractionResult.sidedSuccess(player.level().isClientSide);
         ItemStack heldAtUse = player.getItemInHand(hand);
+        if (heldAtUse.getItem() instanceof org.restor.droneage.item.RouteTabletItem tablet) {
+            if (!level().isClientSide() && player instanceof ServerPlayer sp) tablet.assignToCraft(sp, this, heldAtUse);
+            return InteractionResult.sidedSuccess(level().isClientSide());
+        }
         if (org.restor.droneage.warhead.WarheadLoading.isWarhead(heldAtUse)) {
             if (!level().isClientSide() && player instanceof ServerPlayer sp) {
                 if (!hasWarheadModule()) sp.sendSystemMessage(Component.translatable("msg.droneage.warhead_no_module"));
@@ -884,6 +888,7 @@ public class RoverEntity extends Entity implements Pilotable, MenuProvider, Dron
 
     private boolean autonomousTick(ServerPlayer owner, org.restor.droneage.component.FirmwareType fw) {
         DroneMode mode = getAutoMode();
+        if (mode == DroneMode.DELIVER) return deliveryTick(fw);
         boolean needsOwner = mode == DroneMode.FOLLOW || mode == DroneMode.GUARD_PLAYER;
         if (needsOwner && owner == null) return false;
         if (mode.isAnchored() && anchor == null) anchor = blockPosition();
@@ -967,6 +972,64 @@ public class RoverEntity extends Entity implements Pilotable, MenuProvider, Dron
         if (owner != null && engaging && hasCombatModule()) {
             aiWeaponTick(owner, autoTarget);
         }
+        return true;
+    }
+
+    private boolean deliveryTick(org.restor.droneage.component.FirmwareType fw) {
+        if (fw != org.restor.droneage.component.FirmwareType.COURIER || !hasCargoModule()) {
+            drive(0f, 0f, true);
+            return true;
+        }
+        if (!org.restor.droneage.delivery.CourierOrder.hasOrder(this)
+            || !org.restor.droneage.delivery.CourierOrder.sameDimension(this)) {
+            drive(0f, 0f, true);
+            return true;
+        }
+        net.minecraft.core.BlockPos targetPos = org.restor.droneage.delivery.CourierOrder.currentTarget(this);
+        net.minecraft.world.Container target = level().getBlockEntity(targetPos)
+            instanceof net.minecraft.world.Container c ? c : null;
+        double dx = targetPos.getX() + 0.5 - getX();
+        double dz = targetPos.getZ() + 0.5 - getZ();
+        double flat = Math.hypot(dx, dz);
+        float throttle = 0f;
+        float steer = 0f;
+        boolean brake = false;
+        if (flat > 2.2) {
+            float desiredYaw = (float) Math.toDegrees(Math.atan2(-dx, dz));
+            float yawErr = Mth.wrapDegrees(desiredYaw - getYRot());
+            steer = Mth.clamp(yawErr / 35f, -1f, 1f);
+            throttle = Math.abs(yawErr) > 75f ? 0.18f : Mth.clamp((float) (flat / 6.0), 0.25f, 0.75f);
+            if (flat < 3.5) throttle = 0.2f;
+        } else {
+            brake = true;
+            if (target != null && Math.abs(getY() - targetPos.getY()) <= 3.0) {
+                net.minecraft.world.Container cargo0 = slotInventory(SLOT_CARGO_0);
+                net.minecraft.world.Container cargo1 = slotInventory(SLOT_CARGO_1);
+                int leg = org.restor.droneage.delivery.CourierOrder.leg(this);
+                if (leg == org.restor.droneage.delivery.CourierOrder.LEG_PICKUP) {
+                    int moved = org.restor.droneage.delivery.DeliveryLogic.transfer(target, cargo0, 9);
+                    moved += org.restor.droneage.delivery.DeliveryLogic.transfer(target, cargo1, 9);
+                    if (moved > 0 || org.restor.droneage.delivery.DeliveryLogic.hasItems(cargo0)
+                        || org.restor.droneage.delivery.DeliveryLogic.hasItems(cargo1)) {
+                        org.restor.droneage.delivery.CourierOrder.setLeg(
+                            this, org.restor.droneage.delivery.CourierOrder.LEG_DROPOFF);
+                    }
+                } else {
+                    org.restor.droneage.delivery.DeliveryLogic.transfer(cargo0, target, 9);
+                    org.restor.droneage.delivery.DeliveryLogic.transfer(cargo1, target, 9);
+                    if (!org.restor.droneage.delivery.DeliveryLogic.hasItems(cargo0)
+                        && !org.restor.droneage.delivery.DeliveryLogic.hasItems(cargo1)) {
+                        org.restor.droneage.delivery.CourierOrder.setLeg(
+                            this, org.restor.droneage.delivery.CourierOrder.LEG_PICKUP);
+                    }
+                }
+            }
+        }
+        double beforeX = getX();
+        double beforeZ = getZ();
+        drive(throttle, steer, brake);
+        aiLastX = beforeX;
+        aiLastZ = beforeZ;
         return true;
     }
 

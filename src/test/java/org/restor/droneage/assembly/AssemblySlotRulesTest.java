@@ -54,9 +54,9 @@ class AssemblySlotRulesTest {
     @Test
     void firmwareOptionsRespectMinimumFrameSize() {
         assertEquals(List.of(ComponentCatalog.FIRMWARE_COMPANION, ComponentCatalog.FIRMWARE_SCOUT,
-                ComponentCatalog.FIRMWARE_TRADER),
+                ComponentCatalog.FIRMWARE_TRADER, ComponentCatalog.FIRMWARE_COURIER),
             AssemblySlotRules.firmwareOptions(ComponentCatalog.FRAME_CINEWHOOP));
-        assertEquals(4, AssemblySlotRules.firmwareOptions(ComponentCatalog.FRAME_5INCH).size());
+        assertEquals(5, AssemblySlotRules.firmwareOptions(ComponentCatalog.FRAME_5INCH).size());
         assertTrue(AssemblySlotRules.firmwareOptions(ComponentCatalog.FRAME_TINY_WHOOP).isEmpty());
     }
 }

@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "droneage:block/parcel_locker"
+    },
+    "facing=east": {
+      "model": "droneage:block/parcel_locker",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "droneage:block/parcel_locker",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "droneage:block/parcel_locker",
+      "y": 270
+    }
+  }
+}

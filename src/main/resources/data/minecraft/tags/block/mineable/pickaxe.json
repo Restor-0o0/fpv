@@ -13,6 +13,7 @@
     "droneage:drone_dock",
     "droneage:dispatch_terminal",
     "droneage:nav_beacon",
-    "droneage:solar_panel"
+    "droneage:solar_panel",
+    "droneage:parcel_locker"
   ]
 }

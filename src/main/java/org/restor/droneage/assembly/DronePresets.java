@@ -47,6 +47,7 @@ public final class DronePresets {
         a.battery = stack(build.battery());
         a.camera = stack(build.camera());
         a.module = stack(build.module());
+        if (build.firmware() != null) a.firmware = stack(build.firmware());
         a.fitStockAvionics();
         for (int i = 0; i < build.motorCount(); i++) {
             a.motors[i] = stack(build.motor());

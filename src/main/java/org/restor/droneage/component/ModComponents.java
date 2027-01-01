@@ -184,4 +184,6 @@ public class ModComponents {
         ComponentCatalog.FIRMWARE_GUARDIAN, s -> new FirmwareItem(s, ComponentCatalog.FIRMWARE_TYPES.get(s)));
     public static final DeferredHolder<Item, Item> FIRMWARE_TRADER = component("firmware_trader",
         ComponentCatalog.FIRMWARE_TRADER, s -> new FirmwareItem(s, ComponentCatalog.FIRMWARE_TYPES.get(s)));
+    public static final DeferredHolder<Item, Item> FIRMWARE_COURIER = component("firmware_courier",
+        ComponentCatalog.FIRMWARE_COURIER, s -> new FirmwareItem(s, ComponentCatalog.FIRMWARE_TYPES.get(s)));
 }

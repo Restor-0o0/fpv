@@ -66,6 +66,11 @@ public class ModularDroneEntity extends DroneEntity {
         return assembly;
     }
 
+    /** Storage cargo container used by courier delivery. */
+    public net.minecraft.world.SimpleContainer cargoContainer() {
+        return cargo;
+    }
+
     @Override
     public org.restor.droneage.component.ComponentStats getCameraStats() {
         if (assembly != null && !assembly.camera.isEmpty()
@@ -504,6 +509,61 @@ sp.openMenu(new net.minecraft.world.SimpleMenuProvider(
         tag.putString("Warhead", warhead.id());
         tag.put("Cargo", cargo.createTag(registryAccess()));
         trader.save(tag);
+    }
+
+    /** Autonomous courier leg: fly to the assigned container, load, cross over and unload. */
+    public void courierTick() {
+        flightController.armed = true;
+        throttleInput = 0.55f;
+        spoolMotors(throttleInput, 0.05f);
+        if (org.restor.droneage.rules.ServerRule.BATTERY.on()) battery.tick(throttleInput, 1.0f);
+        if (org.restor.droneage.rules.ServerRule.BATTERY.on() && battery.isEmpty()) {
+            idleFallback();
+            return;
+        }
+        if (!org.restor.droneage.delivery.CourierOrder.hasOrder(this)
+            || !org.restor.droneage.delivery.CourierOrder.sameDimension(this)) {
+            idleFallback();
+            return;
+        }
+        net.minecraft.core.BlockPos targetPos = org.restor.droneage.delivery.CourierOrder.currentTarget(this);
+        net.minecraft.world.Container target = level().getBlockEntity(targetPos)
+            instanceof net.minecraft.world.Container c ? c : null;
+        if (target == null) {
+            // Chunk not loaded (or container removed): hover in place instead of crashing.
+            setDeltaMovement(getDeltaMovement().scale(0.7).add(0.0, -0.002, 0.0));
+            setXRot(0);
+            return;
+        }
+        Vec3 waypoint = Vec3.atCenterOf(targetPos).add(0.0, 3.0, 0.0);
+        Vec3 to = waypoint.subtract(position());
+        double dist = to.length();
+        double speed = 0.9;
+        Vec3 targetVel = dist > 0.05 ? to.scale(Math.min(speed, dist * 0.22) / dist) : Vec3.ZERO;
+        setDeltaMovement(getDeltaMovement().scale(0.62).add(targetVel.scale(0.38)));
+        double dx = targetPos.getX() + 0.5 - getX();
+        double dz = targetPos.getZ() + 0.5 - getZ();
+        setYRot(net.minecraft.util.Mth.wrapDegrees((float) Math.toDegrees(Math.atan2(-dx, dz))));
+        setXRot(0);
+
+        double flat = Math.hypot(dx, dz);
+        double dy = Math.abs(getY() - (targetPos.getY() + 1.0));
+        if (flat <= 2.6 && dy <= 4.5) {
+            int leg = org.restor.droneage.delivery.CourierOrder.leg(this);
+            if (leg == org.restor.droneage.delivery.CourierOrder.LEG_PICKUP) {
+                int moved = org.restor.droneage.delivery.DeliveryLogic.transfer(target, cargo, 9);
+                if (moved > 0 || org.restor.droneage.delivery.DeliveryLogic.hasItems(cargo)) {
+                    org.restor.droneage.delivery.CourierOrder.setLeg(
+                        this, org.restor.droneage.delivery.CourierOrder.LEG_DROPOFF);
+                }
+            } else {
+                org.restor.droneage.delivery.DeliveryLogic.transfer(cargo, target, 9);
+                if (!org.restor.droneage.delivery.DeliveryLogic.hasItems(cargo)) {
+                    org.restor.droneage.delivery.CourierOrder.setLeg(
+                        this, org.restor.droneage.delivery.CourierOrder.LEG_PICKUP);
+                }
+            }
+        }
     }
 
     @Override

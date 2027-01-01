@@ -51,6 +51,8 @@ public class DroneAge {
                 output.accept(ModItems.ROVER_4X4.get());
                 output.accept(ModItems.ROVER_TRACKED.get());
                 output.accept(ModItems.DRONE_BOAT.get());
+                output.accept(ModItems.ROVER_COURIER.get());
+                output.accept(ModItems.ROUTE_TABLET.get());
                 output.accept(ModItems.ROVER_CHASSIS.get());
                 output.accept(ModItems.ROVER_WHEEL.get());
                 output.accept(ModItems.ROVER_CAMERA.get());
@@ -99,6 +101,7 @@ public class DroneAge {
                 output.accept(ModComponents.BATTERY_6S_5000.get());
                 output.accept(ModComponents.BATTERY_4S_2200.get());
                 output.accept(ModComponents.BATTERY_6S_3000.get());
+                output.accept(ModComponents.FIRMWARE_COURIER.get());
                 output.accept(ModComponents.PROP_5X4X3.get());
                 output.accept(ModComponents.PROP_5X4X2.get());
                 output.accept(ModComponents.PROP_3X2X3.get());
@@ -181,6 +184,7 @@ public class DroneAge {
                 output.accept(ModBlocks.DISPATCH_TERMINAL.get());
                 output.accept(ModBlocks.NAV_BEACON.get());
                 output.accept(ModBlocks.SOLAR_PANEL.get());
+                output.accept(ModBlocks.PARCEL_LOCKER.get());
                 output.accept(ModBlocks.DRONE_JAMMER.get());
                 output.accept(ModBlocks.LAUNCH_BOX.get());
             })

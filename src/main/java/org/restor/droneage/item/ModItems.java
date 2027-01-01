@@ -1,6 +1,7 @@
 package org.restor.droneage.item;
 
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.core.registries.Registries;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import net.neoforged.neoforge.registries.DeferredHolder;
@@ -180,5 +181,17 @@ public class ModItems {
 
     public static final DeferredHolder<Item, Item> FPV_GOGGLES = ITEMS.register("fpv_goggles",
         FpvGogglesItem::new);
+
+    // Phase 2 logistics
+    public static final DeferredHolder<Item, Item> ROUTE_TABLET = ITEMS.register("route_tablet",
+        RouteTabletItem::new);
+
+    public static final DeferredHolder<Item, Item> ROVER_COURIER = ITEMS.register("rover_courier",
+        () -> new RoverItem(new Item.Properties(), ModEntities.ROVER, rover -> {
+            rover.slotItemContainer(org.restor.droneage.entity.RoverEntity.SLOT_MODULE)
+                .setItem(0, new ItemStack(org.restor.droneage.component.ModComponents.MODULE_STORAGE.get()));
+            rover.slotItemContainer(org.restor.droneage.entity.RoverEntity.SLOT_MODULE_AUX)
+                .setItem(0, new ItemStack(org.restor.droneage.component.ModComponents.FIRMWARE_COURIER.get()));
+        }));
 
 }

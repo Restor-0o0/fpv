@@ -493,9 +493,11 @@ public class DroneEntity extends Entity implements Pilotable, RadioInterferenceR
             radioFailsafe.forceDisarm();
             baseRssi = 0.0f;
             rssi = 0.0f;
-            ServerPlayer owner = autoMode.isAutonomous()
-                && (!ServerRule.BATTERY.on() || !battery.isEmpty()) ? resolveCompanionOwner() : null;
-            if (owner != null) {
+            boolean autoPowered = autoMode.isAutonomous()
+                && (!ServerRule.BATTERY.on() || !battery.isEmpty());
+            ServerPlayer owner = autoPowered ? resolveCompanionOwner() : null;
+            boolean ownerlessDelivery = autoPowered && autoMode == DroneMode.DELIVER;
+            if (owner != null || ownerlessDelivery) {
                 autonomousTick(owner);  // fly-to-point autonomy; no gravity/drag
             } else {
                 idleFallback();         // owner offline/absent: motors cut, drone settles
@@ -836,7 +838,7 @@ public class DroneEntity extends Entity implements Pilotable, RadioInterferenceR
 
     // No pilot: motors are dead — the drone simply falls (gravity + drag), keeping
     // its attitude. Roll levels out slowly once it lands.
-    private void idleFallback() {
+    protected void idleFallback() {
         flightController.armed = false;
         throttleInput = 0;
         angVelRoll  = 0;
@@ -1042,7 +1044,7 @@ public class DroneEntity extends Entity implements Pilotable, RadioInterferenceR
 
     // First-order RPM lag toward the commanded throttle. The factor is 1 − e^(−dt/τ), so four
     // substeps land on exactly the same RPM as one full step would.
-    private void spoolMotors(float throttle, float dt) {
+    protected void spoolMotors(float throttle, float dt) {
         float tau = SPOOL_TAU_BASE + SPOOL_TAU_PER_M * droneData.armLength;
         if (throttle < motorSpool) tau *= SPOOL_DOWN_FACTOR;
         motorSpool += (throttle - motorSpool) * (1f - (float) Math.exp(-dt / tau));
@@ -1238,6 +1240,10 @@ public class DroneEntity extends Entity implements Pilotable, RadioInterferenceR
             claimOwner(player);
         }
         net.minecraft.world.item.ItemStack transmitter = player.getItemInHand(hand);
+        if (transmitter.getItem() instanceof org.restor.droneage.item.RouteTabletItem tablet) {
+            if (!level().isClientSide && player instanceof ServerPlayer sp) tablet.assignToCraft(sp, this, transmitter);
+            return InteractionResult.sidedSuccess(level().isClientSide);
+        }
         if (transmitter.getItem() instanceof org.restor.droneage.item.RcTransmitterItem) {
             if (!level().isClientSide && player instanceof ServerPlayer sp) {
                 if (org.restor.droneage.item.RcLink.isBindable(this)) {
@@ -1752,6 +1758,14 @@ public class DroneEntity extends Entity implements Pilotable, RadioInterferenceR
     // Simple fly-to-point hover at the owner's shoulder (never ACRO physics — same reasoning
     // as NPC drones: stable and cheap). Sets velocity directly; applyMovement() then moves us.
     private void autonomousTick(ServerPlayer owner) {
+        if (autoMode == DroneMode.DELIVER) {
+            if (this instanceof org.restor.droneage.assembly.ModularDroneEntity modular) {
+                modular.courierTick();
+            } else {
+                idleFallback();
+            }
+            return;
+        }
         flightController.armed = true;   // props spin via DATA_VISUAL_THR
         throttleInput = 0.55f;
         spoolMotors(throttleInput, 0.05f);

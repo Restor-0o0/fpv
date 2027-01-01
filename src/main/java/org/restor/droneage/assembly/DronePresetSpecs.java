@@ -25,7 +25,8 @@ public final class DronePresetSpecs {
         ComponentStats camera,
         ComponentStats module,
         WarheadType warhead,
-        List<Card> bay
+        List<Card> bay,
+        ComponentStats firmware
     ) {
         public FrameSpec spec() {
             return FrameSpecs.byStats(frame);
@@ -75,7 +76,7 @@ public final class DronePresetSpecs {
             float size = frame != null ? frame.frameSize() : 5f;
             return new AssemblyParts(
                 frame, 1f, battery, 1f, camera, 1f,
-                module, null,
+                module, firmware,
                 ComponentCatalog.stockVtx(size), ComponentCatalog.stockFc(size),
                 motors, motorConditions, props, propConditions,
                 wing());
@@ -103,6 +104,8 @@ public final class DronePresetSpecs {
             MODULE_PAYLOAD_BAY, null),
         build("agro_8", FRAME_OCTO_8INCH, MOTOR_3115_900, PROP_5X4X2, BATTERY_6S_5000, CAMERA_WIDE,
             MODULE_PAYLOAD_BAY, null),
+        new Build("courier_quad", FRAME_OCTO_8INCH, MOTOR_3115_900, PROP_5X4X2, BATTERY_6S_3000,
+            CAMERA_WIDE, MODULE_STORAGE, null, List.of(), FIRMWARE_COURIER),
 
         rotor("plane_trainer", PLANE_FRAME_TRAINER, MOTOR_2814_1100, PROP_8X6, BATTERY_6S_1100, CAMERA_STANDARD),
         rotor("plane_recon", PLANE_FRAME_GLIDER, MOTOR_2814_1100, PROP_8X6, BATTERY_6S_5000, CAMERA_WIDE),
@@ -139,12 +142,12 @@ public final class DronePresetSpecs {
     private static Build build(String id, ComponentStats frame, ComponentStats motor, ComponentStats prop,
                                ComponentStats battery, ComponentStats camera, ComponentStats module,
                                WarheadType warhead) {
-        return new Build(id, frame, motor, prop, battery, camera, module, warhead, List.of());
+        return new Build(id, frame, motor, prop, battery, camera, module, warhead, List.of(), null);
     }
 
     private static Build withBay(Build build, Card... cards) {
         return new Build(build.id(), build.frame(), build.motor(), build.prop(), build.battery(),
-            build.camera(), build.module(), build.warhead(), List.of(cards));
+            build.camera(), build.module(), build.warhead(), List.of(cards), build.firmware());
     }
 
     private DronePresetSpecs() {}

@@ -52,4 +52,7 @@ public class ModBlockEntities {
 
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<SolarPanelBlockEntity>> SOLAR_PANEL = TYPES.register("solar_panel",
         () -> BlockEntityType.Builder.of(SolarPanelBlockEntity::new, ModBlocks.SOLAR_PANEL.get()).build(null));
+
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<ParcelLockerBlockEntity>> PARCEL_LOCKER = TYPES.register("parcel_locker",
+        () -> BlockEntityType.Builder.of(ParcelLockerBlockEntity::new, ModBlocks.PARCEL_LOCKER.get()).build(null));
 }

@@ -6,7 +6,9 @@ public enum DroneMode {
     FOLLOW,
     PATROL,
     GUARD_PLAYER,
-    GUARD_AREA;
+    GUARD_AREA,
+    // Phase 2: shuttle cargo between a pickup and a drop-off container.
+    DELIVER;
 
     public String translationKey() {
         return "msg.droneage.mode." + name().toLowerCase();

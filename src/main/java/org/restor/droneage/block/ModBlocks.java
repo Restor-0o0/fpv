@@ -66,6 +66,10 @@ public class ModBlocks {
         () -> new SolarPanelBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLUE).strength(2.5f).sound(SoundType.METAL).requiresCorrectToolForDrops().noOcclusion()
             .lightLevel(state -> state.getValue(SolarPanelBlock.LIT) ? 5 : 0)));
 
+    // Phase 2 logistics
+    public static final DeferredHolder<Block, Block> PARCEL_LOCKER = register("parcel_locker",
+        () -> new ParcelLockerBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_YELLOW).strength(2.5f).sound(SoundType.METAL).requiresCorrectToolForDrops().noOcclusion()));
+
     // No block item: a pile only exists where a component was set down.
     public static final DeferredHolder<Block, PartsPileBlock> PARTS_PILE = BLOCKS.register("parts_pile",
         () -> new PartsPileBlock(BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(0.2f).sound(SoundType.METAL).noOcclusion().dynamicShape().instabreak()));

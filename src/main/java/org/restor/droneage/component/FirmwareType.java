@@ -19,7 +19,9 @@ public enum FirmwareType {
     GUARDIAN("guardian", 5.0f, List.of(DroneMode.FOLLOW, DroneMode.GUARD_PLAYER,
                                        DroneMode.GUARD_AREA, DroneMode.PATROL)),
     // Модуль жителя: the drone answers a right-click with a trader's offers.
-    TRADER("trader", 3.5f, List.of(DroneMode.FOLLOW, DroneMode.GUARD_AREA));
+    TRADER("trader", 3.5f, List.of(DroneMode.FOLLOW, DroneMode.GUARD_AREA)),
+    // Курьер: shuttles between an assigned pickup and drop-off container.
+    COURIER("courier", 2.0f, List.of(DroneMode.DELIVER));
 
     private final String id;
     private final float minFrameSize;

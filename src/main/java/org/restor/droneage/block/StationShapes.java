@@ -80,5 +80,7 @@ public final class StationShapes {
         Block.box(1.2, 5.2, 2.0, 14.8, 6.2, 14.0),
         Block.box(2.0, 6.2, 3.0, 14.0, 7.0, 13.0));
 
+    public static final VoxelShape LOCKER = Block.box(0.8, 0, 1.2, 15.2, 16.0, 14.4);
+
     private StationShapes() {}
 }

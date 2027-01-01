@@ -95,6 +95,7 @@ public final class ComponentCatalog {
     public static final ComponentStats FIRMWARE_SCOUT = ComponentStats.firmware("Scout Firmware", 6);
     public static final ComponentStats FIRMWARE_GUARDIAN = ComponentStats.firmware("Guardian Firmware", 8);
     public static final ComponentStats FIRMWARE_TRADER = ComponentStats.firmware("Trader Firmware", 10);
+    public static final ComponentStats FIRMWARE_COURIER = ComponentStats.firmware("Courier Firmware", 6);
 
     public static final List<ComponentStats> FRAMES = List.of(
         FRAME_5INCH, FRAME_7INCH, FRAME_TINY_WHOOP, FRAME_WHOOP_75, FRAME_CINEWHOOP, FRAME_TOOTHPICK, FRAME_INTERCEPTOR,
@@ -129,7 +130,7 @@ public final class ComponentCatalog {
         MODULE_DRILL, MODULE_MANIPULATOR);
 
     public static final List<ComponentStats> FIRMWARES = List.of(
-        FIRMWARE_COMPANION, FIRMWARE_SCOUT, FIRMWARE_GUARDIAN, FIRMWARE_TRADER);
+        FIRMWARE_COMPANION, FIRMWARE_SCOUT, FIRMWARE_GUARDIAN, FIRMWARE_TRADER, FIRMWARE_COURIER);
 
     public static final Map<ComponentStats, ModuleType> MODULE_TYPES = Map.ofEntries(
         Map.entry(MODULE_PAYLOAD_BAY, ModuleType.PAYLOAD_BAY),
@@ -148,7 +149,8 @@ public final class ComponentCatalog {
         FIRMWARE_COMPANION, FirmwareType.COMPANION,
         FIRMWARE_SCOUT, FirmwareType.SCOUT,
         FIRMWARE_GUARDIAN, FirmwareType.GUARDIAN,
-        FIRMWARE_TRADER, FirmwareType.TRADER);
+        FIRMWARE_TRADER, FirmwareType.TRADER,
+        FIRMWARE_COURIER, FirmwareType.COURIER);
 
     /** Flight controller a build leaves the assembly station with when none was fitted. */
     public static ComponentStats stockFc(float frameSize) {
