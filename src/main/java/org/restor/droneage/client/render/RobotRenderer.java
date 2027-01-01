@@ -55,7 +55,8 @@ public class RobotRenderer<T extends RobotUnitEntity> extends EntityRenderer<T> 
         super.render(entity, entityYaw, partialTick, pose, buffer, packedLight);
         pose.pushPose();
         float yaw = Mth.rotLerp(partialTick, entity.yBodyRotO, entity.yBodyRot);
-        pose.mulPose(Axis.YP.rotationDegrees(180f - yaw));
+        // Blockbench models are authored facing +Z (south), unlike vanilla mob models (-Z).
+        pose.mulPose(Axis.YP.rotationDegrees(-yaw));
         float walk = entity.walkAnimation.position(partialTick);
         float speed = Mth.clamp((float) (entity.getDeltaMovement().horizontalDistance() * 5.0), 0f, 1f);
         float bob = Mth.sin(walk * 2.0f) * (quadruped ? 0.018f : 0.025f) * Math.max(0.35f, speed);
