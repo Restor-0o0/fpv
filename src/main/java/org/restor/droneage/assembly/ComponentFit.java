@@ -59,6 +59,9 @@ public final class ComponentFit {
             case SEEDER -> frameSize >= 3.5f;
             case HARVESTER -> frameSize >= 5.0f;
             case WEEDER -> frameSize >= 3.5f;
+            case LUMBERJACK -> frameSize >= 5.0f;
+            case AQUATIC_COLLECTOR -> frameSize >= 5.0f;
+            case ORE_SCANNER -> frameSize >= 3.5f;
         };
     }
 

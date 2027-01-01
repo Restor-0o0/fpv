@@ -58,4 +58,7 @@ public class ModBlockEntities {
 
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<FieldMarkerBlockEntity>> FIELD_MARKER = TYPES.register("field_marker",
         () -> BlockEntityType.Builder.of(FieldMarkerBlockEntity::new, ModBlocks.FIELD_MARKER.get()).build(null));
+
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<QuarryMarkerBlockEntity>> QUARRY_MARKER = TYPES.register("quarry_marker",
+        () -> BlockEntityType.Builder.of(QuarryMarkerBlockEntity::new, ModBlocks.QUARRY_MARKER.get()).build(null));
 }

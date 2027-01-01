@@ -28,8 +28,11 @@ class AssemblySlotRulesTest {
         assertTrue(modules.contains(ComponentCatalog.MODULE_SEEDER));
         assertTrue(modules.contains(ComponentCatalog.MODULE_HARVESTER));
         assertTrue(modules.contains(ComponentCatalog.MODULE_WEEDER));
+        assertTrue(modules.contains(ComponentCatalog.MODULE_LUMBERJACK));
+        assertTrue(modules.contains(ComponentCatalog.MODULE_AQUATIC_COLLECTOR));
+        assertTrue(modules.contains(ComponentCatalog.MODULE_ORE_SCANNER));
         assertFalse(modules.contains(ComponentCatalog.MODULE_TARGETING));
-        assertEquals(14, modules.size());
+        assertEquals(17, modules.size());
     }
 
     @Test
@@ -61,7 +64,7 @@ class AssemblySlotRulesTest {
                 ComponentCatalog.FIRMWARE_TRADER, ComponentCatalog.FIRMWARE_COURIER,
                 ComponentCatalog.FIRMWARE_FARMER),
             AssemblySlotRules.firmwareOptions(ComponentCatalog.FRAME_CINEWHOOP));
-        assertEquals(6, AssemblySlotRules.firmwareOptions(ComponentCatalog.FRAME_5INCH).size());
+        assertEquals(7, AssemblySlotRules.firmwareOptions(ComponentCatalog.FRAME_5INCH).size());
         assertTrue(AssemblySlotRules.firmwareOptions(ComponentCatalog.FRAME_TINY_WHOOP).isEmpty());
     }
 }

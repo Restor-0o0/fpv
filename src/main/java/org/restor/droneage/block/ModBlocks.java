@@ -74,6 +74,10 @@ public class ModBlocks {
     public static final DeferredHolder<Block, Block> FIELD_MARKER = register("field_marker",
         () -> new FieldMarkerBlock(BlockBehaviour.Properties.of().mapColor(MapColor.PLANT).strength(1.5f).sound(SoundType.METAL).noOcclusion()));
 
+    // Phase 4 mining
+    public static final DeferredHolder<Block, Block> QUARRY_MARKER = register("quarry_marker",
+        () -> new QuarryMarkerBlock(BlockBehaviour.Properties.of().mapColor(MapColor.STONE).strength(2.0f).sound(SoundType.METAL).noOcclusion()));
+
     // No block item: a pile only exists where a component was set down.
     public static final DeferredHolder<Block, PartsPileBlock> PARTS_PILE = BLOCKS.register("parts_pile",
         () -> new PartsPileBlock(BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(0.2f).sound(SoundType.METAL).noOcclusion().dynamicShape().instabreak()));

@@ -203,4 +203,18 @@ public class ModItems {
                 .setItem(0, new ItemStack(org.restor.droneage.component.ModComponents.FIRMWARE_FARMER.get()));
         }));
 
+    // Phase 4 mining
+    public static final DeferredHolder<Item, Item> ORE_SCANNER = ITEMS.register("ore_scanner",
+        OreScannerItem::new);
+
+    public static final DeferredHolder<Item, Item> ROVER_MINER = ITEMS.register("rover_miner",
+        () -> new RoverItem(new Item.Properties(), ModEntities.ROVER, rover -> {
+            rover.slotItemContainer(org.restor.droneage.entity.RoverEntity.SLOT_MODULE)
+                .setItem(0, new ItemStack(org.restor.droneage.component.ModComponents.MODULE_DRILL.get()));
+            rover.slotItemContainer(org.restor.droneage.entity.RoverEntity.SLOT_MODULE_AUX)
+                .setItem(0, new ItemStack(org.restor.droneage.component.ModComponents.FIRMWARE_MINER.get()));
+            rover.slotItemContainer(org.restor.droneage.entity.RoverEntity.SLOT_CARGO_0)
+                .setItem(0, new ItemStack(org.restor.droneage.component.ModComponents.MODULE_STORAGE.get()));
+        }));
+
 }

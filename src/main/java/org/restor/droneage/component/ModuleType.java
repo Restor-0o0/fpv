@@ -26,5 +26,9 @@ public enum ModuleType {
     SPRAYER,
     SEEDER,
     HARVESTER,
-    WEEDER
+    WEEDER,
+    // Phase 4 mining / forestry / underwater / scanning
+    LUMBERJACK,
+    AQUATIC_COLLECTOR,
+    ORE_SCANNER
 }

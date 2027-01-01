@@ -193,6 +193,8 @@ public class RoverEntity extends Entity implements Pilotable, MenuProvider, Dron
     private double aiLastX, aiLastZ;
     private int aiReverseTicks;
     private int farmCooldown;
+    private int siteCooldown;
+    private int scanCooldown;
     private boolean recalled;
     private static final double GUARD_RADIUS = 20.0;
     private static final int MARK_DURATION = 45;
@@ -780,6 +782,12 @@ public class RoverEntity extends Entity implements Pilotable, MenuProvider, Dron
             }
             return InteractionResult.sidedSuccess(level().isClientSide());
         }
+        if (org.restor.droneage.mining.MiningInteract.canUse(heldAtUse, heldModule)) {
+            if (!level().isClientSide() && player instanceof ServerPlayer sp) {
+                org.restor.droneage.mining.MiningInteract.tryUse(sp, this, hand, heldAtUse, heldModule);
+            }
+            return InteractionResult.sidedSuccess(level().isClientSide());
+        }
         if (org.restor.droneage.warhead.WarheadLoading.isWarhead(heldAtUse)) {
             if (!level().isClientSide() && player instanceof ServerPlayer sp) {
                 if (!hasWarheadModule()) sp.sendSystemMessage(Component.translatable("msg.droneage.warhead_no_module"));
@@ -909,6 +917,8 @@ public class RoverEntity extends Entity implements Pilotable, MenuProvider, Dron
         DroneMode mode = getAutoMode();
         if (mode == DroneMode.DELIVER) return deliveryTick(fw);
         if (mode == DroneMode.FARM) return farmTick(fw);
+        if (mode == DroneMode.MINE || mode == DroneMode.LUMBER || mode == DroneMode.AQUATIC
+            || mode == DroneMode.SCAN) return mineTick(owner, fw);
         boolean needsOwner = mode == DroneMode.FOLLOW || mode == DroneMode.GUARD_PLAYER;
         if (needsOwner && owner == null) return false;
         if (mode.isAnchored() && anchor == null) anchor = blockPosition();
@@ -1027,6 +1037,68 @@ public class RoverEntity extends Entity implements Pilotable, MenuProvider, Dron
                 farmCooldown = 10;
                 org.restor.droneage.agriculture.FieldOperations.work(level(), field.pos(), field.radius(),
                     module, org.restor.droneage.agriculture.FarmSupply.of(this), 8);
+            }
+        }
+        drive(throttle, steer, brake);
+        return true;
+    }
+
+    private boolean mineTick(ServerPlayer owner, org.restor.droneage.component.FirmwareType fw) {
+        DroneMode mode = getAutoMode();
+        org.restor.droneage.component.ModuleType module = moduleType();
+        if (fw != org.restor.droneage.component.FirmwareType.MINER
+            || !org.restor.droneage.mining.MiningOperations.compatible(mode, module)) {
+            drive(0f, 0f, true);
+            return true;
+        }
+        org.restor.droneage.mining.QuarryRegistry.Site site =
+            org.restor.droneage.mining.QuarryRegistry.nearest(level(), blockPosition(), 96.0);
+        if (site == null) {
+            drive(0f, 0f, true);
+            return true;
+        }
+        double dx = site.pos().getX() + 0.5 - getX();
+        double dz = site.pos().getZ() + 0.5 - getZ();
+        double flat = Math.hypot(dx, dz);
+        float throttle = 0f;
+        float steer = 0f;
+        boolean brake = false;
+        if (flat > 2.2) {
+            float desiredYaw = (float) Math.toDegrees(Math.atan2(-dx, dz));
+            float yawErr = Mth.wrapDegrees(desiredYaw - getYRot());
+            steer = Mth.clamp(yawErr / 35f, -1f, 1f);
+            throttle = Math.abs(yawErr) > 75f ? 0.18f : Mth.clamp((float) (flat / 6.0), 0.25f, 0.75f);
+            if (flat < 3.5) throttle = 0.2f;
+        } else {
+            brake = true;
+            if (mode == DroneMode.SCAN) {
+                if (scanCooldown > 0) scanCooldown--;
+                else {
+                    scanCooldown = 60;
+                    java.util.Map<String, Integer> counts = org.restor.droneage.mining.OreScanner.scan(
+                        level(), site.pos(), site.radius(), site.depth());
+                    if (owner != null) {
+                        if (counts.isEmpty()) {
+                            owner.displayClientMessage(net.minecraft.network.chat.Component.translatable(
+                                "msg.droneage.ore_scanner.none"), false);
+                        } else {
+                            StringBuilder body = new StringBuilder();
+                            int total = 0;
+                            for (java.util.Map.Entry<String, Integer> e : counts.entrySet()) {
+                                total += e.getValue();
+                                if (body.length() > 0) body.append(", ");
+                                body.append(e.getKey()).append(" x").append(e.getValue());
+                            }
+                            owner.displayClientMessage(net.minecraft.network.chat.Component.translatable(
+                                "msg.droneage.ore_scanner.result", total, body), false);
+                        }
+                    }
+                }
+            } else if (siteCooldown > 0) siteCooldown--;
+            else {
+                siteCooldown = 10;
+                org.restor.droneage.mining.MiningOperations.work(level(), site.pos(), site.radius(), site.depth(),
+                    mode, module, org.restor.droneage.mining.MineSupply.of(this), 8);
             }
         }
         drive(throttle, steer, brake);

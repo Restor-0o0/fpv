@@ -23,7 +23,9 @@ public enum FirmwareType {
     // Курьер: shuttles between an assigned pickup and drop-off container.
     COURIER("courier", 2.0f, List.of(DroneMode.DELIVER)),
     // Фермер: works the nearest marked field with its installed agricultural module.
-    FARMER("farmer", 3.5f, List.of(DroneMode.FARM));
+    FARMER("farmer", 3.5f, List.of(DroneMode.FARM)),
+    // Шахтёр: quarry drill, lumberjack, underwater collector or ore scanner.
+    MINER("miner", 4.5f, List.of(DroneMode.MINE, DroneMode.LUMBER, DroneMode.AQUATIC, DroneMode.SCAN));
 
     private final String id;
     private final float minFrameSize;

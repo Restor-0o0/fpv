@@ -52,6 +52,8 @@ public class ModularDroneEntity extends DroneEntity {
     // the items drop when the drone breaks.
     private final net.minecraft.world.SimpleContainer cargo = new net.minecraft.world.SimpleContainer(9);
     private int farmCooldown;
+    private int mineCooldown;
+    private int scanCooldown;
 
     public ModularDroneEntity(EntityType<? extends DroneEntity> type, Level level) {
         super(type, level, DroneData.CINEWHOOP);
@@ -279,6 +281,12 @@ public class ModularDroneEntity extends DroneEntity {
         if (org.restor.droneage.agriculture.FarmInteract.canSupply(held, heldModule)) {
             if (!level().isClientSide && player instanceof net.minecraft.server.level.ServerPlayer sp) {
                 org.restor.droneage.agriculture.FarmInteract.trySupply(sp, this, hand, held, heldModule);
+            }
+            return net.minecraft.world.InteractionResult.sidedSuccess(level().isClientSide);
+        }
+        if (org.restor.droneage.mining.MiningInteract.canUse(held, heldModule)) {
+            if (!level().isClientSide && player instanceof net.minecraft.server.level.ServerPlayer sp) {
+                org.restor.droneage.mining.MiningInteract.tryUse(sp, this, hand, held, heldModule);
             }
             return net.minecraft.world.InteractionResult.sidedSuccess(level().isClientSide);
         }
@@ -559,6 +567,73 @@ sp.openMenu(new net.minecraft.world.SimpleMenuProvider(
                 org.restor.droneage.agriculture.FieldOperations.work(level(), field.pos(), field.radius(),
                     module, org.restor.droneage.agriculture.FarmSupply.of(this), 8);
             }
+        }
+    }
+
+    /** Autonomous miner/logger/collector/scanner: hover over the nearest quarry marker and work. */
+    public void mineTick(net.minecraft.server.level.ServerPlayer owner) {
+        flightController.armed = true;
+        throttleInput = 0.55f;
+        spoolMotors(throttleInput, 0.05f);
+        if (org.restor.droneage.rules.ServerRule.BATTERY.on()) battery.tick(throttleInput, 1.0f);
+        if (org.restor.droneage.rules.ServerRule.BATTERY.on() && battery.isEmpty()) {
+            idleFallback();
+            return;
+        }
+        org.restor.droneage.entity.DroneMode mode = getAutoMode();
+        org.restor.droneage.component.ModuleType module = assembly.moduleType();
+        if (!org.restor.droneage.mining.MiningOperations.compatible(mode, module)) {
+            idleFallback();
+            return;
+        }
+        org.restor.droneage.mining.QuarryRegistry.Site site =
+            org.restor.droneage.mining.QuarryRegistry.nearest(level(), blockPosition(), 96.0);
+        if (site == null) {
+            idleFallback();
+            return;
+        }
+        Vec3 waypoint = Vec3.atCenterOf(site.pos()).add(0.0, 3.5, 0.0);
+        Vec3 to = waypoint.subtract(position());
+        double dist = to.length();
+        double speed = 0.9;
+        Vec3 targetVel = dist > 0.05 ? to.scale(Math.min(speed, dist * 0.22) / dist) : Vec3.ZERO;
+        setDeltaMovement(getDeltaMovement().scale(0.62).add(targetVel.scale(0.38)));
+        double dx = site.pos().getX() + 0.5 - getX();
+        double dz = site.pos().getZ() + 0.5 - getZ();
+        setYRot(net.minecraft.util.Mth.wrapDegrees((float) Math.toDegrees(Math.atan2(-dx, dz))));
+        setXRot(0);
+        double flat = Math.hypot(dx, dz);
+        if (flat > 4.0) return;
+        if (mode == org.restor.droneage.entity.DroneMode.SCAN) {
+            if (scanCooldown > 0) {
+                scanCooldown--;
+                return;
+            }
+            scanCooldown = 60;
+            java.util.Map<String, Integer> counts = org.restor.droneage.mining.OreScanner.scan(
+                level(), site.pos(), site.radius(), site.depth());
+            if (owner != null) {
+                if (counts.isEmpty()) {
+                    owner.displayClientMessage(net.minecraft.network.chat.Component.translatable(
+                        "msg.droneage.ore_scanner.none"), false);
+                } else {
+                    StringBuilder body = new StringBuilder();
+                    int total = 0;
+                    for (java.util.Map.Entry<String, Integer> e : counts.entrySet()) {
+                        total += e.getValue();
+                        if (body.length() > 0) body.append(", ");
+                        body.append(e.getKey()).append(" x").append(e.getValue());
+                    }
+                    owner.displayClientMessage(net.minecraft.network.chat.Component.translatable(
+                        "msg.droneage.ore_scanner.result", total, body), false);
+                }
+            }
+        } else if (mineCooldown > 0) {
+            mineCooldown--;
+        } else {
+            mineCooldown = 10;
+            org.restor.droneage.mining.MiningOperations.work(level(), site.pos(), site.radius(), site.depth(),
+                mode, module, org.restor.droneage.mining.MineSupply.of(this), 8);
         }
     }
 

@@ -181,6 +181,12 @@ public class ModComponents {
         ComponentCatalog.MODULE_HARVESTER, s -> new ModuleItem(s, ComponentCatalog.MODULE_TYPES.get(s)));
     public static final DeferredHolder<Item, Item> MODULE_WEEDER = component("module_weeder",
         ComponentCatalog.MODULE_WEEDER, s -> new ModuleItem(s, ComponentCatalog.MODULE_TYPES.get(s)));
+    public static final DeferredHolder<Item, Item> MODULE_LUMBERJACK = component("module_lumberjack",
+        ComponentCatalog.MODULE_LUMBERJACK, s -> new ModuleItem(s, ComponentCatalog.MODULE_TYPES.get(s)));
+    public static final DeferredHolder<Item, Item> MODULE_AQUATIC_COLLECTOR = component("module_aquatic_collector",
+        ComponentCatalog.MODULE_AQUATIC_COLLECTOR, s -> new ModuleItem(s, ComponentCatalog.MODULE_TYPES.get(s)));
+    public static final DeferredHolder<Item, Item> MODULE_ORE_SCANNER = component("module_ore_scanner",
+        ComponentCatalog.MODULE_ORE_SCANNER, s -> new ModuleItem(s, ComponentCatalog.MODULE_TYPES.get(s)));
 
     // Firmware chips (separate slot from the modules above). They teach the FC the
     // autonomous modes the owner cycles by right-clicking the drone.
@@ -196,4 +202,6 @@ public class ModComponents {
         ComponentCatalog.FIRMWARE_COURIER, s -> new FirmwareItem(s, ComponentCatalog.FIRMWARE_TYPES.get(s)));
     public static final DeferredHolder<Item, Item> FIRMWARE_FARMER = component("firmware_farmer",
         ComponentCatalog.FIRMWARE_FARMER, s -> new FirmwareItem(s, ComponentCatalog.FIRMWARE_TYPES.get(s)));
+    public static final DeferredHolder<Item, Item> FIRMWARE_MINER = component("firmware_miner",
+        ComponentCatalog.FIRMWARE_MINER, s -> new FirmwareItem(s, ComponentCatalog.FIRMWARE_TYPES.get(s)));
 }

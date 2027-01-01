@@ -15,6 +15,7 @@
     "droneage:nav_beacon",
     "droneage:solar_panel",
     "droneage:parcel_locker",
-    "droneage:field_marker"
+    "droneage:field_marker",
+    "droneage:quarry_marker"
   ]
 }

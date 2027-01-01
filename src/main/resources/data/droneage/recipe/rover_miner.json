@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "item": "droneage:rover_4x4"
+    },
+    {
+      "item": "droneage:module_drill"
+    },
+    {
+      "item": "droneage:firmware_miner"
+    }
+  ],
+  "result": {
+    "id": "droneage:rover_miner"
+  }
+}

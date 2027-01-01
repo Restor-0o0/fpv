@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "droneage:block/quarry_marker"
+    },
+    "facing=east": {
+      "model": "droneage:block/quarry_marker",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "droneage:block/quarry_marker",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "droneage:block/quarry_marker",
+      "y": 270
+    }
+  }
+}

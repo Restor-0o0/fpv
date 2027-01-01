@@ -53,6 +53,8 @@ public class DroneAge {
                 output.accept(ModItems.DRONE_BOAT.get());
                 output.accept(ModItems.ROVER_COURIER.get());
                 output.accept(ModItems.ROVER_FARMER.get());
+                output.accept(ModItems.ROVER_MINER.get());
+                output.accept(ModItems.ORE_SCANNER.get());
                 output.accept(ModItems.ROUTE_TABLET.get());
                 output.accept(ModItems.ROVER_CHASSIS.get());
                 output.accept(ModItems.ROVER_WHEEL.get());
@@ -104,6 +106,7 @@ public class DroneAge {
                 output.accept(ModComponents.BATTERY_6S_3000.get());
                 output.accept(ModComponents.FIRMWARE_COURIER.get());
                 output.accept(ModComponents.FIRMWARE_FARMER.get());
+                output.accept(ModComponents.FIRMWARE_MINER.get());
                 output.accept(ModComponents.PROP_5X4X3.get());
                 output.accept(ModComponents.PROP_5X4X2.get());
                 output.accept(ModComponents.PROP_3X2X3.get());
@@ -155,6 +158,9 @@ public class DroneAge {
                 output.accept(ModComponents.MODULE_SEEDER.get());
                 output.accept(ModComponents.MODULE_HARVESTER.get());
                 output.accept(ModComponents.MODULE_WEEDER.get());
+                output.accept(ModComponents.MODULE_LUMBERJACK.get());
+                output.accept(ModComponents.MODULE_AQUATIC_COLLECTOR.get());
+                output.accept(ModComponents.MODULE_ORE_SCANNER.get());
             })
             .build());
 
@@ -192,6 +198,7 @@ public class DroneAge {
                 output.accept(ModBlocks.SOLAR_PANEL.get());
                 output.accept(ModBlocks.PARCEL_LOCKER.get());
                 output.accept(ModBlocks.FIELD_MARKER.get());
+                output.accept(ModBlocks.QUARRY_MARKER.get());
                 output.accept(ModBlocks.DRONE_JAMMER.get());
                 output.accept(ModBlocks.LAUNCH_BOX.get());
             })
