@@ -700,7 +700,7 @@
   "screen.droneage.rover_cargo.module": "Cargo module",
   "item.droneage.rover_cargo_basket": "Rover Cargo Basket",
   "screen.droneage.rover_cargo.no_module": "Chest/module in module slot",
-  "screen.droneage.rover_cargo.module_hint": "Modules are only available on specialized rovers (farmer, miner, tracked, boat)",
+  "screen.droneage.rover_cargo.module_hint": "Right-click rover with module to install (cargo hold removed)",
   "screen.droneage.rover_cargo.open_hint": "> LMB opens chests, RMB takes them in hands",
   "hud.droneage.hint_connect": "Connect to drone",
   "item.droneage.module_combat": "Combat Module",
@@ -953,5 +953,6 @@
   "preset.droneage.agri_octo_10": "Agri Octo 10\" (sprayer + farmer firmware)",
   "preset.droneage.cargo_octo_10": "Cargo Octo 10\" (cargo box + courier firmware)",
   "screen.droneage.rover_cargo.label_builtin": "Built-in cargo hold (12)",
-  "container.droneage.rover_chest": "Rover cargo chest (27)"
+  "container.droneage.rover_chest": "Rover cargo chest (27)",
+  "msg.droneage.rover_module_installed": "Module installed: %s (cargo hold removed)"
 }

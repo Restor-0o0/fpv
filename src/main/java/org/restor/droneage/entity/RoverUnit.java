@@ -134,7 +134,7 @@ public interface RoverUnit extends DroneCraft {
         return n;
     }
     default boolean hasRocketModule() { return rocketPodCount() > 0; }
-    default int rocketCapacity() { return rocketPodCount() * (isTracked() ? 8 : 4); }
+    default int rocketCapacity() { return rocketPodCount() * (isTracked() ? 8 : isBoat() ? 4 : 2); }
     default boolean hasWarheadModule() {
         for (int i = 0; i < 2; i++) {
             if (getSlotItem(i).is(org.restor.droneage.component.ModComponents.MODULE_WARHEAD.get())) return true;
@@ -152,7 +152,7 @@ public interface RoverUnit extends DroneCraft {
         return n;
     }
     default int mineRackCount() { return mineLayerCount() * (isTracked() ? 2 : 1); }
-    default int mineCapacity() { return mineRackCount() * 24; }
+    default int mineCapacity() { return mineRackCount() * (isTracked() || isBoat() ? 24 : 12); }
     int getMineApAmmo();
     void setMineApAmmo(int value);
     int getMineAtAmmo();
@@ -175,7 +175,7 @@ public interface RoverUnit extends DroneCraft {
         return n;
     }
     default boolean hasGrenadeLauncherModule() { return grenadeLauncherCount() > 0; }
-    default int agsCapacity() { return grenadeLauncherCount() * AGS_BELT_PER_MODULE; }
+    default int agsCapacity() { return grenadeLauncherCount() * (isTracked() || isBoat() ? AGS_BELT_PER_MODULE : AGS_BELT_PER_MODULE / 2); }
     int getAgsAmmo();
     void setAgsAmmo(int value);
     default boolean hasMortarModule() {
@@ -192,7 +192,7 @@ public interface RoverUnit extends DroneCraft {
         return n;
     }
     default boolean hasDroneLauncherModule() { return droneLauncherCount() > 0; }
-    default int droneCapacity() { return droneLauncherCount() * 4; }
+    default int droneCapacity() { return droneLauncherCount() * (isTracked() || isBoat() ? 4 : 2); }
     int getDroneLauncherAmmo();
     void setDroneLauncherAmmo(int value);
     void loadDroneLauncher(ServerPlayer player, ItemStack held);

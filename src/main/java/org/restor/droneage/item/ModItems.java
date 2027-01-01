@@ -230,6 +230,28 @@ public class ModItems {
         () -> new Item(new Item.Properties()));
     public static final DeferredHolder<Item, Item> ROVER_COURIER_BODY = ITEMS.register("rover_courier_body",
         () -> new Item(new Item.Properties()));
+    public static final DeferredHolder<Item, Item> ROVER_MOD_COMBAT = ITEMS.register("rover_mod_combat",
+        () -> new Item(new Item.Properties()));
+    public static final DeferredHolder<Item, Item> ROVER_MOD_DUAL_GUN = ITEMS.register("rover_mod_dual_gun",
+        () -> new Item(new Item.Properties()));
+    public static final DeferredHolder<Item, Item> ROVER_MOD_GRENADE_LAUNCHER = ITEMS.register("rover_mod_grenade_launcher",
+        () -> new Item(new Item.Properties()));
+    public static final DeferredHolder<Item, Item> ROVER_MOD_MORTAR = ITEMS.register("rover_mod_mortar",
+        () -> new Item(new Item.Properties()));
+    public static final DeferredHolder<Item, Item> ROVER_MOD_MINE_LAYER = ITEMS.register("rover_mod_mine_layer",
+        () -> new Item(new Item.Properties()));
+    public static final DeferredHolder<Item, Item> ROVER_MOD_DRONE_LAUNCHER = ITEMS.register("rover_mod_drone_launcher",
+        () -> new Item(new Item.Properties()));
+    public static final DeferredHolder<Item, Item> ROVER_MOD_ROCKET_POD = ITEMS.register("rover_mod_rocket_pod",
+        () -> new Item(new Item.Properties()));
+    public static final DeferredHolder<Item, Item> ROVER_MOD_WARHEAD = ITEMS.register("rover_mod_warhead",
+        () -> new Item(new Item.Properties()));
+    public static final DeferredHolder<Item, Item> ROVER_MOD_PAYLOAD_BAY = ITEMS.register("rover_mod_payload_bay",
+        () -> new Item(new Item.Properties()));
+    public static final DeferredHolder<Item, Item> ROVER_MOD_TARGETING = ITEMS.register("rover_mod_targeting",
+        () -> new Item(new Item.Properties()));
+    public static final DeferredHolder<Item, Item> ROVER_MOD_STORAGE = ITEMS.register("rover_mod_storage",
+        () -> new Item(new Item.Properties()));
 
     // Phase 7 targeting
     public static final DeferredHolder<Item, Item> LASER_DESIGNATOR = ITEMS.register("laser_designator",

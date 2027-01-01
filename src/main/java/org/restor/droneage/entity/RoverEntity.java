@@ -778,6 +778,10 @@ public class RoverEntity extends Entity implements Pilotable, MenuProvider, Dron
         if (handleTransmitterUse(player, heldAtUse)) {
             return net.minecraft.world.InteractionResult.sidedSuccess(player.level().isClientSide);
         }
+        if (isMobileChest() && isInstalledModule(heldAtUse)) {
+            if (!level().isClientSide() && player instanceof ServerPlayer sp) installCourierModule(sp, heldAtUse);
+            return net.minecraft.world.InteractionResult.sidedSuccess(player.level().isClientSide);
+        }
         if (isMobileChest()) {
             org.restor.droneage.entity.CarriedCargoEntity carriedChest = org.restor.droneage.entity.CargoCarry.findCarried(player);
             if (carriedChest != null) {
@@ -1275,6 +1279,11 @@ public class RoverEntity extends Entity implements Pilotable, MenuProvider, Dron
             || isDroneLauncherModule(stack) || isRocketModule(stack) || isWarheadModule(stack)
             || stack.getItem() instanceof org.restor.droneage.component.FirmwareItem;
     }
+    /** A real payload/utility module (firmware chips don't replace the cargo hold). */
+    public static boolean isInstalledModule(ItemStack stack) {
+        return !stack.isEmpty() && isValidModule(stack)
+            && !(stack.getItem() instanceof org.restor.droneage.component.FirmwareItem);
+    }
 
     /** Chests, barrels, shulker boxes and modded backpack/bag items with storage. */
     public static boolean isOpenable(ItemStack stack) {
@@ -1315,9 +1324,35 @@ public class RoverEntity extends Entity implements Pilotable, MenuProvider, Dron
     public SimpleContainer slotInventory(int index) { return slotInventories[index]; }
     public SimpleContainer builtinCargo() { return builtinCargo; }
     @Override public boolean isMobileChest() {
-        return !isTracked() && !isBoat() && moduleType() == null
+        if (isTracked() || isBoat()) return false;
+        for (int i = 0; i < 2; i++) {
+            if (isInstalledModule(getSlotItem(i))) return false;
+        }
+        return moduleType() == null
             && !entityData.get(DATA_HAS_MODULE) && !entityData.get(DATA_HAS_COMBAT)
             && !entityData.get(DATA_HAS_MINE);
+    }
+    private void dropBuiltinCargoForModule() {
+        if (!builtinCargo.isEmpty()) {
+            Containers.dropContents(level(), blockPosition(), builtinCargo);
+            builtinCargo.clearContent();
+        }
+    }
+    private void installCourierModule(ServerPlayer player, ItemStack held) {
+        if (level().isClientSide() || !isInstalledModule(held)) return;
+        dropBuiltinCargoForModule();
+        ItemStack one = held.copy();
+        one.setCount(1);
+        slotItems[SLOT_MODULE].setItem(0, one);
+        if (!player.getAbilities().instabuild) {
+            held.shrink(1);
+            player.getInventory().setChanged();
+            player.inventoryMenu.broadcastChanges();
+        }
+        player.displayClientMessage(Component.translatable("msg.droneage.rover_module_installed",
+            one.getHoverName()), true);
+        level().playSound(null, getX(), getY(), getZ(),
+            net.minecraft.sounds.SoundEvents.UI_BUTTON_CLICK.value(), net.minecraft.sounds.SoundSource.PLAYERS, 0.8f, 1.2f);
     }
     private boolean handleTransmitterUse(Player player, ItemStack held) {
         if (!org.restor.droneage.item.RcLink.isTransmitter(held)) return false;
@@ -1959,7 +1994,7 @@ public class RoverEntity extends Entity implements Pilotable, MenuProvider, Dron
 
     @Override public org.restor.droneage.warhead.WarheadType getWarhead() { return org.restor.droneage.warhead.WarheadType.byId(entityData.get(DATA_WARHEAD)); }
     @Override public void setWarhead(org.restor.droneage.warhead.WarheadType type) { if (type != null) entityData.set(DATA_WARHEAD, type.id()); }
-    @Override public float warheadCapacityKg() { return 64.0f; }
+    @Override public float warheadCapacityKg() { return isTracked() || isBoat() ? 64.0f : 32.0f; }
 
     @Override
     public void loadRockets(ServerPlayer player, ItemStack held) {

@@ -40,6 +40,8 @@ public class RoverCargoMenu extends AbstractContainerMenu {
     private final Container[] items;
     private final SimpleContainer rocketLoader = new SimpleContainer(1);
     private final Player menuPlayer;
+    private final boolean showBuiltinCargo;
+    private final int invStart;
     private boolean loadingRockets;
 
     public RoverCargoMenu(int id, Inventory inv, FriendlyByteBuf buf) {
@@ -50,6 +52,9 @@ public class RoverCargoMenu extends AbstractContainerMenu {
         super(ModMenus.ROVER_CARGO.get(), id);
         this.rover = rover;
         this.menuPlayer = inv.player;
+        boolean wheeledRover = rover != null && !rover.isTracked() && !rover.isBoat();
+        this.showBuiltinCargo = rover != null && !wheeledRover && !rover.isMobileChest();
+        this.invStart = ROCKET_SLOT + 1 + (showBuiltinCargo ? BUILTIN_COUNT : 0);
         this.items = new Container[RoverEntity.SLOT_COUNT];
         for (int i = 0; i < RoverEntity.SLOT_COUNT; i++) {
             this.items[i] = rover != null ? rover.slotItemContainer(i) : new SimpleContainer(1);
@@ -132,20 +137,22 @@ public class RoverCargoMenu extends AbstractContainerMenu {
             @Override public int getMaxStackSize() { return 16; }
         });
 
-        // Built-in 12-slot rover cargo hold (always available, no module needed).
-        SimpleContainer builtin = rover != null ? rover.builtinCargo() : null;
+        // Legacy built-in 12-slot hold only for tracked/boat hulls; a wheeled rover's
+        // cargo hold disappears as soon as a module is installed.
+        SimpleContainer builtin = showBuiltinCargo && rover != null ? rover.builtinCargo() : null;
         if (builtin != null) {
             for (int k = 0; k < BUILTIN_COUNT; k++) {
                 addSlot(new Slot(builtin, k, 12 + k * 18, 165));
             }
         }
+        int invY = showBuiltinCargo ? 204 : 164;
         for (int row = 0; row < 3; row++) {
             for (int col = 0; col < 9; col++) {
-                addSlot(new Slot(inv, col + row * 9 + 9, 17 + col * 18, 204 + row * 18));
+                addSlot(new Slot(inv, col + row * 9 + 9, 17 + col * 18, invY + row * 18));
             }
         }
         for (int col = 0; col < 9; col++) {
-            addSlot(new Slot(inv, col, 17 + col * 18, 258));
+            addSlot(new Slot(inv, col, 17 + col * 18, invY + 54));
         }
     }
 
@@ -181,6 +188,8 @@ public class RoverCargoMenu extends AbstractContainerMenu {
 
     public RoverUnit rover() { return rover; }
     public boolean isMobileChest() { return rover != null && rover.isMobileChest(); }
+    public boolean showsBuiltinCargo() { return showBuiltinCargo; }
+    public int invStart() { return invStart; }
     public boolean isFor(RoverEntity e) { return rover == e; }
     public boolean hasModule() { return rover != null && rover.hasCargoModule(); }
     public boolean hasCombatModule() { return rover != null && rover.hasCombatModule(); }
@@ -320,8 +329,8 @@ public class RoverCargoMenu extends AbstractContainerMenu {
             slot.onTake(player, stack);
             return copy;
         }
-        if (index < INV_START) {
-            if (!moveItemStackTo(stack, INV_START, slots.size(), true)) return ItemStack.EMPTY;
+        if (index < invStart) {
+            if (!moveItemStackTo(stack, invStart, slots.size(), true)) return ItemStack.EMPTY;
         } else if (isValidModuleItem(stack)) {
             if (!moveItemStackTo(stack, MODULE_SLOT, MODULE_SLOT_AUX + 1, false)) return ItemStack.EMPTY;
         } else if (hasModule() && RoverEntity.isOpenable(stack)) {
@@ -340,7 +349,7 @@ public class RoverCargoMenu extends AbstractContainerMenu {
             if (!moveItemStackTo(stack, ROCKET_SLOT, ROCKET_SLOT + 1, false)) return ItemStack.EMPTY;
         } else if (hasCombatModule() && isValidAmmo(stack)) {
             if (!moveItemStackTo(stack, AMMO_SLOT, AMMO_SLOT_END, false)) return ItemStack.EMPTY;
-        } else if (rover != null && rover.builtinCargo() != null) {
+        } else if (showBuiltinCargo && rover != null && rover.builtinCargo() != null) {
             if (!moveItemStackTo(stack, BUILTIN_START, BUILTIN_SLOT_END, false)) return ItemStack.EMPTY;
         } else {
             return ItemStack.EMPTY;

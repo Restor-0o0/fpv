@@ -34,6 +34,11 @@ public class RoverRenderer<T extends net.minecraft.world.entity.Entity & RoverUn
     private final ItemStack courierStack;
     private final ItemStack lidStack;
     private final ItemStack courierWheelStack;
+    private final java.util.Map<net.minecraft.world.item.Item, ItemStack> courierModuleModels =
+        new java.util.IdentityHashMap<>();
+    private final java.util.Map<net.minecraft.world.item.Item, float[]> courierSharedModules =
+        new java.util.IdentityHashMap<>();
+    private static final float SHARED_MODULE_SCALE = 0.35f;
     private static final java.util.Map<Integer, Float> LID_OPEN = new java.util.concurrent.ConcurrentHashMap<>();
     private final ItemStack trackedHullStack;
     private final ItemStack boatHullStack;
@@ -66,6 +71,34 @@ public class RoverRenderer<T extends net.minecraft.world.entity.Entity & RoverUn
         this.courierStack = new ItemStack(ModItems.ROVER_COURIER_BODY.get());
         this.lidStack = new ItemStack(ModItems.ROVER_LID.get());
         this.courierWheelStack = new ItemStack(ModItems.ROVER_COURIER_WHEEL.get());
+        courierModuleModels.put(ModItems.MODULE_COMBAT.get(), new ItemStack(ModItems.ROVER_MOD_COMBAT.get()));
+        courierModuleModels.put(ModItems.MODULE_DUAL_GUN.get(), new ItemStack(ModItems.ROVER_MOD_DUAL_GUN.get()));
+        courierModuleModels.put(ModItems.MODULE_GRENADE_LAUNCHER.get(), new ItemStack(ModItems.ROVER_MOD_GRENADE_LAUNCHER.get()));
+        courierModuleModels.put(ModItems.MODULE_MORTAR.get(), new ItemStack(ModItems.ROVER_MOD_MORTAR.get()));
+        courierModuleModels.put(ModItems.MODULE_MINE_LAYER.get(), new ItemStack(ModItems.ROVER_MOD_MINE_LAYER.get()));
+        courierModuleModels.put(ModItems.MODULE_DRONE_LAUNCHER.get(), new ItemStack(ModItems.ROVER_MOD_DRONE_LAUNCHER.get()));
+        courierModuleModels.put(org.restor.droneage.component.ModComponents.MODULE_ROCKET_POD.get(),
+            new ItemStack(ModItems.ROVER_MOD_ROCKET_POD.get()));
+        courierModuleModels.put(org.restor.droneage.component.ModComponents.MODULE_WARHEAD.get(),
+            new ItemStack(ModItems.ROVER_MOD_WARHEAD.get()));
+        courierModuleModels.put(org.restor.droneage.component.ModComponents.MODULE_PAYLOAD_BAY.get(),
+            new ItemStack(ModItems.ROVER_MOD_PAYLOAD_BAY.get()));
+        courierModuleModels.put(org.restor.droneage.component.ModComponents.MODULE_TARGETING.get(),
+            new ItemStack(ModItems.ROVER_MOD_TARGETING.get()));
+        courierModuleModels.put(org.restor.droneage.component.ModComponents.MODULE_STORAGE.get(),
+            new ItemStack(ModItems.ROVER_MOD_STORAGE.get()));
+        courierSharedModules.put(org.restor.droneage.component.ModComponents.MODULE_SIGNAL_RELAY.get(), new float[]{9.85f, 5.70f});
+        courierSharedModules.put(org.restor.droneage.component.ModComponents.MODULE_EW_JAMMER.get(), new float[]{9.85f, 5.84f});
+        courierSharedModules.put(org.restor.droneage.component.ModComponents.MODULE_LIQUID_TANK.get(), new float[]{9.85f, 5.92f});
+        courierSharedModules.put(org.restor.droneage.component.ModComponents.MODULE_DRILL.get(), new float[]{9.85f, 5.20f});
+        courierSharedModules.put(org.restor.droneage.component.ModComponents.MODULE_MANIPULATOR.get(), new float[]{9.85f, 5.21f});
+        courierSharedModules.put(org.restor.droneage.component.ModComponents.MODULE_SPRAYER.get(), new float[]{9.85f, 5.96f});
+        courierSharedModules.put(org.restor.droneage.component.ModComponents.MODULE_SEEDER.get(), new float[]{9.85f, 5.65f});
+        courierSharedModules.put(org.restor.droneage.component.ModComponents.MODULE_HARVESTER.get(), new float[]{9.85f, 5.33f});
+        courierSharedModules.put(org.restor.droneage.component.ModComponents.MODULE_WEEDER.get(), new float[]{9.86f, 5.71f});
+        courierSharedModules.put(org.restor.droneage.component.ModComponents.MODULE_LUMBERJACK.get(), new float[]{10.08f, 5.26f});
+        courierSharedModules.put(org.restor.droneage.component.ModComponents.MODULE_AQUATIC_COLLECTOR.get(), new float[]{9.85f, 5.95f});
+        courierSharedModules.put(org.restor.droneage.component.ModComponents.MODULE_ORE_SCANNER.get(), new float[]{9.85f, 5.90f});
         this.trackedHullStack = new ItemStack(ModItems.ROVER_TRACKED.get());
         this.boatHullStack = new ItemStack(ModItems.DRONE_BOAT.get());
         this.wheelStack = new ItemStack(ModItems.ROVER_WHEEL.get());
@@ -132,6 +165,25 @@ public class RoverRenderer<T extends net.minecraft.world.entity.Entity & RoverUn
     }
     private static String lastMuzzleLog;
 
+    private void renderCourierModule(ItemStack stack, PoseStack poseStack, MultiBufferSource buffer, int packedLight) {
+        if (stack.isEmpty()) return;
+        ItemStack model = courierModuleModels.get(stack.getItem());
+        if (model != null) {
+            Minecraft.getInstance().getItemRenderer().renderStatic(model, ItemDisplayContext.NONE,
+                packedLight, OverlayTexture.NO_OVERLAY, poseStack, buffer, null, 0);
+            return;
+        }
+        float[] yz = courierSharedModules.get(stack.getItem());
+        if (yz != null) {
+            poseStack.pushPose();
+            poseStack.translate(0f, (yz[0] - 8f) / 16f, (yz[1] - 8f) / 16f);
+            poseStack.scale(SHARED_MODULE_SCALE, SHARED_MODULE_SCALE, SHARED_MODULE_SCALE);
+            Minecraft.getInstance().getItemRenderer().renderStatic(stack, ItemDisplayContext.NONE,
+                packedLight, OverlayTexture.NO_OVERLAY, poseStack, buffer, null, 0);
+            poseStack.popPose();
+        }
+    }
+
     @Override
     public void render(T entity, float yaw, float partialTick, PoseStack poseStack,
                        MultiBufferSource buffer, int packedLight) {
@@ -160,7 +212,11 @@ public class RoverRenderer<T extends net.minecraft.world.entity.Entity & RoverUn
         if (Math.abs(pitch) > 0.01f) poseStack.mulPose(Axis.XP.rotationDegrees(pitch));
         if (Math.abs(roll) > 0.01f) poseStack.mulPose(Axis.ZP.rotationDegrees(roll));
         if (courierBody) {
-            float lidTarget = (mc.player != null
+            ItemStack mod0 = entity.getSlotItem(0);
+            ItemStack mod1 = entity.getSlotItem(1);
+            boolean hasModules = org.restor.droneage.entity.RoverEntity.isInstalledModule(mod0)
+                || org.restor.droneage.entity.RoverEntity.isInstalledModule(mod1);
+            float lidTarget = (mc.player != null && !hasModules
                 && mc.player.containerMenu instanceof org.restor.droneage.menu.RoverCargoMenu menu
                 && menu.rover() == entity) ? 1f : 0f;
             float lid = LID_OPEN.getOrDefault(entity.getId(), 0f);
@@ -169,8 +225,13 @@ public class RoverRenderer<T extends net.minecraft.world.entity.Entity & RoverUn
             LID_OPEN.put(entity.getId(), lid);
             poseStack.pushPose();
             poseStack.translate(0f, COURIER_LIFT, 0f);
+            // The cargo box always stays; a module takes the lid's place on its roof.
             Minecraft.getInstance().getItemRenderer().renderStatic(courierStack,
                 ItemDisplayContext.NONE, packedLight, OverlayTexture.NO_OVERLAY, poseStack, buffer, null, 0);
+            if (hasModules) {
+                ItemStack shown = org.restor.droneage.entity.RoverEntity.isInstalledModule(mod0) ? mod0 : mod1;
+                renderCourierModule(shown, poseStack, buffer, packedLight);
+            }
             float spinL = entity.getLeftWheelSpinDegrees(partialTick);
             float spinR = entity.getRightWheelSpinDegrees(partialTick);
             for (float[] w : COURIER_WHEELS) {
@@ -182,12 +243,22 @@ public class RoverRenderer<T extends net.minecraft.world.entity.Entity & RoverUn
                     ItemDisplayContext.NONE, packedLight, OverlayTexture.NO_OVERLAY, poseStack, buffer, null, 0);
                 poseStack.popPose();
             }
-            poseStack.pushPose();
-            poseStack.translate(0f, (LID_HINGE_Y - 8f) / 16f, (LID_HINGE_Z - 8f) / 16f);
-            poseStack.mulPose(Axis.XP.rotationDegrees(-82f * lid));
-            Minecraft.getInstance().getItemRenderer().renderStatic(lidStack,
-                ItemDisplayContext.NONE, packedLight, OverlayTexture.NO_OVERLAY, poseStack, buffer, null, 0);
-            poseStack.popPose();
+            if (!hasModules) {
+                poseStack.pushPose();
+                poseStack.translate(0f, (LID_HINGE_Y - 8f) / 16f, (LID_HINGE_Z - 8f) / 16f);
+                poseStack.mulPose(Axis.XP.rotationDegrees(-82f * lid));
+                Minecraft.getInstance().getItemRenderer().renderStatic(lidStack,
+                    ItemDisplayContext.NONE, packedLight, OverlayTexture.NO_OVERLAY, poseStack, buffer, null, 0);
+                poseStack.popPose();
+            } else {
+                // Lid is unhooked and strapped upright to the rear face instead of being deleted.
+                poseStack.pushPose();
+                poseStack.translate(0f, (3.4f - 8f) / 16f, (2.70f - 8f) / 16f);
+                poseStack.mulPose(Axis.XP.rotationDegrees(-90f));
+                Minecraft.getInstance().getItemRenderer().renderStatic(lidStack,
+                    ItemDisplayContext.NONE, packedLight, OverlayTexture.NO_OVERLAY, poseStack, buffer, null, 0);
+                poseStack.popPose();
+            }
             poseStack.popPose();
         } else {
             Minecraft.getInstance().getItemRenderer().renderStatic(

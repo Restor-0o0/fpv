@@ -700,7 +700,7 @@
   "screen.droneage.rover_cargo.module": "Грузовой модуль",
   "item.droneage.rover_cargo_basket": "Грузовая корзина НРТК",
   "screen.droneage.rover_cargo.no_module": "Сундук/модуль в слот",
-  "screen.droneage.rover_cargo.module_hint": "Модули доступны только на специальных роверах (фермер, шахтёр, гусеничный, катер)",
+  "screen.droneage.rover_cargo.module_hint": "ПКМ модулем по роверу — установка (отсек снимается)",
   "screen.droneage.rover_cargo.open_hint": "> ЛКМ открыть, ПКМ взять в руки",
   "hud.droneage.hint_connect": "Подключиться к дрону",
   "item.droneage.module_combat": "Боевой модуль",
@@ -953,5 +953,6 @@
   "preset.droneage.agri_octo_10": "Агро-окто 10\" (опрыскиватель + прошивка фермера)",
   "preset.droneage.cargo_octo_10": "Грузовой окто 10\" (грузовой отсек + прошивка курьера)",
   "screen.droneage.rover_cargo.label_builtin": "Встроенный отсек (12 слотов)",
-  "container.droneage.rover_chest": "Грузовой отсек ровера (27)"
+  "container.droneage.rover_chest": "Грузовой отсек ровера (27)",
+  "msg.droneage.rover_module_installed": "Модуль установлен: %s (грузовой отсек снят)"
 }

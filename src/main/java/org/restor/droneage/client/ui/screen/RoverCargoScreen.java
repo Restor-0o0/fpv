@@ -22,7 +22,7 @@ public class RoverCargoScreen extends AbstractContainerScreen<RoverCargoMenu> {
             this.imageHeight = 196;
         } else {
             this.imageWidth = 232;
-            this.imageHeight = 282;
+            this.imageHeight = menu.showsBuiltinCargo() ? 282 : 244;
         }
     }
 
@@ -32,7 +32,7 @@ public class RoverCargoScreen extends AbstractContainerScreen<RoverCargoMenu> {
         this.titleLabelX = 8;
         this.titleLabelY = 7;
         this.inventoryLabelX = 13;
-        this.inventoryLabelY = menu.isMobileChest() ? 92 : 192;
+        this.inventoryLabelY = menu.isMobileChest() ? 92 : (menu.showsBuiltinCargo() ? 192 : 152);
     }
 
     private int arrowX(int index) { return leftPos + menu.slots.get(index).x + 18; }
@@ -69,8 +69,8 @@ public class RoverCargoScreen extends AbstractContainerScreen<RoverCargoMenu> {
         if (menu.hasModule()) GuiPanels.inset(g, x + 96, y + 16, 94, 38, 0xFF24242D);
         if (menu.hasCombatModule()) GuiPanels.inset(g, x + 96, y + 58, 94, 44, 0xFF24242D);
         GuiPanels.inset(g, x + 6, y + 112, 184, 36, 0xFF24242D);
-        GuiPanels.inset(g, x + 6, y + 150, imageWidth - 12, 38, 0xFF24242D);
-        GuiPanels.inset(g, x + 4, y + 190, imageWidth - 8, 88, 0xFF2A2A33);
+        if (menu.showsBuiltinCargo()) GuiPanels.inset(g, x + 6, y + 150, imageWidth - 12, 38, 0xFF24242D);
+        GuiPanels.inset(g, x + 4, y + (menu.showsBuiltinCargo() ? 190 : 150), imageWidth - 8, 88, 0xFF2A2A33);
         for (int i = 0; i < menu.slots.size(); i++) {
             var slot = menu.slots.get(i);
             if (i < RoverEntity.SLOT_COUNT) {
@@ -90,7 +90,7 @@ public class RoverCargoScreen extends AbstractContainerScreen<RoverCargoMenu> {
             } else if (i == RoverCargoMenu.ROCKET_SLOT) {
                 if (menu.hasRocketModule() || menu.hasMineModule() || menu.hasDroneLauncherModule())
                     GuiPanels.slot(g, x + slot.x, y + slot.y, GuiPanels.ACCENT);
-            } else if (i >= RoverCargoMenu.BUILTIN_START && i < RoverCargoMenu.BUILTIN_SLOT_END) {
+            } else if (menu.showsBuiltinCargo() && i >= RoverCargoMenu.BUILTIN_START && i < RoverCargoMenu.BUILTIN_SLOT_END) {
                 GuiPanels.slot(g, x + slot.x, y + slot.y, GuiPanels.ACCENT);
             } else {
                 GuiPanels.slot(g, x + slot.x, y + slot.y);
@@ -114,7 +114,8 @@ public class RoverCargoScreen extends AbstractContainerScreen<RoverCargoMenu> {
             g.drawString(font, ">", arrowX(i) - leftPos + 4, arrowY(i) - topPos + 4, GuiPanels.SLOT_RESULT, false);
         }
         g.drawString(font, Component.translatable("screen.droneage.rover_cargo.label_core"), 12, 20, GuiPanels.LABEL, false);
-        g.drawString(font, Component.translatable("screen.droneage.rover_cargo.label_builtin"), 12, 154, GuiPanels.LABEL, false);
+        if (menu.showsBuiltinCargo())
+            g.drawString(font, Component.translatable("screen.droneage.rover_cargo.label_builtin"), 12, 154, GuiPanels.LABEL, false);
         if (menu.hasModule()) g.drawString(font, Component.translatable("screen.droneage.rover_cargo.label_cargo"), 100, 20, GuiPanels.LABEL, false);
         if (menu.hasCombatModule()) g.drawString(font, Component.translatable("screen.droneage.rover_cargo.label_combat"), 100, 62, GuiPanels.LABEL, false);
         if (menu.hasCombatModule()) g.drawString(font, Component.translatable("screen.droneage.rover_cargo.label_ammo"), 10, 116, GuiPanels.LABEL, false);
