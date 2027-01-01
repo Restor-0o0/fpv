@@ -2835,48 +2835,6 @@
     },
     {
       "from": [
-        7.73,
-        11.4,
-        10.51
-      ],
-      "to": [
-        8.27,
-        11.66,
-        10.83
-      ],
-      "rotation": {
-        "origin": [
-          8.0,
-          8.6,
-          10.45
-        ],
-        "axis": "x",
-        "angle": -22.5,
-        "rescale": false
-      },
-      "faces": {
-        "down": {
-          "texture": "#accent"
-        },
-        "up": {
-          "texture": "#accent"
-        },
-        "north": {
-          "texture": "#accent"
-        },
-        "south": {
-          "texture": "#accent"
-        },
-        "west": {
-          "texture": "#accent"
-        },
-        "east": {
-          "texture": "#accent"
-        }
-      }
-    },
-    {
-      "from": [
         6.8,
         8.14,
         10.2
