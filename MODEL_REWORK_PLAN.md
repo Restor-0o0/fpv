@@ -111,7 +111,7 @@
       микро/кино-дроны с защитными каналами (ducts), камера, батарея.
 - [x] 1.4 `assembled_drone_toothpick` + `frame_toothpick` — лёгкий 3" toothpick.
 - [x] 1.5 `assembled_drone_hexa` + `frame_hexa_6inch` — гексакоптер.
-- [ ] 1.6 `assembled_drone_octo` + `frame_octo_8inch` — октокоптер/тяжёлый подъём.
+- [x] 1.6 `assembled_drone_octo` + `frame_octo_8inch` — октокоптер/тяжёлый подъём.
 - [ ] 1.7 `assembled_drone_interceptor` + `frame_interceptor` — перехватчик (аэродинамичный
       обтекатель, антенна, камера).
 - [ ] 1.8 `assembled_drone_kamikaze` — барражирующий боеприпас (X-крыло/дельта, БЧ, тонкий
