@@ -130,9 +130,11 @@
       датчики. Референс: `mint_military_surveillance_drone`.
 - [ ] 1.14 Новый `cargo_lifter_drone` — тяжёлый грузовой дрон с рамой и подвесом груза.
       Референс: `carve_cargo_lifter_drone`.
-- [ ] 1.15 `plane`, `plane_scout`, `plane_cargo`, `plane_delta`, `plane_glider`, `plane_loiter`,
+- [x] 1.15 `plane`, `plane_scout`, `plane_cargo`, `plane_delta`, `plane_glider`, `plane_loiter`,
       `plane_kamikaze`, `plane_longrange`, `plane_carrier`, `plane_interceptor` — ревизия каждого
       самолёта по одному: силуэт под реальный прототип, текстуры, пропеллер/винт, шасси.
+      Исправлено: у plane_scout антенна опущена на фюзеляж, у plane_loiter добавлен пилон
+      крепления носового мотора; все 10 проверены по 4 ракурсам, 0 конфликтов.
 - [ ] 1.16 `modular_plane`, `plane_frame_*` (10 рам) — привести к единому стилю с `plane_*`.
 - [ ] 1.17 Детали: `motor_*` (10 шт.), `prop_*` (8 шт.), `frame_*` (8 шт.), `fc_*`, `vtx_*`,
       `camera_*`, `component_*`, `battery_*` — синхронизировать палитру и масштаб с дронами.
