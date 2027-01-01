@@ -15,18 +15,18 @@
 - Зелёные тесты и сборка jar; jar развёрнут в `%APPDATA%\.minecraft\versions\FPV-1.21.1\mods`.
 
 ## Этап 0. Аварийные фиолетово-чёрные модели (невалидные углы поворота)
-- [ ] 0.1 `rover_tracked` — углы ±30 заменить на ±22.5 (JSON + bbmodel + генератор).
-- [ ] 0.2 `solar_panel` / `solar_panel_active` — 20° заменить на 22.5°.
-- [ ] 0.3 `field_marker` — 24° заменить на 22.5°.
-- [ ] 0.4 `dispatch_terminal` — -16° заменить на -22.5°.
+- [x] 0.1 `rover_tracked` — углы ±30 заменить на ±22.5 (JSON + bbmodel + генератор).
+- [x] 0.2 `solar_panel` / `solar_panel_active` — 20° заменить на 22.5°.
+- [x] 0.3 `field_marker` — 24° заменить на 22.5°.
+- [x] 0.4 `dispatch_terminal` — -16° заменить на -22.5°.
 
 ## Этап 1. Роботы и роверы на CC0-ассетах (Blender/GLB → OBJ/MTL/JSON)
-- [ ] 1.1 `robot_dog` — `mint_robot_dog.glb` (текстурированный ассет), нормализовать масштаб/центр, OBJ+MTL+PNG, JSON display для предмета и рендерера.
-- [ ] 1.2 `humanoid` — `carve_cargo_courier.glb` (вершинные цвета → палитра/атлас), поза стоя, масштаб под 1.8 блока.
-- [ ] 1.3 `rover_courier` — `carve_parcel_rover.glb` или детализированный ровер + грузовая корзина.
-- [ ] 1.4 `rover_farmer` — `mint_farm_robot.glb` или ровер + бак/штанги.
-- [ ] 1.5 `rover_miner` — `mint_tracked_rover_robot.glb` или гусеничный ровер + буровая.
-- [ ] 1.6 Проверить `RobotRenderer`/`RoverRenderer` масштаб и посадку на землю после замены моделей.
+- [x] 1.1 `robot_dog` — `mint_robot_dog.glb` (текстурированный ассет), нормализовать масштаб/центр, OBJ+MTL+PNG, JSON display для предмета и рендерера.
+- [x] 1.2 `humanoid` — `carve_cargo_courier.glb` (вершинные цвета → палитра/атлас), поза стоя, масштаб под 1.8 блока.
+- [x] 1.3 `rover_courier` — `carve_parcel_rover.glb` или детализированный ровер + грузовая корзина.
+- [x] 1.4 `rover_farmer` — `mint_farm_robot.glb` или ровер + бак/штанги.
+- [x] 1.5 `rover_miner` — `mint_tracked_rover_robot.glb` или гусеничный ровер + буровая.
+- [x] 1.6 Проверить `RobotRenderer`/`RoverRenderer` масштаб и посадку на землю после замены моделей.
 
 ## Этап 2. Блоки (по одному, с нормальным UV и текстурами)
 - [ ] 2.1 `drone_dock` + `drone_dock_active`

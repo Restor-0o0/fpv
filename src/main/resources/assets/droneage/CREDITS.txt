@@ -18,3 +18,5 @@ Humanoid Robot (humanoid): Carve "Cargo Courier" low-poly robot, CC0 1.0 (https:
 Courier Rover (rover_courier): Carve "Parcel Rover" low-poly asset, CC0 1.0 (https://www.getcarve.app/free-3d-models/robots), vertex colours baked to palette atlas.
 
 Farmer Rover (rover_farmer): Mint.gg free farm robot model, CC0 1.0 (https://mint.gg/free-3d-drone-models), embedded diffuse texture retained.
+
+Miner Rover (rover_miner): Mint.gg free tracked rover robot model, CC0 1.0 (https://mint.gg/free-3d-drone-models), embedded diffuse texture retained.
