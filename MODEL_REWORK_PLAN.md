@@ -116,7 +116,7 @@
       обтекатель, антенна, камера).
 - [x] 1.8 `assembled_drone_kamikaze` — барражирующий боеприпас (X-крыло/дельта, БЧ, тонкий
       фюзеляж).
-- [ ] 1.9 `assembled_drone_remote` и `remote_racing_drone`, `racing_drone`, `tiny_whoop`,
+- [x] 1.9 `assembled_drone_remote` и `remote_racing_drone`, `racing_drone`, `tiny_whoop`,
       `cinewhoop`, `kamikaze_drone`, `modular_drone` — проверить наследование parent→child,
       чтобы все варианты имели завершённые модели и текстуры.
 - [ ] 1.10 Новый `delivery_drone` — дрон доставки в стиле Zipline/Wing/Manna: 4–6 винтов,
