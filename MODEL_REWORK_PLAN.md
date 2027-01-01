@@ -105,7 +105,7 @@
 синхронизировать `frame_*`, `component_*` и рендерер.
 - [x] 1.1 `assembled_drone_quad` + `frame_5inch` — 5" фристайл-квадрокоптер (X-рама, 4 луча,
       моторы 2207, трёхлопастные пропы, камера с наклоном, VTX-антенна, ремень батареи).
-- [ ] 1.2 `assembled_drone_longrange` + `frame_7inch` — 7" дальнобойный (длинные лучи, GPS-пунда,
+- [x] 1.2 `assembled_drone_longrange` + `frame_7inch` — 7" дальнобойный (длинные лучи, GPS-пунда,
       большая батарея, антенна Crossfire/ELRS).
 - [ ] 1.3 `assembled_drone_whoop`, `assembled_drone_whoop75`, `assembled_drone_cinewhoop` —
       микро/кино-дроны с защитными каналами (ducts), камера, батарея.
