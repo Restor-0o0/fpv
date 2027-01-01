@@ -51,6 +51,7 @@ public final class CommonConfig {
     public static final ModConfigSpec.ConfigValue<java.util.List<? extends String>> QUIET_LOGGERS;
     public static final ModConfigSpec.BooleanValue CLIENT_PHYSICS;
     public static final ModConfigSpec.IntValue PHYSICS_SUBSTEPS;
+    public static final ModConfigSpec.IntValue MAX_ROBOTS_PER_PLAYER;
     public static final ModConfigSpec SPEC;
 
     static {
@@ -138,6 +139,13 @@ public final class CommonConfig {
                      "One 20 Hz step moves a fast drone three blocks at a time, which integrates",
                      "drag badly and can step straight through a wall. Higher costs more CPU.")
             .defineInRange("physicsSubsteps", 4, 1, 8);
+        BUILDER.pop();
+
+        BUILDER.push("automation");
+        MAX_ROBOTS_PER_PLAYER = BUILDER
+            .comment("Maximum deployed robot dogs + humanoids owned by one player (1-64).",
+                     "Keeps large robot fleets from overloading shared servers.")
+            .defineInRange("maxRobotsPerPlayer", 8, 1, 64);
         BUILDER.pop();
 
         SPEC = BUILDER.build();

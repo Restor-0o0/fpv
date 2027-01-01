@@ -1,6 +1,6 @@
 # DroneAge
 
-**Real FPV quads and fixed-wing aircraft for Minecraft.** Build a drone from parts, bind a transmitter, put on the goggles and fly in full acro, with a real RC radio or with mouse and keyboard. Race through gates, run strike missions, defend your base with jammers, or let a drone with companion firmware follow you around.
+**Real FPV quads and fixed-wing aircraft for Minecraft, now with an autonomous robot fleet.** Build a drone from parts, bind a transmitter, put on the goggles and fly in full acro, with a real RC radio or with mouse and keyboard. Race through gates, run strike missions, defend your base with jammers, or let drones, rovers, robot dogs and humanoids handle delivery, farming and mining on their own.
 
 > Minecraft **1.21.1** · NeoForge **21.1+** · Java 21 · install on **both client and server**
 
@@ -236,3 +236,19 @@ The jar is written to `build/libs/`. See [BUILD.md](BUILD.md) and [ARCHITECTURE.
 ## License
 
 [MIT](LICENSE)
+
+
+---
+
+## DroneAge 2.0: fleet automation
+
+> **Upgrading from FPV Drones?** DroneAge uses the `droneage` mod id and new item/block ids; old worlds, items and config files are not migrated.
+
+- **Infrastructure:** Drone Dock (`drone_dock`) charges packs, repairs worn parts and swaps depleted drone batteries; Solar Panel (`solar_panel`) buffers daytime energy and doubles nearby charging speed; Dispatcher Terminal (`dispatch_terminal`) lists nearby craft/beacons and holds/resumes them; Navigation Beacon (`nav_beacon`) stores a 32-character waypoint label; two new packs (4S 2200, 6S 3000).
+- **Logistics:** Parcel Locker (`parcel_locker`), Courier Route Tablet (`route_tablet`), Courier Firmware (`firmware_courier`), courier quad preset (`courier_quad`) and Courier Rover (`rover_courier`) shuttle cargo between any two containers in loaded chunks.
+- **Agriculture:** Field Marker (`field_marker`) with a right-click radius cycle, Sprayer/Seeder/Harvester/Weeder modules, Farmer Firmware, agri quad (`farmer_quad`) and Farmer Rover (`rover_farmer`). Right-click a worker with a water bucket or seeds to refill it.
+- **Mining:** Quarry Marker (`quarry_marker`, right-click radius / sneak-right-click depth), drill tiers (stone/iron/diamond, upgrade by right-clicking a drill worker with a pickaxe), Lumberjack/Aquatic Collector/Ore Scanner modules, Miner Firmware, miner quad/rover and the handheld `ore_scanner`.
+- **Robots:** Robot Dog (`robot_dog`, 4-slot carry menu, picks up nearby drops, follows its owner) and Humanoid Robot (`humanoid`, two hands + two cargo slots; sneak-right-click toggles work mode for station repair/battery swap, field chores, block placement and levers).
+- **AI layer:** shared role states, low-battery return-to-base, work-site lease claims so two workers do not take the same field/quarry, plus Behavior Tree, Utility AI, GOAP and swarm-separation utilities.
+- **Combat support:** mobile EW Jammer aura (`module_ew_jammer`), Signal Relay range boost (`module_signal_relay`), Laser Target Designator (`laser_designator`) calling mortar fire missions from nearby mortar rovers.
+- **Add-on API & tags:** `org.restor.droneage.api.DroneAgeApi` and datapack tags `droneage:crops`, `harvestable`, `ores`, `containers`, `stations` (blocks) and `droneage:batteries`, `seeds` (items). Server config `automation.maxRobotsPerPlayer` caps deployed robots.

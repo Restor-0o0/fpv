@@ -33,11 +33,23 @@ public class RobotSpawnItem<T extends Mob> extends Item {
         if (!state.getCollisionShape(level, pos).isEmpty()) spawnPos = spawnPos.add(0, 0.5, 0);
         T entity = typeSupplier.get().create((ServerLevel) level);
         if (entity == null) return InteractionResult.PASS;
-        entity.setPos(spawnPos);
-        entity.setYRot(player != null ? player.getYRot() : 0f);
-        if (player != null && entity instanceof org.restor.droneage.entity.RobotUnitEntity robot) {
+        if (player instanceof net.minecraft.server.level.ServerPlayer sp
+            && entity instanceof org.restor.droneage.entity.RobotUnitEntity robot) {
+            int existing = 0;
+            for (net.minecraft.world.entity.Entity e : ((ServerLevel) level).getAllEntities()) {
+                if (e instanceof org.restor.droneage.entity.RobotUnitEntity r
+                    && sp.getUUID().equals(r.getOwnerId())) existing++;
+            }
+            int limit = org.restor.droneage.CommonConfig.MAX_ROBOTS_PER_PLAYER.get();
+            if (!org.restor.droneage.automation.FleetLimits.canDeployRobot(existing, limit)) {
+                sp.displayClientMessage(net.minecraft.network.chat.Component.translatable(
+                    "msg.droneage.robot.limit", limit), true);
+                return InteractionResult.FAIL;
+            }
             robot.setOwner(player.getUUID());
         }
+        entity.setPos(spawnPos);
+        entity.setYRot(player != null ? player.getYRot() : 0f);
         level.addFreshEntity(entity);
         ItemStack stack = context.getItemInHand();
         if (player != null && !player.getAbilities().instabuild) stack.shrink(1);

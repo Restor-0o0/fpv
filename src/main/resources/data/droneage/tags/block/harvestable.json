@@ -1,0 +1,18 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:wheat",
+    "minecraft:carrots",
+    "minecraft:potatoes",
+    "minecraft:beetroots",
+    "minecraft:nether_wart",
+    "minecraft:melon",
+    "minecraft:pumpkin",
+    "minecraft:cocoa",
+    "minecraft:kelp",
+    "minecraft:kelp_plant",
+    "minecraft:sweet_berry_bush",
+    "minecraft:sugar_cane",
+    "minecraft:bamboo"
+  ]
+}

@@ -63,3 +63,17 @@ Minecraft 1.21.1, NeoForge 21.1.264, Java 21. Сборка: `.\gradlew.bat build
 `WorkbenchBlock/Menu/Screen`, `DroneBuilder`, `ComponentDroneEntity` — старый
 конструктор (один слот пропов). Новый путь — станция сборки (`.assembly`).
 Можно удалить, когда новый конструктор устроит.
+
+
+## Пакеты DroneAge 2.0
+
+| Пакет | Что лежит |
+|---|---|
+| `.energy` | `EnergyBuffer`, `SolarEnergy`, `SolarEnergyReceiver` — буфер солнечной энергии для панелей, доков и зарядок |
+| `.beacon`, `.agriculture`, `.mining` | реестры и логика навигационных маяков, полей и карьеров; `FarmSupply`, `MineSupply`, `FieldOperations`, `MiningOperations`, `CropType`, `OreScanner` |
+| `.delivery` | `CourierOrder` (маршрут в persistent data), `DeliveryLogic` (перенос стаков между контейнерами) |
+| `.robot`, `.entity` (`RobotDogEntity`, `HumanoidRobotEntity`, `RobotUnitEntity`) | ходячие роботы, переноска, обслуживание станций и полей, шаг 1 блок |
+| `.ai` | `DroneState`, `RoleStateMachine`, `FleetRole`, `Blackboard`, `BehaviorTree`, `UtilityBrain`, `GoapPlanner`, `ClaimTable`, `WorkClaims`, `SwarmPlanner` |
+| `.combat` | `ElectronicWarfare`, `RelayNetwork`, `ArtilleryMath`; лазерный целеуказатель и миномётный залп роверов |
+| `.api`, `.automation` | публичные теги/константы для аддонов и лимиты развёртывания роботов |
+| `.block`, `.block.entity`, `.menu`, `.network` | новые блоки/блок-энтити (dock, terminal, beacon, solar, locker, field/quarry markers), `CarryMenu`, пакеты конфигурации маяков и приказов диспетчера |

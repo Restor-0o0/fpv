@@ -947,5 +947,6 @@
   "tooltip.droneage.laser.hint": "ПКМ по блоку — залп миномётов ближайших роверов по цели. Shift-ПКМ — сброс.",
   "msg.droneage.laser.fired": "Огневая задача: %s миномёт(ов) стреляют по цели",
   "msg.droneage.laser.no_mortar": "В радиусе 48 блоков нет роверов с миномётом",
-  "msg.droneage.laser.cleared": "Целеуказание сброшено"
+  "msg.droneage.laser.cleared": "Целеуказание сброшено",
+  "msg.droneage.robot.limit": "Достигнут лимит роботов для игрока (%s)"
 }
