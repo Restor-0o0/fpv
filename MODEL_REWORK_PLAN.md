@@ -114,7 +114,7 @@
 - [x] 1.6 `assembled_drone_octo` + `frame_octo_8inch` — октокоптер/тяжёлый подъём.
 - [x] 1.7 `assembled_drone_interceptor` + `frame_interceptor` — перехватчик (аэродинамичный
       обтекатель, антенна, камера).
-- [ ] 1.8 `assembled_drone_kamikaze` — барражирующий боеприпас (X-крыло/дельта, БЧ, тонкий
+- [x] 1.8 `assembled_drone_kamikaze` — барражирующий боеприпас (X-крыло/дельта, БЧ, тонкий
       фюзеляж).
 - [ ] 1.9 `assembled_drone_remote` и `remote_racing_drone`, `racing_drone`, `tiny_whoop`,
       `cinewhoop`, `kamikaze_drone`, `modular_drone` — проверить наследование parent→child,
