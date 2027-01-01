@@ -19,13 +19,13 @@ public class RobotRenderer<T extends RobotUnitEntity> extends EntityRenderer<T> 
     private static final ResourceLocation TEXTURE =
         ResourceLocation.fromNamespaceAndPath(org.restor.droneage.DroneAge.MODID, "textures/entity/drone.png");
     private static final float[][] DOG_HIPS = {
-        {4.9f, 9.4f, 11.0f}, {11.1f, 9.4f, 11.0f},
-        {4.9f, 9.4f, 5.2f}, {11.1f, 9.4f, 5.2f}
+        {4.0f, 9.7f, 11.7f}, {12.0f, 9.7f, 11.7f},
+        {4.0f, 9.7f, 4.4f}, {12.0f, 9.7f, 4.4f}
     };
     private static final float[] DOG_PHASE = {0.0f, Mth.PI, Mth.PI, 0.0f};
     private static final float DOG_THIGH_LEN = 4.6f;
-    private static final float DOG_BASE_HIP = 35.0f;
-    private static final float DOG_BASE_KNEE = -50.0f;
+    private static final float DOG_BASE_HIP = 30.0f;
+    private static final float DOG_BASE_KNEE = -40.0f;
 
     private final ItemStack modelStack;
     private final ItemStack bodyStack;
@@ -73,8 +73,8 @@ public class RobotRenderer<T extends RobotUnitEntity> extends EntityRenderer<T> 
             for (int i = 0; i < 4; i++) {
                 float[] hip = DOG_HIPS[i];
                 float ph = walk + DOG_PHASE[i];
-                float swing = Mth.sin(ph) * 16.0f * speed;
-                float kneeBend = Mth.sin(ph + 1.15f) * 14.0f * speed;
+                float swing = Mth.sin(ph) * 14.0f * speed;
+                float kneeBend = Mth.sin(ph + 1.15f) * 10.0f * speed;
                 float upperAngle = DOG_BASE_HIP + swing;
                 float kneeAngle = DOG_BASE_KNEE + kneeBend;
                 pose.pushPose();

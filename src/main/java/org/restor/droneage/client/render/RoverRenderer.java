@@ -147,7 +147,7 @@ public class RoverRenderer<T extends net.minecraft.world.entity.Entity & RoverUn
         boolean courierBody = !entity.isBoat() && !entity.isTracked();
         if (courierBody) {
             poseStack.pushPose();
-            poseStack.translate(0f, 0.096f, 0f);
+            poseStack.translate(0f, 0.117f, 0f);
             Minecraft.getInstance().getItemRenderer().renderStatic(courierStack,
                 ItemDisplayContext.NONE, packedLight, OverlayTexture.NO_OVERLAY, poseStack, buffer, null, 0);
             poseStack.popPose();
