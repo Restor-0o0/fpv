@@ -949,9 +949,7 @@
   "msg.droneage.laser.no_mortar": "В радиусе 48 блоков нет роверов с миномётом",
   "msg.droneage.laser.cleared": "Целеуказание сброшено",
   "msg.droneage.robot.limit": "Достигнут лимит роботов для игрока (%s)",
-  "item.droneage.delivery_drone": "Дрон доставки",
-  "item.droneage.agri_drone": "Агродрон",
-  "item.droneage.vtol_drone": "VTOL-дрон",
-  "item.droneage.surveillance_drone": "Дрон наблюдения",
-  "item.droneage.cargo_lifter_drone": "Грузовой дрон"
+  "item.droneage.frame_agri_octo": "Агро-окторама 10\"",
+  "preset.droneage.agri_octo_10": "Агро-окто 10\" (опрыскиватель + прошивка фермера)",
+  "preset.droneage.cargo_octo_10": "Грузовой окто 10\" (грузовой отсек + прошивка курьера)"
 }

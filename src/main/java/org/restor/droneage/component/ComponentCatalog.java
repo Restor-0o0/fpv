@@ -19,6 +19,7 @@ public final class ComponentCatalog {
     public static final ComponentStats FRAME_INTERCEPTOR = ComponentStats.frame("Interceptor Frame", 5, 0.65f, 34);
     public static final ComponentStats FRAME_HEXA_6INCH = ComponentStats.frame("6-inch Hexa Frame", 6, 0.75f, 70);
     public static final ComponentStats FRAME_OCTO_8INCH = ComponentStats.frame("8-inch Octo Frame", 8, 0.85f, 110);
+    public static final ComponentStats FRAME_AGRI_OCTO = ComponentStats.frame("10-inch Agro Octo Frame", 10, 0.95f, 150);
 
     // Fixed-wing airframes
     public static final ComponentStats PLANE_FRAME_TRAINER = ComponentStats.frame("Trainer Airframe", 6, 0.7f, 900);
@@ -110,7 +111,7 @@ public final class ComponentCatalog {
 
     public static final List<ComponentStats> FRAMES = List.of(
         FRAME_5INCH, FRAME_7INCH, FRAME_TINY_WHOOP, FRAME_WHOOP_75, FRAME_CINEWHOOP, FRAME_TOOTHPICK, FRAME_INTERCEPTOR,
-        FRAME_HEXA_6INCH, FRAME_OCTO_8INCH, PLANE_FRAME_TRAINER, PLANE_FRAME_DELTA, PLANE_FRAME_GLIDER,
+        FRAME_HEXA_6INCH, FRAME_OCTO_8INCH, FRAME_AGRI_OCTO, PLANE_FRAME_TRAINER, PLANE_FRAME_DELTA, PLANE_FRAME_GLIDER,
         PLANE_FRAME_STRIKE, PLANE_FRAME_CARGO, PLANE_FRAME_WING, PLANE_FRAME_SCOUT,
         PLANE_FRAME_KAMIKAZE, PLANE_FRAME_CARRIER, PLANE_FRAME_LOITER);
 

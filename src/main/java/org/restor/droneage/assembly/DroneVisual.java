@@ -26,6 +26,8 @@ public record DroneVisual(float scale, float armSpread, float frameScale, float 
         new DroneVisual(0.84f, 1.18f, 1.18f, 0.76f, 1.57f, 0.92f, 0.57f, 0.39f, 0.71f, 0.091f);
     public static final DroneVisual OCTO_8INCH =
         new DroneVisual(0.97f, 1.18f, 1.18f, 0.47f, 0.75f, 0.57f, 0.40f, 0.35f, 0.68f, 0.057f);
+    public static final DroneVisual AGRI_OCTO =
+        new DroneVisual(1.06f, 1.18f, 1.18f, 0.47f, 0.82f, 0.60f, 0.40f, 0.36f, 0.68f, 0.06f);
 
     // propLift is read along the tube axis here, not upward: the props sit behind the motors.
     public static final DroneVisual INTERCEPTOR =
@@ -45,6 +47,7 @@ public record DroneVisual(float scale, float armSpread, float frameScale, float 
         if (spec == FrameSpecs.FRAME_HEXA_6INCH) return HEXA_6INCH;
         if (spec == FrameSpecs.FRAME_7INCH)      return SEVEN_INCH;
         if (spec == FrameSpecs.FRAME_OCTO_8INCH) return OCTO_8INCH;
+        if (spec == FrameSpecs.FRAME_AGRI_OCTO) return AGRI_OCTO;
         return FIVE_INCH;
     }
 

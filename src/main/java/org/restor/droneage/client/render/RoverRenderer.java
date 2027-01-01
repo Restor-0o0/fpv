@@ -23,6 +23,7 @@ public class RoverRenderer<T extends net.minecraft.world.entity.Entity & RoverUn
     };
 
     private final ItemStack chassisStack;
+    private final ItemStack courierStack;
     private final ItemStack trackedHullStack;
     private final ItemStack boatHullStack;
     private final ItemStack wheelStack;
@@ -51,6 +52,7 @@ public class RoverRenderer<T extends net.minecraft.world.entity.Entity & RoverUn
     public RoverRenderer(EntityRendererProvider.Context ctx) {
         super(ctx);
         this.chassisStack = new ItemStack(ModItems.ROVER_CHASSIS.get());
+        this.courierStack = new ItemStack(ModItems.ROVER_COURIER.get());
         this.trackedHullStack = new ItemStack(ModItems.ROVER_TRACKED.get());
         this.boatHullStack = new ItemStack(ModItems.DRONE_BOAT.get());
         this.wheelStack = new ItemStack(ModItems.ROVER_WHEEL.get());
@@ -142,9 +144,20 @@ public class RoverRenderer<T extends net.minecraft.world.entity.Entity & RoverUn
         float roll = entity.getBodyRoll();
         if (Math.abs(pitch) > 0.01f) poseStack.mulPose(Axis.XP.rotationDegrees(pitch));
         if (Math.abs(roll) > 0.01f) poseStack.mulPose(Axis.ZP.rotationDegrees(roll));
-        Minecraft.getInstance().getItemRenderer().renderStatic(
-            entity.isBoat() ? boatHullStack : entity.isTracked() ? trackedHullStack : chassisStack,
-            ItemDisplayContext.NONE, packedLight, OverlayTexture.NO_OVERLAY, poseStack, buffer, null, 0);
+        boolean courierBody = !entity.isBoat() && !entity.isTracked();
+        if (courierBody) {
+            poseStack.pushPose();
+            poseStack.translate(0f, 0.096f, 0f);
+            Minecraft.getInstance().getItemRenderer().renderStatic(courierStack,
+                ItemDisplayContext.NONE, packedLight, OverlayTexture.NO_OVERLAY, poseStack, buffer, null, 0);
+            poseStack.popPose();
+        } else {
+            Minecraft.getInstance().getItemRenderer().renderStatic(
+                entity.isBoat() ? boatHullStack : trackedHullStack,
+                ItemDisplayContext.NONE, packedLight, OverlayTexture.NO_OVERLAY, poseStack, buffer, null, 0);
+        }
+        poseStack.pushPose();
+        if (courierBody) poseStack.translate(0f, 0.35f, 0f);
         boolean hasModule = entity.hasCargoModule();
         if (hasModule) {
             Minecraft.getInstance().getItemRenderer().renderStatic(basketStack, ItemDisplayContext.NONE,
@@ -334,11 +347,11 @@ public class RoverRenderer<T extends net.minecraft.world.entity.Entity & RoverUn
                 }
             }
         }
-        if (showMastAssembly) {
+        if (showMastAssembly && !courierBody) {
             Minecraft.getInstance().getItemRenderer().renderStatic(mastStack, ItemDisplayContext.NONE,
                 packedLight, OverlayTexture.NO_OVERLAY, poseStack, buffer, null, 0);
         }
-        if (showMastAssembly) {
+        if (showMastAssembly && !courierBody) {
             float camYaw = entity.getCamYaw();
             float camPitch = entity.getCamPitch();
             if (org.restor.droneage.assembly.CameraViewState.isExternal()) {
@@ -543,8 +556,9 @@ public class RoverRenderer<T extends net.minecraft.world.entity.Entity & RoverUn
             }
         }
         poseStack.popPose();
+        poseStack.popPose();
 
-        if (!entity.isTracked() && !entity.isBoat()) {
+        if (!courierBody && !entity.isTracked() && !entity.isBoat()) {
             for (float[] w : WHEELS) {
                 float spin = w[0] < 0f ? entity.getLeftWheelSpinDegrees(partialTick)
                                        : entity.getRightWheelSpinDegrees(partialTick);

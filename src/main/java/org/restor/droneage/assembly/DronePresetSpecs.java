@@ -108,6 +108,10 @@ public final class DronePresetSpecs {
             CAMERA_WIDE, MODULE_STORAGE, null, List.of(), FIRMWARE_COURIER),
         new Build("farmer_quad", FRAME_HEXA_6INCH, MOTOR_2306_1700, PROP_5X4X3, BATTERY_6S_3000,
             CAMERA_WIDE, MODULE_SPRAYER, null, List.of(), FIRMWARE_FARMER),
+        new Build("agri_octo_10", FRAME_AGRI_OCTO, MOTOR_3115_900, PROP_5X4X2, BATTERY_6S_5000,
+            CAMERA_WIDE, MODULE_SPRAYER, null, List.of(), FIRMWARE_FARMER),
+        new Build("cargo_octo_10", FRAME_AGRI_OCTO, MOTOR_3115_900, PROP_5X4X2, BATTERY_6S_5000,
+            CAMERA_WIDE, MODULE_STORAGE, null, List.of(), FIRMWARE_COURIER),
         new Build("miner_quad", FRAME_OCTO_8INCH, MOTOR_3115_900, PROP_5X4X2, BATTERY_6S_3000,
             CAMERA_STANDARD, MODULE_DRILL, null, List.of(), FIRMWARE_MINER),
 

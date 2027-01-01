@@ -66,8 +66,11 @@ public class ModRenderers {
         event.registerBlockEntityRenderer(org.restor.droneage.block.entity.ModBlockEntities.PARTS_PILE.get(),
             PartsPileRenderer::new);
         event.registerEntityRenderer(ModEntities.ROBOT_DOG.get(),
-            ctx -> new RobotRenderer<>(ctx, org.restor.droneage.item.ModItems.ROBOT_DOG.get(), 1.05f));
+            ctx -> new RobotRenderer<>(ctx, org.restor.droneage.item.ModItems.ROBOT_DOG.get(),
+                org.restor.droneage.item.ModItems.ROBOT_DOG_BODY.get(),
+                org.restor.droneage.item.ModItems.ROBOT_DOG_LEG_UPPER.get(),
+                org.restor.droneage.item.ModItems.ROBOT_DOG_LEG_LOWER.get(), 1.0f));
         event.registerEntityRenderer(ModEntities.HUMANOID.get(),
-            ctx -> new RobotRenderer<>(ctx, org.restor.droneage.item.ModItems.HUMANOID.get(), 1.85f));
+            ctx -> new RobotRenderer<>(ctx, org.restor.droneage.item.ModItems.HUMANOID.get(), 1.8f));
     }
 }

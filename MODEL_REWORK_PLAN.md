@@ -253,3 +253,13 @@
 - Новые дроны собраны из готовых Blockbench-деталей: delivery = assembled_drone_hexa + грузовой ящик/шасси; agri = assembled_drone_octo + module_sprayer; vtol = plane_glider + 4× motor_2207_2450kv + prop_5x4x3; surveillance = plane_scout + camera_standard; cargo_lifter = assembled_drone_octo + тяжёлый ящик.
 - rover_courier — новый шестиколёсный Blockbench-ровер (белый корпус, синяя крышка, лидар, экран); rover_farmer/miner — rover_4x4 + Blockbench-навески (штанги/бур).
 - Внешние OBJ/MTL/PNG-производные для этих 10 моделей удалены из jar; bbmodels пересобраны в json_item/*.bbmodel.
+
+## Ревизия 4 (по замечаниям 02.01.2027)
+- Удалены 5 отдельных предметов-дронов (`delivery_drone`, `agri_drone`, `vtol_drone`, `surveillance_drone`, `cargo_lifter_drone`) — из ModItems, творческой вкладки, lang, моделей и текстур; вместо них пресеты через существующую систему сборки.
+- Добавлена большая рама Blockbench `frame_agri_octo` (10" Agro Octo: 8 моторов, интегрированный бак, штанги с форсунками, шасси) + рецепт/тег/локализация/иконка; FrameSpecs, DroneVisual, ComponentCatalog, ModComponents, творческая вкладка.
+- Добавлены пресеты `agri_octo_10` (распылитель + прошивка фермера) и `cargo_octo_10` (грузовой отсек + прошивка курьера) в DronePresetSpecs; тест количества пресетов обновлён 26→28.
+- `RoverRenderer`: для колёсных роверов теперь рисуется Blockbench-кузов `rover_courier` (белый корпус, синяя крышка, лидар, 6 колёс), старые 4 колеса/мачта/камера скрыты для него; навески подняты на новую палубу. Проверено в игре — спавнится ровер в стиле Яндекс-ровера.
+- `robot_dog` пересобран в стиле Spot: продолговатый жёлтый корпус с чёрными панелями, 4 ноги с углом колена ~130–150°; добавлены скрытые Blockbench-части `robot_dog_body`, `robot_dog_leg_upper`, `robot_dog_leg_lower` и процедурная анимация ног в `RobotRenderer` при ходьбе (2 сегмента на ногу, диагональные фазы).
+- `humanoid` пересобран в стиле Unitree G1: серебристая броня, тёмные суставы, чёрные перчатки/ботинки, безликая голова с чёрной маской и светящимся циановым кольцом-визором.
+- Исправлен подъём моделей в `RobotRenderer`: сдвиг 0.5 применяется в масштабе модели (0.5*scale), ноги стоят на y=0.
+- Проверка: `gradlew test --offline` и `gradlew build --offline` — BUILD SUCCESSFUL; игра запущена напрямую через Java (TLauncher завис на обновлении), лог без ошибок моделей droneage; в игре проверены ровер, гуманоид, новая рама и пресеты.

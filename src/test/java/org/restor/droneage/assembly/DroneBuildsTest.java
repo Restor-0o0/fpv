@@ -43,7 +43,7 @@ class DroneBuildsTest {
 
     @Test
     void thePresetTableIsTheOneTheCreativeTabShows() {
-        assertEquals(26, DronePresetSpecs.ALL.size());
+        assertEquals(28, DronePresetSpecs.ALL.size());
         for (DronePresetSpecs.Build build : everyBuild()) {
             assertNotNull(build.spec(), build.id() + " has no frame layout");
             assertNotNull(build.frame(), build.id());

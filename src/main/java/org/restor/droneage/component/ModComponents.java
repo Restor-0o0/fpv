@@ -47,6 +47,8 @@ public class ModComponents {
         ComponentCatalog.FRAME_HEXA_6INCH, FrameItem::new);
     public static final DeferredHolder<Item, Item> FRAME_OCTO_8INCH = component("frame_octo_8inch",
         ComponentCatalog.FRAME_OCTO_8INCH, FrameItem::new);
+    public static final DeferredHolder<Item, Item> FRAME_AGRI_OCTO = component("frame_agri_octo",
+        ComponentCatalog.FRAME_AGRI_OCTO, FrameItem::new);
 
     // Fixed-wing airframes: same slots as a quad, but they need plane motors and props.
     public static final DeferredHolder<Item, Item> PLANE_FRAME_TRAINER = component("plane_frame_trainer",

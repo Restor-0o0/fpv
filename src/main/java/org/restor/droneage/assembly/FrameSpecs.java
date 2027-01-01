@@ -148,6 +148,22 @@ public final class FrameSpecs {
 
     // --- Самолётные рамы. Мотор один; его точка совпадает с местом винта в модели. ---
 
+    public static final FrameSpec FRAME_AGRI_OCTO = new FrameSpec(8, List.of(
+        MountPoint.fromBlockbench(13.35f, 8.5f, 2.65f),
+        MountPoint.fromBlockbench(2.65f, 8.5f, 2.65f),
+        MountPoint.fromBlockbench(15.55f, 8.5f, 8f),
+        MountPoint.fromBlockbench(0.45f, 8.5f, 8f),
+        MountPoint.fromBlockbench(13.35f, 8.5f, 13.35f),
+        MountPoint.fromBlockbench(2.65f, 8.5f, 13.35f),
+        MountPoint.fromBlockbench(8f, 8.5f, 15.55f),
+        MountPoint.fromBlockbench(8f, 8.5f, 0.45f)),
+        MountPoint.fromBlockbench(8f, 12.25f, 8f),
+        MountPoint.fromBlockbench(8f, 6.55f, 6.60f),
+        MountPoint.fromBlockbench(8f, 7.1f, 8f),
+        0.95f,
+        FrameKind.MULTIROTOR,
+        FrameTuning.rotor(0.68f, 0.82f, 1.25f, 1.45f, 12.0f));
+
     public static final FrameSpec PLANE_TRAINER = plane(
         MountPoint.fromBlockbench(8f, 8f, 11.0f),
         MountPoint.fromBlockbench(8f, 7.55f, 7.0f),
@@ -268,6 +284,7 @@ public final class FrameSpecs {
         BY_STATS.put(ComponentCatalog.FRAME_INTERCEPTOR, FRAME_INTERCEPTOR);
         BY_STATS.put(ComponentCatalog.FRAME_HEXA_6INCH, FRAME_HEXA_6INCH);
         BY_STATS.put(ComponentCatalog.FRAME_OCTO_8INCH, FRAME_OCTO_8INCH);
+        BY_STATS.put(ComponentCatalog.FRAME_AGRI_OCTO, FRAME_AGRI_OCTO);
         BY_STATS.put(ComponentCatalog.PLANE_FRAME_TRAINER, PLANE_TRAINER);
         BY_STATS.put(ComponentCatalog.PLANE_FRAME_DELTA, PLANE_DELTA);
         BY_STATS.put(ComponentCatalog.PLANE_FRAME_GLIDER, PLANE_GLIDER);

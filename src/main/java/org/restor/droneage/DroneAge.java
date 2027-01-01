@@ -64,11 +64,6 @@ public class DroneAge {
                 output.accept(ModItems.ROVER_CAMERA.get());
                 output.accept(ModItems.ROVER_MAST.get());
                 output.accept(ModItems.ROVER_CARGO_BASKET.get());
-                output.accept(ModItems.DELIVERY_DRONE.get());
-                output.accept(ModItems.AGRI_DRONE.get());
-                output.accept(ModItems.VTOL_DRONE.get());
-                output.accept(ModItems.SURVEILLANCE_DRONE.get());
-                output.accept(ModItems.CARGO_LIFTER_DRONE.get());
             })
             .build());
 
@@ -85,6 +80,7 @@ public class DroneAge {
                 output.accept(ModComponents.FRAME_TOOTHPICK.get());
                 output.accept(ModComponents.FRAME_HEXA_6INCH.get());
                 output.accept(ModComponents.FRAME_OCTO_8INCH.get());
+                output.accept(ModComponents.FRAME_AGRI_OCTO.get());
                 output.accept(ModComponents.FRAME_INTERCEPTOR.get());
                 output.accept(ModComponents.PLANE_FRAME_TRAINER.get());
                 output.accept(ModComponents.PLANE_FRAME_DELTA.get());
