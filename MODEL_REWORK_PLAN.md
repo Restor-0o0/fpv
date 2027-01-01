@@ -110,7 +110,7 @@
 - [x] 1.3 `assembled_drone_whoop`, `assembled_drone_whoop75`, `assembled_drone_cinewhoop` —
       микро/кино-дроны с защитными каналами (ducts), камера, батарея.
 - [x] 1.4 `assembled_drone_toothpick` + `frame_toothpick` — лёгкий 3" toothpick.
-- [ ] 1.5 `assembled_drone_hexa` + `frame_hexa_6inch` — гексакоптер.
+- [x] 1.5 `assembled_drone_hexa` + `frame_hexa_6inch` — гексакоптер.
 - [ ] 1.6 `assembled_drone_octo` + `frame_octo_8inch` — октокоптер/тяжёлый подъём.
 - [ ] 1.7 `assembled_drone_interceptor` + `frame_interceptor` — перехватчик (аэродинамичный
       обтекатель, антенна, камера).
