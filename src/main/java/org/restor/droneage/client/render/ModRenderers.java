@@ -68,6 +68,6 @@ public class ModRenderers {
         event.registerEntityRenderer(ModEntities.ROBOT_DOG.get(),
             ctx -> new RobotRenderer<>(ctx, org.restor.droneage.item.ModItems.ROBOT_DOG.get(), 0.85f));
         event.registerEntityRenderer(ModEntities.HUMANOID.get(),
-            ctx -> new RobotRenderer<>(ctx, org.restor.droneage.item.ModItems.HUMANOID.get(), 1.6f));
+            ctx -> new RobotRenderer<>(ctx, org.restor.droneage.item.ModItems.HUMANOID.get(), 1.85f));
     }
 }
