@@ -15,6 +15,14 @@ import org.restor.droneage.item.ModItems;
 
 public class RoverRenderer<T extends net.minecraft.world.entity.Entity & RoverUnit> extends EntityRenderer<T> {
     private static final float SCALE = 1.65f;
+    private static final float COURIER_LIFT = 0.13f;
+    private static final float LID_HINGE_Y = 8.42f;
+    private static final float LID_HINGE_Z = 3.0f;
+    private static final float[][] COURIER_WHEELS = {
+        {3.45f, 1.87f, 3.7f, -1f}, {12.55f, 1.87f, 3.7f, 1f},
+        {3.45f, 1.87f, 7.8f, -1f}, {12.55f, 1.87f, 7.8f, 1f},
+        {3.45f, 1.87f, 11.9f, -1f}, {12.55f, 1.87f, 11.9f, 1f},
+    };
     private static final float[][] WHEELS = {
         { -6.2f, -3.0f, -4.0f, 1f },
         {  6.2f, -3.0f, -4.0f, 1f },
@@ -25,6 +33,7 @@ public class RoverRenderer<T extends net.minecraft.world.entity.Entity & RoverUn
     private final ItemStack chassisStack;
     private final ItemStack courierStack;
     private final ItemStack lidStack;
+    private final ItemStack courierWheelStack;
     private static final java.util.Map<Integer, Float> LID_OPEN = new java.util.concurrent.ConcurrentHashMap<>();
     private final ItemStack trackedHullStack;
     private final ItemStack boatHullStack;
@@ -54,8 +63,9 @@ public class RoverRenderer<T extends net.minecraft.world.entity.Entity & RoverUn
     public RoverRenderer(EntityRendererProvider.Context ctx) {
         super(ctx);
         this.chassisStack = new ItemStack(ModItems.ROVER_CHASSIS.get());
-        this.courierStack = new ItemStack(ModItems.ROVER_COURIER.get());
+        this.courierStack = new ItemStack(ModItems.ROVER_COURIER_BODY.get());
         this.lidStack = new ItemStack(ModItems.ROVER_LID.get());
+        this.courierWheelStack = new ItemStack(ModItems.ROVER_COURIER_WHEEL.get());
         this.trackedHullStack = new ItemStack(ModItems.ROVER_TRACKED.get());
         this.boatHullStack = new ItemStack(ModItems.DRONE_BOAT.get());
         this.wheelStack = new ItemStack(ModItems.ROVER_WHEEL.get());
@@ -136,9 +146,11 @@ public class RoverRenderer<T extends net.minecraft.world.entity.Entity & RoverUn
         // Camera-relative position the dispatcher placed the entity at (before our model transforms).
         org.joml.Vector4f entryBase = new org.joml.Vector4f(0.0f, 0.0f, 0.0f, 1.0f);
         poseStack.last().pose().transform(entryBase);
+        boolean courierBody = !entity.isBoat() && !entity.isTracked();
         poseStack.pushPose();
         poseStack.translate(0, entity.getBbHeight() / 2.0 + (entity.isBoat() ? 0.25 : 0.0), 0);
-        poseStack.mulPose(Axis.YP.rotationDegrees(180f - y));
+        // Blockbench courier model is authored facing +Z (south); other hulls follow vanilla -Z.
+        poseStack.mulPose(Axis.YP.rotationDegrees(courierBody ? -y : 180f - y));
         float scale = entity.modelScale();
         poseStack.scale(scale, scale, scale);
 
@@ -147,7 +159,6 @@ public class RoverRenderer<T extends net.minecraft.world.entity.Entity & RoverUn
         float roll = entity.getBodyRoll();
         if (Math.abs(pitch) > 0.01f) poseStack.mulPose(Axis.XP.rotationDegrees(pitch));
         if (Math.abs(roll) > 0.01f) poseStack.mulPose(Axis.ZP.rotationDegrees(roll));
-        boolean courierBody = !entity.isBoat() && !entity.isTracked();
         if (courierBody) {
             float lidTarget = (mc.player != null
                 && mc.player.containerMenu instanceof org.restor.droneage.menu.RoverCargoMenu menu
@@ -157,13 +168,26 @@ public class RoverRenderer<T extends net.minecraft.world.entity.Entity & RoverUn
             if (Math.abs(lidTarget - lid) < 0.002f) lid = lidTarget;
             LID_OPEN.put(entity.getId(), lid);
             poseStack.pushPose();
-            poseStack.translate(0f, 0.123f, 0f);
+            poseStack.translate(0f, COURIER_LIFT, 0f);
             Minecraft.getInstance().getItemRenderer().renderStatic(courierStack,
                 ItemDisplayContext.NONE, packedLight, OverlayTexture.NO_OVERLAY, poseStack, buffer, null, 0);
-            poseStack.translate(0f, (10.62f - 8f) / 16f, (3.0f - 8f) / 16f);
+            float spinL = entity.getLeftWheelSpinDegrees(partialTick);
+            float spinR = entity.getRightWheelSpinDegrees(partialTick);
+            for (float[] w : COURIER_WHEELS) {
+                float spin = w[3] < 0f ? spinL : spinR;
+                poseStack.pushPose();
+                poseStack.translate((w[0] - 8f) / 16f, (w[1] - 8f) / 16f, (w[2] - 8f) / 16f);
+                if (Math.abs(spin) > 0.01f) poseStack.mulPose(Axis.XP.rotationDegrees(spin));
+                Minecraft.getInstance().getItemRenderer().renderStatic(courierWheelStack,
+                    ItemDisplayContext.NONE, packedLight, OverlayTexture.NO_OVERLAY, poseStack, buffer, null, 0);
+                poseStack.popPose();
+            }
+            poseStack.pushPose();
+            poseStack.translate(0f, (LID_HINGE_Y - 8f) / 16f, (LID_HINGE_Z - 8f) / 16f);
             poseStack.mulPose(Axis.XP.rotationDegrees(-82f * lid));
             Minecraft.getInstance().getItemRenderer().renderStatic(lidStack,
                 ItemDisplayContext.NONE, packedLight, OverlayTexture.NO_OVERLAY, poseStack, buffer, null, 0);
+            poseStack.popPose();
             poseStack.popPose();
         } else {
             Minecraft.getInstance().getItemRenderer().renderStatic(
@@ -171,8 +195,7 @@ public class RoverRenderer<T extends net.minecraft.world.entity.Entity & RoverUn
                 ItemDisplayContext.NONE, packedLight, OverlayTexture.NO_OVERLAY, poseStack, buffer, null, 0);
         }
         poseStack.pushPose();
-        if (courierBody) poseStack.translate(0f, 0.35f, 0f);
-        boolean hasModule = entity.hasCargoModule();
+        boolean hasModule = !courierBody && entity.hasCargoModule();
         if (hasModule) {
             Minecraft.getInstance().getItemRenderer().renderStatic(basketStack, ItemDisplayContext.NONE,
                 packedLight, OverlayTexture.NO_OVERLAY, poseStack, buffer, null, 0);
@@ -185,7 +208,7 @@ public class RoverRenderer<T extends net.minecraft.world.entity.Entity & RoverUn
         // nose-up, the long MLRS pack turns on its fixed deck stand, warheads keep their rack.
         // OBJ module vertices are centred on the model origin, while ItemRenderer shifts every
         // item by -0.5 block (block-model convention): add +0.5 in item space after scaling.
-        {
+        if (!courierBody) {
             boolean boat = entity.isBoat();
             boolean tracked = entity.isTracked();
             float hullDeck = boat ? -0.08125f : tracked ? 0.034f : -0.02375f;

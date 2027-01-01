@@ -147,7 +147,7 @@ public class RoverEntity extends Entity implements Pilotable, MenuProvider, Dron
     public static final int SLOT_COUNT = SLOT_WEAPON_2 + 1;
     public static final int CONTAINER_SLOTS = 4;
     public static final int CHEST_INV_SIZE = 27;
-    public static final int BUILTIN_CARGO_SLOTS = 12;
+    public static final int BUILTIN_CARGO_SLOTS = CHEST_INV_SIZE;
     private final SimpleContainer[] slotItems = new SimpleContainer[SLOT_COUNT];
     private final SimpleContainer[] slotInventories = {
         new SimpleContainer(CHEST_INV_SIZE), new SimpleContainer(CHEST_INV_SIZE),
@@ -774,8 +774,29 @@ public class RoverEntity extends Entity implements Pilotable, MenuProvider, Dron
 
     @Override
     public InteractionResult interact(Player player, InteractionHand hand) {
-        if (org.restor.droneage.item.RcLink.tryBindCraft(player, hand, this)) return net.minecraft.world.InteractionResult.sidedSuccess(player.level().isClientSide);
         ItemStack heldAtUse = player.getItemInHand(hand);
+        if (handleTransmitterUse(player, heldAtUse)) {
+            return net.minecraft.world.InteractionResult.sidedSuccess(player.level().isClientSide);
+        }
+        if (isMobileChest()) {
+            org.restor.droneage.entity.CarriedCargoEntity carriedChest = org.restor.droneage.entity.CargoCarry.findCarried(player);
+            if (carriedChest != null) {
+                if (!level().isClientSide && player instanceof ServerPlayer sp) {
+                    org.restor.droneage.entity.CargoCarry.putIntoRover(this, carriedChest, sp);
+                }
+                return InteractionResult.sidedSuccess(level().isClientSide);
+            }
+            if (player.isSecondaryUseActive()) {
+                if (!level().isClientSide() && player instanceof ServerPlayer sp) openCargoMenu(sp);
+                return InteractionResult.sidedSuccess(level().isClientSide());
+            }
+            if (!level().isClientSide() && player instanceof ServerPlayer sp) claimOwner(sp);
+            if (!level().isClientSide() && !hasPassenger(player)) {
+                if (player instanceof ServerPlayer sp && !mountPilot(sp)) return InteractionResult.PASS;
+                return InteractionResult.SUCCESS;
+            }
+            return InteractionResult.PASS;
+        }
         if (heldAtUse.getItem() instanceof org.restor.droneage.item.RouteTabletItem tablet) {
             if (!level().isClientSide() && player instanceof ServerPlayer sp) tablet.assignToCraft(sp, this, heldAtUse);
             return InteractionResult.sidedSuccess(level().isClientSide());
@@ -1293,6 +1314,29 @@ public class RoverEntity extends Entity implements Pilotable, MenuProvider, Dron
     public SimpleContainer slotItemContainer(int index) { return slotItems[index]; }
     public SimpleContainer slotInventory(int index) { return slotInventories[index]; }
     public SimpleContainer builtinCargo() { return builtinCargo; }
+    @Override public boolean isMobileChest() {
+        return !isTracked() && !isBoat() && moduleType() == null
+            && !entityData.get(DATA_HAS_MODULE) && !entityData.get(DATA_HAS_COMBAT)
+            && !entityData.get(DATA_HAS_MINE);
+    }
+    private boolean handleTransmitterUse(Player player, ItemStack held) {
+        if (!org.restor.droneage.item.RcLink.isTransmitter(held)) return false;
+        if (!level().isClientSide() && player instanceof ServerPlayer sp) {
+            boolean boundHere = getUUID().equals(org.restor.droneage.item.RcLink.boundId(held));
+            if (player.isSecondaryUseActive() || !boundHere) {
+                org.restor.droneage.item.RcLink.toggleBinding(sp, held, this);
+            } else if (isRemotePilot(sp)) {
+                endRemoteControl();
+                sp.displayClientMessage(Component.translatable("msg.droneage.tx_link_closed"), true);
+            } else if (hasRemotePilot()) {
+                sp.displayClientMessage(Component.translatable("msg.droneage.tx_busy"), true);
+            } else {
+                beginRemoteControl(sp);
+                sp.displayClientMessage(Component.translatable("msg.droneage.tx_link_los"), true);
+            }
+        }
+        return true;
+    }
     public boolean hasCargoModule() { return entityData.get(DATA_HAS_MODULE); }
     public boolean hasCombatModule() { return entityData.get(DATA_HAS_COMBAT); }
     public boolean hasMineModule() { return entityData.get(DATA_HAS_MINE); }
@@ -2215,7 +2259,7 @@ public class RoverEntity extends Entity implements Pilotable, MenuProvider, Dron
 
     @Override
     public Component getDisplayName() {
-        return Component.translatable("container.droneage.rover_cargo");
+        return Component.translatable(isMobileChest() ? "container.droneage.rover_chest" : "container.droneage.rover_cargo");
     }
 
     @Nullable
@@ -2358,12 +2402,23 @@ public class RoverEntity extends Entity implements Pilotable, MenuProvider, Dron
             return;
         }
         double yawRad = Math.toRadians(getYRot());
-        double ox = (CAMERA_MODEL_X - 8.0) / 16.0 * modelScale();
-        double oz = (CAMERA_MODEL_Z - 8.0) / 16.0 * modelScale();
-        double x = getX() - ox * Math.cos(yawRad) + oz * Math.sin(yawRad);
-        double z = getZ() - ox * Math.sin(yawRad) - oz * Math.cos(yawRad);
-        double eyeY = getY() + getBbHeight() * 0.5
-            + (CAMERA_MODEL_Y - 8.0) / 16.0 * modelScale();
+        double x, z, eyeY;
+        if (isMobileChest()) {
+            double s = modelScale() / 16.0;
+            double ox = (8.0 - 8.0) * s;
+            double oz = (13.25 - 8.0) * s;
+            x = getX() + ox * Math.cos(yawRad) - oz * Math.sin(yawRad);
+            z = getZ() + ox * Math.sin(yawRad) + oz * Math.cos(yawRad);
+            eyeY = getY() + getBbHeight() * 0.5
+                + modelScale() * (0.13 + (7.4 - 8.0) / 16.0);
+        } else {
+            double ox = (CAMERA_MODEL_X - 8.0) / 16.0 * modelScale();
+            double oz = (CAMERA_MODEL_Z - 8.0) / 16.0 * modelScale();
+            x = getX() - ox * Math.cos(yawRad) + oz * Math.sin(yawRad);
+            z = getZ() - ox * Math.sin(yawRad) - oz * Math.cos(yawRad);
+            eyeY = getY() + getBbHeight() * 0.5
+                + (CAMERA_MODEL_Y - 8.0) / 16.0 * modelScale();
+        }
         moveFunction.accept(passenger, x, eyeY - passenger.getEyeHeight(), z);
     }
 

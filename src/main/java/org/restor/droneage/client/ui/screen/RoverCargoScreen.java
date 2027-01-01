@@ -17,8 +17,13 @@ public class RoverCargoScreen extends AbstractContainerScreen<RoverCargoMenu> {
 
     public RoverCargoScreen(RoverCargoMenu menu, Inventory inv, Component title) {
         super(menu, inv, title);
-        this.imageWidth = 232;
-        this.imageHeight = 282;
+        if (menu.isMobileChest()) {
+            this.imageWidth = 196;
+            this.imageHeight = 196;
+        } else {
+            this.imageWidth = 232;
+            this.imageHeight = 282;
+        }
     }
 
     @Override
@@ -27,7 +32,7 @@ public class RoverCargoScreen extends AbstractContainerScreen<RoverCargoMenu> {
         this.titleLabelX = 8;
         this.titleLabelY = 7;
         this.inventoryLabelX = 13;
-        this.inventoryLabelY = 192;
+        this.inventoryLabelY = menu.isMobileChest() ? 92 : 192;
     }
 
     private int arrowX(int index) { return leftPos + menu.slots.get(index).x + 18; }
@@ -49,6 +54,16 @@ public class RoverCargoScreen extends AbstractContainerScreen<RoverCargoMenu> {
     @Override
     protected void renderBg(GuiGraphics g, float partialTick, int mouseX, int mouseY) {
         int x = leftPos, y = topPos;
+        if (menu.isMobileChest()) {
+            GuiPanels.panel(g, x, y, imageWidth, imageHeight);
+            GuiPanels.inset(g, x + 6, y + 20, imageWidth - 12, 68, 0xFF24242D);
+            GuiPanels.inset(g, x + 4, y + 102, imageWidth - 8, 88, 0xFF2A2A33);
+            for (int i = 0; i < menu.slots.size(); i++) {
+                var slot = menu.slots.get(i);
+                GuiPanels.slot(g, x + slot.x, y + slot.y, i < RoverCargoMenu.CHEST_SLOTS ? GuiPanels.ACCENT : GuiPanels.SLOT_BORDER);
+            }
+            return;
+        }
         GuiPanels.panel(g, x, y, imageWidth, imageHeight);
         GuiPanels.inset(g, x + 6, y + 16, 86, 86, 0xFF24242D);
         if (menu.hasModule()) GuiPanels.inset(g, x + 96, y + 16, 94, 38, 0xFF24242D);
@@ -93,6 +108,7 @@ public class RoverCargoScreen extends AbstractContainerScreen<RoverCargoMenu> {
     @Override
     protected void renderLabels(GuiGraphics g, int mouseX, int mouseY) {
         super.renderLabels(g, mouseX, mouseY);
+        if (menu.isMobileChest()) return;
         for (int i = 0; i < RoverEntity.CONTAINER_SLOTS; i++) {
             if (!menu.canOpen(i)) continue;
             g.drawString(font, ">", arrowX(i) - leftPos + 4, arrowY(i) - topPos + 4, GuiPanels.SLOT_RESULT, false);
@@ -141,6 +157,7 @@ public class RoverCargoScreen extends AbstractContainerScreen<RoverCargoMenu> {
 
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        if (menu.isMobileChest()) return super.mouseClicked(mouseX, mouseY, button);
         if (button == 0 || button == 1) {
             if (button == 0 && menu.hasFirmware()
                 && isHovering(aiLabelX(), aiLabelY() - 2, aiLabelWidth() + 6, 14, (int) mouseX, (int) mouseY)) {

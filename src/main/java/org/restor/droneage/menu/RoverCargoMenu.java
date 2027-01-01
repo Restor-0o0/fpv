@@ -28,9 +28,11 @@ public class RoverCargoMenu extends AbstractContainerMenu {
     public static final int AMMO_SLOT_END = AMMO_SLOT + AMMO_SLOT_COUNT;
     public static final int ROCKET_SLOT = RoverEntity.SLOT_COUNT;
     public static final int BUILTIN_START = ROCKET_SLOT + 1;
-    public static final int BUILTIN_COUNT = RoverEntity.BUILTIN_CARGO_SLOTS;
+    public static final int BUILTIN_COUNT = 12;
     public static final int BUILTIN_SLOT_END = BUILTIN_START + BUILTIN_COUNT;
     public static final int INV_START = BUILTIN_SLOT_END;
+    public static final int CHEST_SLOTS = RoverEntity.CHEST_INV_SIZE;
+    public static final int CHEST_INV_START = CHEST_SLOTS;
     private static final int ROCKET_SLOT_X = 164;
     private static final int ROCKET_SLOT_Y = 126;
 
@@ -51,6 +53,26 @@ public class RoverCargoMenu extends AbstractContainerMenu {
         this.items = new Container[RoverEntity.SLOT_COUNT];
         for (int i = 0; i < RoverEntity.SLOT_COUNT; i++) {
             this.items[i] = rover != null ? rover.slotItemContainer(i) : new SimpleContainer(1);
+        }
+
+        if (isMobileChest()) {
+            SimpleContainer chest = rover != null ? rover.builtinCargo() : null;
+            if (chest != null) {
+                for (int row = 0; row < 3; row++) {
+                    for (int col = 0; col < 9; col++) {
+                        addSlot(new Slot(chest, col + row * 9, 17 + col * 18, 30 + row * 18));
+                    }
+                }
+            }
+            for (int row = 0; row < 3; row++) {
+                for (int col = 0; col < 9; col++) {
+                    addSlot(new Slot(inv, col + row * 9 + 9, 17 + col * 18, 106 + row * 18));
+                }
+            }
+            for (int col = 0; col < 9; col++) {
+                addSlot(new Slot(inv, col, 17 + col * 18, 166));
+            }
+            return;
         }
 
         addSlot(new Slot(items[0], 0, 24, 34) {
@@ -158,6 +180,7 @@ public class RoverCargoMenu extends AbstractContainerMenu {
     }
 
     public RoverUnit rover() { return rover; }
+    public boolean isMobileChest() { return rover != null && rover.isMobileChest(); }
     public boolean isFor(RoverEntity e) { return rover == e; }
     public boolean hasModule() { return rover != null && rover.hasCargoModule(); }
     public boolean hasCombatModule() { return rover != null && rover.hasCombatModule(); }
@@ -285,6 +308,18 @@ public class RoverCargoMenu extends AbstractContainerMenu {
         ItemStack stack = slot.getItem();
         if (stack.isEmpty()) return ItemStack.EMPTY;
         ItemStack copy = stack.copy();
+        if (isMobileChest()) {
+            if (index < CHEST_SLOTS) {
+                if (!moveItemStackTo(stack, CHEST_SLOTS, slots.size(), true)) return ItemStack.EMPTY;
+            } else {
+                if (!moveItemStackTo(stack, 0, CHEST_SLOTS, false)) return ItemStack.EMPTY;
+            }
+            if (stack.isEmpty()) slot.setByPlayer(ItemStack.EMPTY);
+            else slot.setChanged();
+            if (stack.getCount() == copy.getCount()) return ItemStack.EMPTY;
+            slot.onTake(player, stack);
+            return copy;
+        }
         if (index < INV_START) {
             if (!moveItemStackTo(stack, INV_START, slots.size(), true)) return ItemStack.EMPTY;
         } else if (isValidModuleItem(stack)) {

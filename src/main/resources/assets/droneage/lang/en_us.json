@@ -642,7 +642,7 @@
   "tooltip.droneage.tx.bound": "Bound: %s",
   "tooltip.droneage.tx.range": "Range: %s m",
   "tooltip.droneage.tx.unbound": "Not bound - right-click a drone with the transmitter",
-  "tooltip.droneage.tx.usage": "Right-click drone: bind/unbind - Right-click air: control - K: swap camera",
+  "tooltip.droneage.tx.usage": "Right-click a bound rover/drone: control - Right-click an unbound craft: bind - Shift+right-click: unbind - K: swap camera",
   "tooltip.droneage.warhead.carriers": "Fits: %s",
   "tooltip.droneage.warhead.carriers.none": "nothing lifts this yet",
   "tooltip.droneage.warhead.cluster": "Submunitions: %s",
@@ -700,7 +700,7 @@
   "screen.droneage.rover_cargo.module": "Cargo module",
   "item.droneage.rover_cargo_basket": "Rover Cargo Basket",
   "screen.droneage.rover_cargo.no_module": "Chest/module in module slot",
-  "screen.droneage.rover_cargo.module_hint": "Modules: cargo, combat, dual-gun, grenade launcher, mortar, mine layer, drone launcher, rocket pod, warhead, firmware, transmitter",
+  "screen.droneage.rover_cargo.module_hint": "Modules are only available on specialized rovers (farmer, miner, tracked, boat)",
   "screen.droneage.rover_cargo.open_hint": "> LMB opens chests, RMB takes them in hands",
   "hud.droneage.hint_connect": "Connect to drone",
   "item.droneage.module_combat": "Combat Module",
@@ -952,5 +952,6 @@
   "item.droneage.frame_agri_octo": "10-inch Agro Octo Frame",
   "preset.droneage.agri_octo_10": "Agri Octo 10\" (sprayer + farmer firmware)",
   "preset.droneage.cargo_octo_10": "Cargo Octo 10\" (cargo box + courier firmware)",
-  "screen.droneage.rover_cargo.label_builtin": "Built-in cargo hold (12)"
+  "screen.droneage.rover_cargo.label_builtin": "Built-in cargo hold (12)",
+  "container.droneage.rover_chest": "Rover cargo chest (27)"
 }

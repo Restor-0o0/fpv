@@ -187,12 +187,7 @@ public class ModItems {
         RouteTabletItem::new);
 
     public static final DeferredHolder<Item, Item> ROVER_COURIER = ITEMS.register("rover_courier",
-        () -> new RoverItem(new Item.Properties(), ModEntities.ROVER, rover -> {
-            rover.slotItemContainer(org.restor.droneage.entity.RoverEntity.SLOT_MODULE)
-                .setItem(0, new ItemStack(org.restor.droneage.component.ModComponents.MODULE_STORAGE.get()));
-            rover.slotItemContainer(org.restor.droneage.entity.RoverEntity.SLOT_MODULE_AUX)
-                .setItem(0, new ItemStack(org.restor.droneage.component.ModComponents.FIRMWARE_COURIER.get()));
-        }));
+        () -> new RoverItem(new Item.Properties(), ModEntities.ROVER));
 
     // Phase 3 agriculture
     public static final DeferredHolder<Item, Item> ROVER_FARMER = ITEMS.register("rover_farmer",
@@ -230,6 +225,10 @@ public class ModItems {
     public static final DeferredHolder<Item, Item> ROBOT_DOG_LEG_LOWER = ITEMS.register("robot_dog_leg_lower",
         () -> new Item(new Item.Properties()));
     public static final DeferredHolder<Item, Item> ROVER_LID = ITEMS.register("rover_lid",
+        () -> new Item(new Item.Properties()));
+    public static final DeferredHolder<Item, Item> ROVER_COURIER_WHEEL = ITEMS.register("rover_courier_wheel",
+        () -> new Item(new Item.Properties()));
+    public static final DeferredHolder<Item, Item> ROVER_COURIER_BODY = ITEMS.register("rover_courier_body",
         () -> new Item(new Item.Properties()));
 
     // Phase 7 targeting

@@ -642,7 +642,7 @@
   "tooltip.droneage.tx.bound": "Привязан: %s",
   "tooltip.droneage.tx.range": "Дальность: %s м",
   "tooltip.droneage.tx.unbound": "Не привязан — ПКМ пультом по дрону",
-  "tooltip.droneage.tx.usage": "ПКМ по дрону: привязать/отвязать — ПКМ в воздухе: управление — K: сменить камеру",
+  "tooltip.droneage.tx.usage": "ПКМ по привязанному роверу/дрону: управление - ПКМ по непривязанному: привязать - Shift+ПКМ: отвязать - K: сменить камеру",
   "tooltip.droneage.warhead.carriers": "Подходит: %s",
   "tooltip.droneage.warhead.carriers.none": "нечему поднять",
   "tooltip.droneage.warhead.cluster": "Суббоеприпасов: %s",
@@ -700,7 +700,7 @@
   "screen.droneage.rover_cargo.module": "Грузовой модуль",
   "item.droneage.rover_cargo_basket": "Грузовая корзина НРТК",
   "screen.droneage.rover_cargo.no_module": "Сундук/модуль в слот",
-  "screen.droneage.rover_cargo.module_hint": "Модули: грузовой, боевой, спаренный, гранатомётный, миномётный, минный, пусковой дронов, РСЗО, боевая часть, прошивка, передатчик",
+  "screen.droneage.rover_cargo.module_hint": "Модули доступны только на специальных роверах (фермер, шахтёр, гусеничный, катер)",
   "screen.droneage.rover_cargo.open_hint": "> ЛКМ открыть, ПКМ взять в руки",
   "hud.droneage.hint_connect": "Подключиться к дрону",
   "item.droneage.module_combat": "Боевой модуль",
@@ -952,5 +952,6 @@
   "item.droneage.frame_agri_octo": "Агро-окторама 10\"",
   "preset.droneage.agri_octo_10": "Агро-окто 10\" (опрыскиватель + прошивка фермера)",
   "preset.droneage.cargo_octo_10": "Грузовой окто 10\" (грузовой отсек + прошивка курьера)",
-  "screen.droneage.rover_cargo.label_builtin": "Встроенный отсек (12 слотов)"
+  "screen.droneage.rover_cargo.label_builtin": "Встроенный отсек (12 слотов)",
+  "container.droneage.rover_chest": "Грузовой отсек ровера (27)"
 }

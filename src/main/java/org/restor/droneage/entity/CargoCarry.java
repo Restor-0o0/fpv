@@ -77,6 +77,35 @@ public final class CargoCarry {
         if (craft.level().isClientSide()) return false;
         ItemStack stack = cargo.getContainerItem().copy();
         if (stack.isEmpty()) return false;
+        if (rover.isMobileChest() && rover.builtinCargo() != null) {
+            SimpleContainer target = rover.builtinCargo();
+            SimpleContainer simulated = new SimpleContainer(target.getContainerSize());
+            for (int i = 0; i < target.getContainerSize(); i++) {
+                simulated.setItem(i, target.getItem(i).copy());
+            }
+            boolean overflow = false;
+            for (int i = 0; i < cargo.container().getContainerSize(); i++) {
+                ItemStack part = cargo.container().getItem(i);
+                if (part.isEmpty()) continue;
+                ItemStack rest = simulated.addItem(part.copy());
+                if (!rest.isEmpty()) { overflow = true; break; }
+            }
+            if (overflow) {
+                if (player != null) {
+                    player.displayClientMessage(Component.translatable("msg.droneage.cargo_no_space"), true);
+                }
+                return false;
+            }
+            for (int i = 0; i < target.getContainerSize(); i++) {
+                target.setItem(i, simulated.getItem(i).copy());
+            }
+            target.setChanged();
+            cargo.removeSlowdown();
+            cargo.stopRiding();
+            cargo.discard();
+            player.getInventory().placeItemBackInInventory(stack);
+            return true;
+        }
         for (int index = RoverUnit.SLOT_CARGO_0; index <= RoverUnit.SLOT_CARGO_1; index++) {
             if (!rover.isSlotUnlocked(index)) continue;
             if (!rover.slotItemContainer(index).getItem(0).isEmpty()) continue;
