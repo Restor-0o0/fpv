@@ -54,6 +54,8 @@ public class ModularDroneEntity extends DroneEntity {
     private int farmCooldown;
     private int mineCooldown;
     private int scanCooldown;
+    private net.minecraft.core.BlockPos chargerTarget;
+    private int chargerScanCooldown;
 
     public ModularDroneEntity(EntityType<? extends DroneEntity> type, Level level) {
         super(type, level, DroneData.CINEWHOOP);
@@ -537,13 +539,14 @@ sp.openMenu(new net.minecraft.world.SimpleMenuProvider(
             idleFallback();
             return;
         }
+        if (handleBatteryState(org.restor.droneage.ai.DroneState.WORK, false)) return;
         org.restor.droneage.component.ModuleType module = assembly.moduleType();
         if (!org.restor.droneage.agriculture.FieldOperations.isAgriModule(module)) {
             idleFallback();
             return;
         }
         org.restor.droneage.agriculture.FieldRegistry.Field field =
-            org.restor.droneage.agriculture.FieldRegistry.nearest(level(), blockPosition(), 96.0);
+            org.restor.droneage.ai.WorkClaims.nearestField(level(), blockPosition(), 96.0, getUUID());
         if (field == null) {
             idleFallback();
             return;
@@ -564,6 +567,7 @@ sp.openMenu(new net.minecraft.world.SimpleMenuProvider(
                 farmCooldown--;
             } else {
                 farmCooldown = 10;
+                org.restor.droneage.ai.WorkClaims.claimField(level(), field.pos(), getUUID());
                 org.restor.droneage.agriculture.FieldOperations.work(level(), field.pos(), field.radius(),
                     module, org.restor.droneage.agriculture.FarmSupply.of(this), 8);
             }
@@ -581,13 +585,14 @@ sp.openMenu(new net.minecraft.world.SimpleMenuProvider(
             return;
         }
         org.restor.droneage.entity.DroneMode mode = getAutoMode();
+        if (handleBatteryState(org.restor.droneage.ai.DroneState.WORK, false)) return;
         org.restor.droneage.component.ModuleType module = assembly.moduleType();
         if (!org.restor.droneage.mining.MiningOperations.compatible(mode, module)) {
             idleFallback();
             return;
         }
         org.restor.droneage.mining.QuarryRegistry.Site site =
-            org.restor.droneage.mining.QuarryRegistry.nearest(level(), blockPosition(), 96.0);
+            org.restor.droneage.ai.WorkClaims.nearestSite(level(), blockPosition(), 96.0, getUUID());
         if (site == null) {
             idleFallback();
             return;
@@ -632,9 +637,69 @@ sp.openMenu(new net.minecraft.world.SimpleMenuProvider(
             mineCooldown--;
         } else {
             mineCooldown = 10;
+            org.restor.droneage.ai.WorkClaims.claimSite(level(), site.pos(), getUUID());
             org.restor.droneage.mining.MiningOperations.work(level(), site.pos(), site.radius(), site.depth(),
                 mode, module, org.restor.droneage.mining.MineSupply.of(this), 8);
         }
+    }
+
+    /** Phase 6 role state hook: returns true when the worker should yield this tick to battery logic. */
+    private boolean handleBatteryState(org.restor.droneage.ai.DroneState intended, boolean hasCargo) {
+        org.restor.droneage.ai.DroneState state = org.restor.droneage.ai.RoleStateMachine.decide(
+            intended, org.restor.droneage.rules.ServerRule.BATTERY.on() ? battery.getPercentRemaining() : 1f,
+            hasCargo, true, false, true);
+        if (state == org.restor.droneage.ai.DroneState.EMERGENCY_LAND) {
+            idleFallback();
+            return true;
+        }
+        if (state == org.restor.droneage.ai.DroneState.RETURN_BASE) {
+            return returnToBaseTick();
+        }
+        return false;
+    }
+
+    /** Flies to the nearest charging station or dock until its battery recovers above the work threshold. */
+    private boolean returnToBaseTick() {
+        if (battery.getPercentRemaining() >= org.restor.droneage.ai.AiTuning.CHARGED_AGAIN) {
+            chargerTarget = null;
+            return false;
+        }
+        if (chargerTarget == null || chargerScanCooldown-- <= 0) {
+            chargerScanCooldown = org.restor.droneage.ai.AiTuning.CHARGER_SCAN_PERIOD;
+            chargerTarget = findNearestCharger();
+        }
+        if (chargerTarget == null) return false;
+        flightController.armed = true;
+        throttleInput = 0.55f;
+        spoolMotors(throttleInput, 0.05f);
+        Vec3 waypoint = Vec3.atCenterOf(chargerTarget).add(0.0, 2.2, 0.0);
+        Vec3 to = waypoint.subtract(position());
+        double dist = to.length();
+        Vec3 targetVel = dist > 0.05 ? to.scale(Math.min(0.9, dist * 0.22) / dist) : Vec3.ZERO;
+        setDeltaMovement(getDeltaMovement().scale(0.62).add(targetVel.scale(0.38)));
+        setYRot(net.minecraft.util.Mth.wrapDegrees((float) Math.toDegrees(
+            Math.atan2(-(waypoint.x - getX()), waypoint.z - getZ()))));
+        setXRot(0);
+        return true;
+    }
+
+    private net.minecraft.core.BlockPos findNearestCharger() {
+        net.minecraft.core.BlockPos origin = blockPosition();
+        int r = org.restor.droneage.ai.AiTuning.CHARGER_SCAN_RADIUS;
+        net.minecraft.core.BlockPos best = null;
+        double bestD = Double.MAX_VALUE;
+        for (net.minecraft.core.BlockPos pos : net.minecraft.core.BlockPos.betweenClosed(
+            origin.offset(-r, -4, -r), origin.offset(r, 4, r))) {
+            var block = level().getBlockState(pos).getBlock();
+            if (block != org.restor.droneage.block.ModBlocks.CHARGING_STATION.get()
+                && block != org.restor.droneage.block.ModBlocks.DRONE_DOCK.get()) continue;
+            double d = pos.distSqr(origin);
+            if (d < bestD) {
+                bestD = d;
+                best = pos.immutable();
+            }
+        }
+        return best;
     }
 
     /** Autonomous courier leg: fly to the assigned container, load, cross over and unload. */
@@ -647,6 +712,8 @@ sp.openMenu(new net.minecraft.world.SimpleMenuProvider(
             idleFallback();
             return;
         }
+        if (handleBatteryState(org.restor.droneage.ai.DroneState.HAUL,
+            org.restor.droneage.delivery.DeliveryLogic.hasItems(cargo))) return;
         if (!org.restor.droneage.delivery.CourierOrder.hasOrder(this)
             || !org.restor.droneage.delivery.CourierOrder.sameDimension(this)) {
             idleFallback();

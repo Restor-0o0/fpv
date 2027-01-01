@@ -929,5 +929,16 @@
   "msg.droneage.humanoid.hand_right": "Правая рука",
   "msg.droneage.humanoid.hand_left": "Левая рука",
   "msg.droneage.humanoid.cargo": "Грузовой отсек",
-  "screen.droneage.carry.hint": "Руки и грузовой отсек"
+  "screen.droneage.carry.hint": "Руки и грузовой отсек",
+  "msg.droneage.state.idle": "ОЖИДАНИЕ",
+  "msg.droneage.state.dock_charge": "ДОК/ЗАРЯДКА",
+  "msg.droneage.state.travel": "В ПУТИ",
+  "msg.droneage.state.scan": "СКАНИРОВАНИЕ",
+  "msg.droneage.state.work": "РАБОТА",
+  "msg.droneage.state.haul": "ПЕРЕВОЗКА",
+  "msg.droneage.state.return_base": "ВОЗВРАТ НА БАЗУ",
+  "msg.droneage.state.low_battery": "НИЗКИЙ ЗАРЯД",
+  "msg.droneage.state.lost_link": "ПОТЕРЯ СВЯЗИ",
+  "msg.droneage.state.stuck_recovery": "ВЫХОД ИЗ ЗАСТРЯНИЯ",
+  "msg.droneage.state.emergency_land": "АВАРИЙНАЯ ПОСАДКА"
 }

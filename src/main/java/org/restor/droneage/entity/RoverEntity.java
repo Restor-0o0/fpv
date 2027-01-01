@@ -1013,7 +1013,7 @@ public class RoverEntity extends Entity implements Pilotable, MenuProvider, Dron
             return true;
         }
         org.restor.droneage.agriculture.FieldRegistry.Field field =
-            org.restor.droneage.agriculture.FieldRegistry.nearest(level(), blockPosition(), 96.0);
+            org.restor.droneage.ai.WorkClaims.nearestField(level(), blockPosition(), 96.0, getUUID());
         if (field == null) {
             drive(0f, 0f, true);
             return true;
@@ -1035,6 +1035,7 @@ public class RoverEntity extends Entity implements Pilotable, MenuProvider, Dron
             if (farmCooldown > 0) farmCooldown--;
             else {
                 farmCooldown = 10;
+                org.restor.droneage.ai.WorkClaims.claimField(level(), field.pos(), getUUID());
                 org.restor.droneage.agriculture.FieldOperations.work(level(), field.pos(), field.radius(),
                     module, org.restor.droneage.agriculture.FarmSupply.of(this), 8);
             }
@@ -1052,7 +1053,7 @@ public class RoverEntity extends Entity implements Pilotable, MenuProvider, Dron
             return true;
         }
         org.restor.droneage.mining.QuarryRegistry.Site site =
-            org.restor.droneage.mining.QuarryRegistry.nearest(level(), blockPosition(), 96.0);
+            org.restor.droneage.ai.WorkClaims.nearestSite(level(), blockPosition(), 96.0, getUUID());
         if (site == null) {
             drive(0f, 0f, true);
             return true;
@@ -1097,6 +1098,7 @@ public class RoverEntity extends Entity implements Pilotable, MenuProvider, Dron
             } else if (siteCooldown > 0) siteCooldown--;
             else {
                 siteCooldown = 10;
+                org.restor.droneage.ai.WorkClaims.claimSite(level(), site.pos(), getUUID());
                 org.restor.droneage.mining.MiningOperations.work(level(), site.pos(), site.radius(), site.depth(),
                     mode, module, org.restor.droneage.mining.MineSupply.of(this), 8);
             }

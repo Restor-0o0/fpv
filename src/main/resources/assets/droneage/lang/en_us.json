@@ -929,5 +929,16 @@
   "msg.droneage.humanoid.hand_right": "Right hand",
   "msg.droneage.humanoid.hand_left": "Left hand",
   "msg.droneage.humanoid.cargo": "Cargo",
-  "screen.droneage.carry.hint": "Hands and cargo rack"
+  "screen.droneage.carry.hint": "Hands and cargo rack",
+  "msg.droneage.state.idle": "IDLE",
+  "msg.droneage.state.dock_charge": "DOCK/CHARGE",
+  "msg.droneage.state.travel": "TRAVEL",
+  "msg.droneage.state.scan": "SCAN",
+  "msg.droneage.state.work": "WORK",
+  "msg.droneage.state.haul": "HAUL",
+  "msg.droneage.state.return_base": "RETURN TO BASE",
+  "msg.droneage.state.low_battery": "LOW BATTERY",
+  "msg.droneage.state.lost_link": "LOST LINK",
+  "msg.droneage.state.stuck_recovery": "STUCK RECOVERY",
+  "msg.droneage.state.emergency_land": "EMERGENCY LAND"
 }
