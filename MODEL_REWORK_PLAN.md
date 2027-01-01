@@ -246,3 +246,10 @@
 - robot_dog заменён на готовую модель Vinish.dev Robot Dog (CC BY 4.0): белый корпус, тёмные панели, сенсорные головы спереди/сзади, без ушей; масштаб рендерера 1.05.
 - humanoid полностью заменён на Mint.gg Humanoid Robot (CC0): белая броня, тёмные суставы, безликая голова; масштаб 1.85.
 - Исправлено «проваливание сквозь пол»: `RobotRenderer` теперь поднимает модель на 0.5 модельной единицы до масштабирования (ItemRenderer центрирует item-модель по (0.5,0.5,0.5)); ноги/лапы стоят на y=0 сущности.
+
+## Финальная правка: только Blockbench-модели
+- Все переработанные модели переведены на cube JSON + .bbmodel (java_block), без neoforge:obj: robot_dog, humanoid, rover_courier, rover_farmer, rover_miner, delivery_drone, agri_drone, vtol_drone, surveillance_drone, cargo_lifter_drone.
+- robot_dog и humanoid пересобраны заново в Blockbench-стиле (кубовая геометрия, белая броня/тёмные суставы/циановые акценты), ноги на y=0; RobotRenderer поднимает модель на 0.5 ед. (исправлено проваливание).
+- Новые дроны собраны из готовых Blockbench-деталей: delivery = assembled_drone_hexa + грузовой ящик/шасси; agri = assembled_drone_octo + module_sprayer; vtol = plane_glider + 4× motor_2207_2450kv + prop_5x4x3; surveillance = plane_scout + camera_standard; cargo_lifter = assembled_drone_octo + тяжёлый ящик.
+- rover_courier — новый шестиколёсный Blockbench-ровер (белый корпус, синяя крышка, лидар, экран); rover_farmer/miner — rover_4x4 + Blockbench-навески (штанги/бур).
+- Внешние OBJ/MTL/PNG-производные для этих 10 моделей удалены из jar; bbmodels пересобраны в json_item/*.bbmodel.
