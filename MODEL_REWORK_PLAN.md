@@ -202,17 +202,17 @@
 - [x] 5.1 `route_tablet` — планшет с картой, кнопками, антенной, стилусом, бамперами.
 - [x] 5.2 `ore_scanner` — ручной сканер: экран, РЧ-излучатель, рукоятка, курок, антенна.
 - [x] 5.3 `laser_designator` — целеуказатель: оптика, лазерный излучатель, экран, рукоятка.
-- [ ] 5.4 `fpv_goggles` — FPV-очки: два стекла/экрана, антенны, ремень, оголовье.
-- [ ] 5.5 `rc_transmitter`, `rc_transmitter_lr` — пульты: стики, тумблеры, экран, антенна.
-- [ ] 5.6 `drone_card` — карта/жетон дрона (проверить читаемость).
+- [x] 5.4 `fpv_goggles` — FPV-очки: два стекла/экрана, антенны, ремень, оголовье.
+- [x] 5.5 `rc_transmitter`, `rc_transmitter_lr` — пульты: стики, тумблеры, экран, антенна.
+- [x] 5.6 `drone_card` — карта/жетон дрона (проверить читаемость).
 
 ## Этап 6. Батареи, прошивки, комплектующие (ревизия)
-- [ ] 6.1 `battery_1s_300`, `battery_4s_650`, `battery_4s_1300`, `battery_4s_2200`,
+- [x] 6.1 `battery_1s_300`, `battery_4s_650`, `battery_4s_1300`, `battery_4s_2200`,
       `battery_6s_1100`, `battery_6s_3000`, `battery_6s_5000` — свои текстуры, разъёмы, ремни.
-- [ ] 6.2 `firmware_courier`, `firmware_farmer`, `firmware_miner`, `firmware_scout`,
+- [x] 6.2 `firmware_courier`, `firmware_farmer`, `firmware_miner`, `firmware_scout`,
       `firmware_guardian`, `firmware_trader`, `firmware_companion` — микросхема/плата с цветовой
       кодировкой, читаемой в инвентаре.
-- [ ] 6.3 `component_*` (battery, board, camera, frame_quad/hexa/octo, motor, propeller) —
+- [x] 6.3 `component_*` (battery, board, camera, frame_quad/hexa/octo, motor, propeller) —
       согласовать с иконками и моделями дронов.
 
 ## Этап 7. Финальная упаковка
