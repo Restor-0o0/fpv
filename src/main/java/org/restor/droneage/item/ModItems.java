@@ -229,6 +229,8 @@ public class ModItems {
         () -> new Item(new Item.Properties()));
     public static final DeferredHolder<Item, Item> ROBOT_DOG_LEG_LOWER = ITEMS.register("robot_dog_leg_lower",
         () -> new Item(new Item.Properties()));
+    public static final DeferredHolder<Item, Item> ROVER_LID = ITEMS.register("rover_lid",
+        () -> new Item(new Item.Properties()));
 
     // Phase 7 targeting
     public static final DeferredHolder<Item, Item> LASER_DESIGNATOR = ITEMS.register("laser_designator",

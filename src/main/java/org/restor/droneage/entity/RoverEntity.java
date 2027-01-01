@@ -147,12 +147,14 @@ public class RoverEntity extends Entity implements Pilotable, MenuProvider, Dron
     public static final int SLOT_COUNT = SLOT_WEAPON_2 + 1;
     public static final int CONTAINER_SLOTS = 4;
     public static final int CHEST_INV_SIZE = 27;
+    public static final int BUILTIN_CARGO_SLOTS = 12;
     private final SimpleContainer[] slotItems = new SimpleContainer[SLOT_COUNT];
     private final SimpleContainer[] slotInventories = {
         new SimpleContainer(CHEST_INV_SIZE), new SimpleContainer(CHEST_INV_SIZE),
         new SimpleContainer(CHEST_INV_SIZE), new SimpleContainer(CHEST_INV_SIZE)
     };
     private final net.minecraft.world.item.Item[] lastSlotItems = new net.minecraft.world.item.Item[SLOT_COUNT];
+    private final SimpleContainer builtinCargo = new SimpleContainer(BUILTIN_CARGO_SLOTS);
     private final SimpleContainer droneBay = new SimpleContainer(8);
     private boolean agsBeltFilling;
     private double weaponCooldown;
@@ -1290,6 +1292,7 @@ public class RoverEntity extends Entity implements Pilotable, MenuProvider, Dron
 
     public SimpleContainer slotItemContainer(int index) { return slotItems[index]; }
     public SimpleContainer slotInventory(int index) { return slotInventories[index]; }
+    public SimpleContainer builtinCargo() { return builtinCargo; }
     public boolean hasCargoModule() { return entityData.get(DATA_HAS_MODULE); }
     public boolean hasCombatModule() { return entityData.get(DATA_HAS_COMBAT); }
     public boolean hasMineModule() { return entityData.get(DATA_HAS_MINE); }
@@ -2224,6 +2227,10 @@ public class RoverEntity extends Entity implements Pilotable, MenuProvider, Dron
     private void dropCargo() {
         if (level().isClientSide()) return;
         for (int i = 0; i < SLOT_COUNT; i++) dropSlot(i);
+        if (!builtinCargo.isEmpty()) {
+            Containers.dropContents(level(), blockPosition(), builtinCargo);
+            builtinCargo.clearContent();
+        }
         entityData.set(DATA_HAS_MODULE, false);
         entityData.set(DATA_HAS_COMBAT, false);
         entityData.set(DATA_HAS_MINE, false);
@@ -2443,6 +2450,7 @@ public class RoverEntity extends Entity implements Pilotable, MenuProvider, Dron
             lastSlotItems[i] = slotItems[i].getItem(0).getItem();
             if (i <= SLOT_AMMO_END || i == SLOT_WEAPON_2) entityData.set(slotData(i), slotItems[i].getItem(0).copy());
         }
+        builtinCargo.fromTag(tag.getList("BuiltinCargo", net.minecraft.nbt.Tag.TAG_COMPOUND), registryAccess());
         droneBay.fromTag(tag.getList("DroneBay", net.minecraft.nbt.Tag.TAG_COMPOUND), registryAccess());
         ItemStack m0 = slotItems[SLOT_MODULE].getItem(0);
         ItemStack m1 = slotItems[SLOT_MODULE_AUX].getItem(0);
@@ -2489,6 +2497,7 @@ public class RoverEntity extends Entity implements Pilotable, MenuProvider, Dron
                 tag.put("SlotInv" + i, slotInventories[i].createTag(registryAccess()));
             }
         }
+        tag.put("BuiltinCargo", builtinCargo.createTag(registryAccess()));
         tag.put("DroneBay", droneBay.createTag(registryAccess()));
         tag.putInt("AgsAmmo", getAgsAmmo());
         tag.putInt("RocketAmmo", getRocketAmmo());

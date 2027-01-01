@@ -27,7 +27,10 @@ public class RoverCargoMenu extends AbstractContainerMenu {
     public static final int AMMO_SLOT_COUNT = RoverUnit.AMMO_SLOT_COUNT;
     public static final int AMMO_SLOT_END = AMMO_SLOT + AMMO_SLOT_COUNT;
     public static final int ROCKET_SLOT = RoverEntity.SLOT_COUNT;
-    public static final int INV_START = ROCKET_SLOT + 1;
+    public static final int BUILTIN_START = ROCKET_SLOT + 1;
+    public static final int BUILTIN_COUNT = RoverEntity.BUILTIN_CARGO_SLOTS;
+    public static final int BUILTIN_SLOT_END = BUILTIN_START + BUILTIN_COUNT;
+    public static final int INV_START = BUILTIN_SLOT_END;
     private static final int ROCKET_SLOT_X = 164;
     private static final int ROCKET_SLOT_Y = 126;
 
@@ -107,13 +110,20 @@ public class RoverCargoMenu extends AbstractContainerMenu {
             @Override public int getMaxStackSize() { return 16; }
         });
 
+        // Built-in 12-slot rover cargo hold (always available, no module needed).
+        SimpleContainer builtin = rover != null ? rover.builtinCargo() : null;
+        if (builtin != null) {
+            for (int k = 0; k < BUILTIN_COUNT; k++) {
+                addSlot(new Slot(builtin, k, 12 + k * 18, 165));
+            }
+        }
         for (int row = 0; row < 3; row++) {
             for (int col = 0; col < 9; col++) {
-                addSlot(new Slot(inv, col + row * 9 + 9, 17 + col * 18, 166 + row * 18));
+                addSlot(new Slot(inv, col + row * 9 + 9, 17 + col * 18, 204 + row * 18));
             }
         }
         for (int col = 0; col < 9; col++) {
-            addSlot(new Slot(inv, col, 17 + col * 18, 222));
+            addSlot(new Slot(inv, col, 17 + col * 18, 258));
         }
     }
 
@@ -147,6 +157,8 @@ public class RoverCargoMenu extends AbstractContainerMenu {
         return false;
     }
 
+    public RoverUnit rover() { return rover; }
+    public boolean isFor(RoverEntity e) { return rover == e; }
     public boolean hasModule() { return rover != null && rover.hasCargoModule(); }
     public boolean hasCombatModule() { return rover != null && rover.hasCombatModule(); }
     public boolean hasGrenadeLauncherModule() { return rover != null && rover.hasGrenadeLauncherModule(); }
@@ -293,6 +305,8 @@ public class RoverCargoMenu extends AbstractContainerMenu {
             if (!moveItemStackTo(stack, ROCKET_SLOT, ROCKET_SLOT + 1, false)) return ItemStack.EMPTY;
         } else if (hasCombatModule() && isValidAmmo(stack)) {
             if (!moveItemStackTo(stack, AMMO_SLOT, AMMO_SLOT_END, false)) return ItemStack.EMPTY;
+        } else if (rover != null && rover.builtinCargo() != null) {
+            if (!moveItemStackTo(stack, BUILTIN_START, BUILTIN_SLOT_END, false)) return ItemStack.EMPTY;
         } else {
             return ItemStack.EMPTY;
         }

@@ -117,6 +117,7 @@ public interface RoverUnit extends DroneCraft {
     ItemStack getSlotItem(int index);
     SimpleContainer slotItemContainer(int index);
     SimpleContainer slotInventory(int index);
+    default SimpleContainer builtinCargo() { return null; }
     boolean isSlotUnlocked(int index);
     boolean hasOpenableInSlot(int index);
     boolean hasCargoModule();

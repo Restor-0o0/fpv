@@ -951,5 +951,6 @@
   "msg.droneage.robot.limit": "Достигнут лимит роботов для игрока (%s)",
   "item.droneage.frame_agri_octo": "Агро-окторама 10\"",
   "preset.droneage.agri_octo_10": "Агро-окто 10\" (опрыскиватель + прошивка фермера)",
-  "preset.droneage.cargo_octo_10": "Грузовой окто 10\" (грузовой отсек + прошивка курьера)"
+  "preset.droneage.cargo_octo_10": "Грузовой окто 10\" (грузовой отсек + прошивка курьера)",
+  "screen.droneage.rover_cargo.label_builtin": "Встроенный отсек (12 слотов)"
 }

@@ -24,6 +24,8 @@ public class RoverRenderer<T extends net.minecraft.world.entity.Entity & RoverUn
 
     private final ItemStack chassisStack;
     private final ItemStack courierStack;
+    private final ItemStack lidStack;
+    private static final java.util.Map<Integer, Float> LID_OPEN = new java.util.concurrent.ConcurrentHashMap<>();
     private final ItemStack trackedHullStack;
     private final ItemStack boatHullStack;
     private final ItemStack wheelStack;
@@ -53,6 +55,7 @@ public class RoverRenderer<T extends net.minecraft.world.entity.Entity & RoverUn
         super(ctx);
         this.chassisStack = new ItemStack(ModItems.ROVER_CHASSIS.get());
         this.courierStack = new ItemStack(ModItems.ROVER_COURIER.get());
+        this.lidStack = new ItemStack(ModItems.ROVER_LID.get());
         this.trackedHullStack = new ItemStack(ModItems.ROVER_TRACKED.get());
         this.boatHullStack = new ItemStack(ModItems.DRONE_BOAT.get());
         this.wheelStack = new ItemStack(ModItems.ROVER_WHEEL.get());
@@ -146,9 +149,20 @@ public class RoverRenderer<T extends net.minecraft.world.entity.Entity & RoverUn
         if (Math.abs(roll) > 0.01f) poseStack.mulPose(Axis.ZP.rotationDegrees(roll));
         boolean courierBody = !entity.isBoat() && !entity.isTracked();
         if (courierBody) {
+            float lidTarget = (mc.player != null
+                && mc.player.containerMenu instanceof org.restor.droneage.menu.RoverCargoMenu menu
+                && menu.rover() == entity) ? 1f : 0f;
+            float lid = LID_OPEN.getOrDefault(entity.getId(), 0f);
+            lid += (lidTarget - lid) * 0.30f;
+            if (Math.abs(lidTarget - lid) < 0.002f) lid = lidTarget;
+            LID_OPEN.put(entity.getId(), lid);
             poseStack.pushPose();
-            poseStack.translate(0f, 0.117f, 0f);
+            poseStack.translate(0f, 0.123f, 0f);
             Minecraft.getInstance().getItemRenderer().renderStatic(courierStack,
+                ItemDisplayContext.NONE, packedLight, OverlayTexture.NO_OVERLAY, poseStack, buffer, null, 0);
+            poseStack.translate(0f, (10.62f - 8f) / 16f, (3.0f - 8f) / 16f);
+            poseStack.mulPose(Axis.XP.rotationDegrees(-82f * lid));
+            Minecraft.getInstance().getItemRenderer().renderStatic(lidStack,
                 ItemDisplayContext.NONE, packedLight, OverlayTexture.NO_OVERLAY, poseStack, buffer, null, 0);
             poseStack.popPose();
         } else {
