@@ -10830,7 +10830,7 @@
           2.3
         ],
         "axis": "x",
-        "angle": -30.0,
+        "angle": -22.5,
         "rescale": false
       }
     },
@@ -10986,7 +10986,7 @@
           2.3
         ],
         "axis": "x",
-        "angle": 30.0,
+        "angle": 22.5,
         "rescale": false
       }
     },
@@ -11376,7 +11376,7 @@
           14.1
         ],
         "axis": "x",
-        "angle": -30.0,
+        "angle": -22.5,
         "rescale": false
       }
     },
@@ -11532,7 +11532,7 @@
           14.1
         ],
         "axis": "x",
-        "angle": 30.0,
+        "angle": 22.5,
         "rescale": false
       }
     },
@@ -24830,7 +24830,7 @@
           2.3
         ],
         "axis": "x",
-        "angle": -30.0,
+        "angle": -22.5,
         "rescale": false
       }
     },
@@ -24986,7 +24986,7 @@
           2.3
         ],
         "axis": "x",
-        "angle": 30.0,
+        "angle": 22.5,
         "rescale": false
       }
     },
@@ -25376,7 +25376,7 @@
           14.1
         ],
         "axis": "x",
-        "angle": -30.0,
+        "angle": -22.5,
         "rescale": false
       }
     },
@@ -25532,7 +25532,7 @@
           14.1
         ],
         "axis": "x",
-        "angle": 30.0,
+        "angle": 22.5,
         "rescale": false
       }
     },
