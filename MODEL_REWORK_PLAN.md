@@ -136,7 +136,7 @@
       Исправлено: у plane_scout антенна опущена на фюзеляж, у plane_loiter добавлен пилон
       крепления носового мотора; все 10 проверены по 4 ракурсам, 0 конфликтов.
 - [x] 1.16 `modular_plane`, `plane_frame_*` (10 рам) — привести к единому стилю с `plane_*`.
-- [ ] 1.17 Детали: `motor_*` (10 шт.), `prop_*` (8 шт.), `frame_*` (8 шт.), `fc_*`, `vtx_*`,
+- [x] 1.17 Детали: `motor_*` (10 шт.), `prop_*` (8 шт.), `frame_*` (8 шт.), `fc_*`, `vtx_*`,
       `camera_*`, `component_*`, `battery_*` — синхронизировать палитру и масштаб с дронами.
 - [ ] 1.18 Рендереры: `DroneRenderer`, `PlaneRenderer`, `ModularDroneRenderer`,
       `ModularPlaneRenderer`, `NpcDroneRenderer` — проверить масштаб, ориентацию, пропеллеры,
