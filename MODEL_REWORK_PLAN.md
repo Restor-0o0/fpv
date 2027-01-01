@@ -29,34 +29,41 @@
 - [x] 1.6 Проверить `RobotRenderer`/`RoverRenderer` масштаб и посадку на землю после замены моделей.
 
 ## Этап 2. Блоки (по одному, с нормальным UV и текстурами)
-- [ ] 2.1 `drone_dock` + `drone_dock_active`
-- [ ] 2.2 `dispatch_terminal`
-- [ ] 2.3 `nav_beacon` + `nav_beacon_active`
-- [ ] 2.4 `solar_panel` + `solar_panel_active`
-- [ ] 2.5 `parcel_locker`
-- [ ] 2.6 `field_marker`
-- [ ] 2.7 `quarry_marker`
+- [x] 2.1 `drone_dock` + `drone_dock_active`
+- [x] 2.2 `dispatch_terminal`
+- [x] 2.3 `nav_beacon` + `nav_beacon_active`
+- [x] 2.4 `solar_panel` + `solar_panel_active`
+- [x] 2.5 `parcel_locker`
+- [x] 2.6 `field_marker`
+- [x] 2.7 `quarry_marker`
 
 ## Этап 3. Модули (по одному, разные силуэты и палитры, UV без растяжения)
-- [ ] 3.1 `module_signal_relay`
-- [ ] 3.2 `module_ew_jammer`
-- [ ] 3.3 `module_liquid_tank`
-- [ ] 3.4 `module_drill`
-- [ ] 3.5 `module_manipulator`
-- [ ] 3.6 `module_sprayer`
-- [ ] 3.7 `module_seeder`
-- [ ] 3.8 `module_harvester`
-- [ ] 3.9 `module_weeder`
-- [ ] 3.10 `module_lumberjack`
-- [ ] 3.11 `module_aquatic_collector`
-- [ ] 3.12 `module_ore_scanner`
+- [x] 3.1 `module_signal_relay`
+- [x] 3.2 `module_ew_jammer`
+- [x] 3.3 `module_liquid_tank`
+- [x] 3.4 `module_drill`
+- [x] 3.5 `module_manipulator`
+- [x] 3.6 `module_sprayer`
+- [x] 3.7 `module_seeder`
+- [x] 3.8 `module_harvester`
+- [x] 3.9 `module_weeder`
+- [x] 3.10 `module_lumberjack`
+- [x] 3.11 `module_aquatic_collector`
+- [x] 3.12 `module_ore_scanner`
 
 ## Этап 4. Ручные устройства
-- [ ] 4.1 `route_tablet`
-- [ ] 4.2 `ore_scanner`
-- [ ] 4.3 `laser_designator`
+- [x] 4.1 `route_tablet`
+- [x] 4.2 `ore_scanner`
+- [x] 4.3 `laser_designator`
 
 ## Этап 5. Проверка и упаковка
-- [ ] 5.1 `firmware_courier/farmer/miner`, `battery_4s_2200/6s_3000` — проверить, что текстуры не сплющены и модели читаемы.
-- [ ] 5.2 Все `.bbmodel` / OBJ в Blockbench, 0 конфликтов.
-- [ ] 5.3 Полный прогон тестов, сборка jar, деплой, превью-лист всех переделанных моделей.
+- [x] 5.1 `firmware_courier/farmer/miner`, `battery_4s_2200/6s_3000` — проверить, что текстуры не сплющены и модели читаемы.
+- [x] 5.2 Все `.bbmodel` / OBJ в Blockbench, 0 конфликтов.
+- [x] 5.3 Полный прогон тестов, сборка jar, деплой, превью-лист всех переделанных моделей.
+
+
+## Итог прохода
+- Все новые блоки (этап 2), модули (этап 3) и ручные устройства (этап 4) переведены на попиксельное авто-UV (1 единица модели = 1 пиксель текстуры), полные UV оставлены только экранам/сеткам/клавиатурам.
+- Роботы и роверы переведены на CC0 GLB-ассеты (Mint.gg: robot_dog, rover_farmer, rover_miner; Carve: humanoid, rover_courier).
+- Все 4 фиолетово-чёрные модели из-за невалидных углов поворота исправлены отдельными шагами.
+- Превью лежат в fpv_assets_research\previews\.
