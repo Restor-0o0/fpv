@@ -19,8 +19,13 @@ class AssemblySlotRulesTest {
         assertTrue(modules.contains(ComponentCatalog.MODULE_DART_GUN));
         assertTrue(modules.contains(ComponentCatalog.MODULE_STORAGE));
         assertTrue(modules.contains(ComponentCatalog.MODULE_ROCKET_POD));
+        assertTrue(modules.contains(ComponentCatalog.MODULE_SIGNAL_RELAY));
+        assertTrue(modules.contains(ComponentCatalog.MODULE_EW_JAMMER));
+        assertTrue(modules.contains(ComponentCatalog.MODULE_LIQUID_TANK));
+        assertTrue(modules.contains(ComponentCatalog.MODULE_DRILL));
+        assertTrue(modules.contains(ComponentCatalog.MODULE_MANIPULATOR));
         assertFalse(modules.contains(ComponentCatalog.MODULE_TARGETING));
-        assertEquals(5, modules.size());
+        assertEquals(10, modules.size());
     }
 
     @Test
@@ -40,7 +45,10 @@ class AssemblySlotRulesTest {
 
         List<ComponentStats> spotter = AssemblySlotRules.moduleOptions(ComponentCatalog.PLANE_FRAME_SCOUT, true);
         assertTrue(spotter.contains(ComponentCatalog.MODULE_TARGETING));
-        assertEquals(3, spotter.size());
+        assertTrue(spotter.contains(ComponentCatalog.MODULE_SIGNAL_RELAY));
+        assertTrue(spotter.contains(ComponentCatalog.MODULE_LIQUID_TANK));
+        assertTrue(spotter.contains(ComponentCatalog.MODULE_EW_JAMMER));
+        assertEquals(6, spotter.size());
     }
 
     @Test

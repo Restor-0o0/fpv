@@ -1681,6 +1681,10 @@ public class DroneEntity extends Entity implements Pilotable, RadioInterferenceR
     public DroneMode getAutoMode() { return autoMode; }
 
     /** Called home by a guard station: hold the anchor and stop hunting. */
+    public boolean isRecalled() {
+        return recalled;
+    }
+
     public void setRecalled(boolean value) {
         recalled = value;
         if (value) autoTarget = null;

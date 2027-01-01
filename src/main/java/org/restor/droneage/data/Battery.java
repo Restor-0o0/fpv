@@ -52,6 +52,13 @@ public class Battery {
         if (capacity > 0) voltage = 4.2f * (currentCapacity / capacity);
     }
 
+    /** Sets the remaining charge directly, e.g. after a dock swaps in a partially charged pack. */
+    public void setChargeFraction(float fraction) {
+        float f = Math.max(0f, Math.min(1f, fraction));
+        currentCapacity = capacity * f;
+        voltage = 4.2f * f;
+    }
+
     public boolean isEmpty() {
         return currentCapacity <= 0;
     }

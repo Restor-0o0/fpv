@@ -20,4 +20,12 @@ public class ClientScreens {
     public static void openRaceGate(net.minecraft.core.BlockPos pos) {
         Minecraft.getInstance().setScreen(new RaceGateScreen(pos));
     }
+
+    public static void openNavBeacon(net.minecraft.core.BlockPos pos) {
+        Minecraft.getInstance().setScreen(new NavBeaconScreen(pos));
+    }
+
+    public static void openDispatchTerminal(net.minecraft.core.BlockPos pos) {
+        Minecraft.getInstance().setScreen(new DispatchTerminalScreen(pos));
+    }
 }

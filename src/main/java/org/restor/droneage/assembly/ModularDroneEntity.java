@@ -82,7 +82,8 @@ public class ModularDroneEntity extends DroneEntity {
 
     @Override
     protected float radioRangeMultiplier() {
-        return super.radioRangeMultiplier() * assembly.vtxRangeMultiplier();
+        return super.radioRangeMultiplier() * assembly.vtxRangeMultiplier()
+            * org.restor.droneage.component.SharedModules.radioRangeMultiplier(assembly.moduleType());
     }
 
     @Override

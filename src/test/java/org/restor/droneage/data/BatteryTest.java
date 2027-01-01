@@ -2,6 +2,7 @@ package org.restor.droneage.data;
 
 import org.junit.jupiter.api.Test;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class BatteryTest {
@@ -55,6 +56,18 @@ class BatteryTest {
         }
 
         assertTrue(battery.getPercentRemaining() > 0.5f);
+    }
+
+    @Test
+    void setChargeFractionClampsAndUpdatesPercentAndVoltage() {
+        Battery battery = new Battery(2200, 4.2f);
+        battery.setChargeFraction(0.42f);
+        assertEquals(0.42f, battery.getPercentRemaining(), 0.0001f);
+        assertEquals(4.2f * 0.42f, battery.getVoltage(), 0.0001f);
+        battery.setChargeFraction(2.0f);
+        assertEquals(1.0f, battery.getPercentRemaining(), 0.0001f);
+        battery.setChargeFraction(-1.0f);
+        assertTrue(battery.isEmpty());
     }
 
     @Test

@@ -15,5 +15,11 @@ public enum ModuleType {
     // the drone cards stowed there.
     TARGETING,
     // Mini-rocket pod: loaded with mini rockets, fired by the pilot with the weapon key.
-    ROCKET_POD
+    ROCKET_POD,
+    // Shared modules (Phase 1): mountable across drones, planes and ground platforms.
+    SIGNAL_RELAY,
+    EW_JAMMER,
+    LIQUID_TANK,
+    DRILL,
+    MANIPULATOR
 }

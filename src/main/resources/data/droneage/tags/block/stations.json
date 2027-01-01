@@ -4,6 +4,10 @@
     "droneage:control_station",
     "droneage:launch_box",
     "droneage:assembly_station",
-    "droneage:charging_station"
+    "droneage:charging_station",
+    "droneage:drone_dock",
+    "droneage:dispatch_terminal",
+    "droneage:nav_beacon",
+    "droneage:solar_panel"
   ]
 }

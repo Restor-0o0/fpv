@@ -39,4 +39,17 @@ public class ModBlockEntities {
 
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<DroneJammerBlockEntity>> DRONE_JAMMER = TYPES.register("drone_jammer",
         () -> BlockEntityType.Builder.of(DroneJammerBlockEntity::new, ModBlocks.DRONE_JAMMER.get()).build(null));
+
+    // Phase 1 infrastructure
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<DroneDockBlockEntity>> DRONE_DOCK = TYPES.register("drone_dock",
+        () -> BlockEntityType.Builder.of(DroneDockBlockEntity::new, ModBlocks.DRONE_DOCK.get()).build(null));
+
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<DispatchTerminalBlockEntity>> DISPATCH_TERMINAL = TYPES.register("dispatch_terminal",
+        () -> BlockEntityType.Builder.of(DispatchTerminalBlockEntity::new, ModBlocks.DISPATCH_TERMINAL.get()).build(null));
+
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<NavBeaconBlockEntity>> NAV_BEACON = TYPES.register("nav_beacon",
+        () -> BlockEntityType.Builder.of(NavBeaconBlockEntity::new, ModBlocks.NAV_BEACON.get()).build(null));
+
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<SolarPanelBlockEntity>> SOLAR_PANEL = TYPES.register("solar_panel",
+        () -> BlockEntityType.Builder.of(SolarPanelBlockEntity::new, ModBlocks.SOLAR_PANEL.get()).build(null));
 }

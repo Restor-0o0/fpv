@@ -51,5 +51,34 @@ public final class StationShapes {
         Block.box(3.6, 9.8, 7.0, 12.4, 10.7, 9.0),
         Block.box(7.0, 8.9, 7.0, 9.0, 13.5, 9.0));
 
+    public static final VoxelShape DOCK = Shapes.or(
+        Block.box(0.5, 0, 0.5, 15.5, 2.2, 15.5),
+        Block.box(1.5, 2.2, 1.5, 14.5, 4.0, 14.5),
+        Block.box(2.2, 4.0, 1.0, 13.8, 10.5, 3.6),
+        Block.box(2.8, 10.5, 1.2, 13.2, 12.2, 3.4),
+        Block.box(3.6, 12.2, 1.4, 5.8, 15.8, 2.8),
+        Block.box(1.6, 4.0, 4.0, 3.0, 5.2, 14.0),
+        Block.box(13.0, 4.0, 4.0, 14.4, 5.2, 14.0));
+
+    public static final VoxelShape TERMINAL = Shapes.or(
+        Block.box(1.2, 0, 2.0, 14.8, 10.2, 14.6),
+        Block.box(2.0, 10.2, 3.0, 14.0, 11.0, 14.0),
+        Block.box(3.0, 11.0, 3.4, 13.0, 15.2, 5.0),
+        Block.box(4.0, 10.6, 6.0, 12.0, 11.4, 10.8),
+        Block.box(13.2, 10.6, 11.0, 14.4, 14.6, 12.2));
+
+    public static final VoxelShape BEACON = Shapes.or(
+        Block.box(4.4, 0, 4.4, 11.6, 2.2, 11.6),
+        Block.box(6.2, 2.2, 6.2, 9.8, 4.0, 9.8),
+        Block.box(7.0, 4.0, 7.0, 9.0, 12.2, 9.0),
+        Block.box(5.6, 12.2, 5.6, 10.4, 15.0, 10.4),
+        Block.box(7.2, 15.0, 7.2, 8.8, 16.0, 8.8));
+
+    public static final VoxelShape SOLAR_PANEL = Shapes.or(
+        Block.box(2.0, 0, 2.0, 14.0, 1.2, 14.0),
+        Block.box(7.0, 1.2, 7.0, 9.0, 5.2, 9.0),
+        Block.box(1.2, 5.2, 2.0, 14.8, 6.2, 14.0),
+        Block.box(2.0, 6.2, 3.0, 14.0, 7.0, 13.0));
+
     private StationShapes() {}
 }

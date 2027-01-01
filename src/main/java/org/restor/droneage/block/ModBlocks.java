@@ -50,6 +50,22 @@ public class ModBlocks {
     public static final DeferredHolder<Block, Block> LAUNCH_BOX = register("launch_box",
         () -> new LaunchBoxBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_GREEN).strength(4f).sound(SoundType.METAL).requiresCorrectToolForDrops().noOcclusion()));
 
+    // Phase 1 infrastructure
+    public static final DeferredHolder<Block, Block> DRONE_DOCK = register("drone_dock",
+        () -> new DroneDockBlock(BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(3.5f).sound(SoundType.METAL).requiresCorrectToolForDrops().noOcclusion()
+            .lightLevel(state -> state.getValue(DroneDockBlock.ACTIVE) ? 7 : 0)));
+
+    public static final DeferredHolder<Block, Block> DISPATCH_TERMINAL = register("dispatch_terminal",
+        () -> new DispatchTerminalBlock(BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(3.0f).sound(SoundType.METAL).requiresCorrectToolForDrops().noOcclusion()));
+
+    public static final DeferredHolder<Block, Block> NAV_BEACON = register("nav_beacon",
+        () -> new NavBeaconBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_ORANGE).strength(2.0f).sound(SoundType.METAL).requiresCorrectToolForDrops().noOcclusion()
+            .lightLevel(state -> state.getValue(NavBeaconBlock.ACTIVE) ? 10 : 0)));
+
+    public static final DeferredHolder<Block, Block> SOLAR_PANEL = register("solar_panel",
+        () -> new SolarPanelBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLUE).strength(2.5f).sound(SoundType.METAL).requiresCorrectToolForDrops().noOcclusion()
+            .lightLevel(state -> state.getValue(SolarPanelBlock.LIT) ? 5 : 0)));
+
     // No block item: a pile only exists where a component was set down.
     public static final DeferredHolder<Block, PartsPileBlock> PARTS_PILE = BLOCKS.register("parts_pile",
         () -> new PartsPileBlock(BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(0.2f).sound(SoundType.METAL).noOcclusion().dynamicShape().instabreak()));

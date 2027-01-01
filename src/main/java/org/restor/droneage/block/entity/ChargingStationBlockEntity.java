@@ -21,16 +21,21 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import org.jetbrains.annotations.Nullable;
 import org.restor.droneage.block.ChargingStationBlock;
+import org.restor.droneage.energy.EnergyBuffer;
+import org.restor.droneage.energy.SolarEnergy;
+import org.restor.droneage.energy.SolarEnergyReceiver;
 import org.restor.droneage.entity.DroneEntity;
 import org.restor.droneage.item.BatteryCharge;
 import org.restor.droneage.menu.ChargingStationMenu;
 
-public class ChargingStationBlockEntity extends BlockEntity implements Container, MenuProvider {
+public class ChargingStationBlockEntity extends BlockEntity implements Container, MenuProvider, SolarEnergyReceiver {
     public static final int SLOTS = 6;
     private static final float RATE = 1f / 700f;
     private static final double PAD_RADIUS = 3.5;
+    public static final int ENERGY_CAPACITY = 4_000;
 
     private final NonNullList<ItemStack> items = NonNullList.withSize(SLOTS, ItemStack.EMPTY);
+    private final EnergyBuffer energy = new EnergyBuffer(ENERGY_CAPACITY);
     private int padCooldown;
 
     public ChargingStationBlockEntity(BlockPos pos, BlockState state) {
@@ -43,18 +48,37 @@ public class ChargingStationBlockEntity extends BlockEntity implements Container
 
     private void tick(Level level, BlockPos pos, BlockState state) {
         boolean working = false;
+        boolean anyItem = false;
+        for (int i = 0; i < SLOTS; i++) {
+            ItemStack stack = items.get(i);
+            if (!stack.isEmpty() && BatteryCharge.isChargeable(stack) && BatteryCharge.get(stack) < 0.999f) {
+                anyItem = true;
+                break;
+            }
+        }
+        boolean boosted = anyItem && energy.stored() > 0 && energy.tryConsume(1);
+        float rate = RATE * SolarEnergy.boostMultiplier(boosted);
         for (int i = 0; i < SLOTS; i++) {
             ItemStack stack = items.get(i);
             if (stack.isEmpty()) continue;
-            if (BatteryCharge.add(stack, RATE * stack.getCount())) working = true;
+            if (BatteryCharge.add(stack, rate * stack.getCount())) working = true;
         }
 
         if (++padCooldown >= 20) {
             padCooldown = 0;
             AABB box = new AABB(pos).inflate(PAD_RADIUS);
+            boolean anyDrone = false;
+            for (DroneEntity drone : level.getEntitiesOfClass(DroneEntity.class, box, DroneEntity::isAlive)) {
+                if (drone.battery != null && drone.battery.getPercentRemaining() < 0.999f) {
+                    anyDrone = true;
+                    break;
+                }
+            }
+            boolean padBoost = anyDrone && energy.stored() > 0 && energy.tryConsume(4);
+            float padRate = RATE * 20f * SolarEnergy.boostMultiplier(padBoost);
             for (DroneEntity drone : level.getEntitiesOfClass(DroneEntity.class, box, DroneEntity::isAlive)) {
                 if (drone.battery == null || drone.battery.getPercentRemaining() >= 0.999f) continue;
-                drone.battery.charge(RATE * 20f);
+                drone.battery.charge(padRate);
                 working = true;
             }
         }
@@ -69,16 +93,30 @@ public class ChargingStationBlockEntity extends BlockEntity implements Container
     }
 
     @Override
+    public int receiveSolarEnergy(int amount) {
+        int accepted = energy.receive(amount);
+        if (accepted > 0) setChanged();
+        return accepted;
+    }
+
+    @Override
+    public int storedSolarEnergy() {
+        return energy.stored();
+    }
+
+    @Override
     protected void loadAdditional(CompoundTag tag, net.minecraft.core.HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
         items.clear();
         ContainerHelper.loadAllItems(tag, items, registries);
+        if (tag.contains("Energy")) energy.load(tag.getCompound("Energy"));
     }
 
     @Override
     protected void saveAdditional(CompoundTag tag, net.minecraft.core.HolderLookup.Provider registries) {
         super.saveAdditional(tag, registries);
         ContainerHelper.saveAllItems(tag, items, registries);
+        tag.put("Energy", energy.save());
     }
 
     @Override public int getContainerSize() { return SLOTS; }

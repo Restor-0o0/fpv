@@ -1,0 +1,34 @@
+{
+  "variants": {
+    "lit=false,facing=north": {
+      "model": "droneage:block/solar_panel"
+    },
+    "lit=true,facing=north": {
+      "model": "droneage:block/solar_panel_active"
+    },
+    "lit=false,facing=east": {
+      "model": "droneage:block/solar_panel",
+      "y": 90
+    },
+    "lit=true,facing=east": {
+      "model": "droneage:block/solar_panel_active",
+      "y": 90
+    },
+    "lit=false,facing=south": {
+      "model": "droneage:block/solar_panel",
+      "y": 180
+    },
+    "lit=true,facing=south": {
+      "model": "droneage:block/solar_panel_active",
+      "y": 180
+    },
+    "lit=false,facing=west": {
+      "model": "droneage:block/solar_panel",
+      "y": 270
+    },
+    "lit=true,facing=west": {
+      "model": "droneage:block/solar_panel_active",
+      "y": 270
+    }
+  }
+}

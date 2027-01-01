@@ -845,6 +845,10 @@ public class RoverEntity extends Entity implements Pilotable, MenuProvider, Dron
         anchor = pos;
     }
 
+    public boolean isRecalled() {
+        return recalled;
+    }
+
     public void setRecalled(boolean value) {
         recalled = value;
         if (value) autoTarget = null;
@@ -1035,6 +1039,8 @@ public class RoverEntity extends Entity implements Pilotable, MenuProvider, Dron
         return stack.is(org.restor.droneage.component.ModComponents.MODULE_WARHEAD.get());
     }
     public static boolean isValidModule(ItemStack stack) {
+        if (stack.getItem() instanceof org.restor.droneage.component.ModuleItem mi
+            && org.restor.droneage.component.SharedModules.fitsGroundPlatform(mi.getModuleType())) return true;
         return isCargoModule(stack) || isCombatModule(stack) || isMineModule(stack)
             || isDroneLauncherModule(stack) || isRocketModule(stack) || isWarheadModule(stack)
             || stack.getItem() instanceof org.restor.droneage.component.FirmwareItem;

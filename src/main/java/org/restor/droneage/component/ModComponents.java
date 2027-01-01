@@ -103,6 +103,10 @@ public class ModComponents {
         ComponentCatalog.BATTERY_4S_650, BatteryItem::new);
     public static final DeferredHolder<Item, Item> BATTERY_6S_5000 = component("battery_6s_5000",
         ComponentCatalog.BATTERY_6S_5000, BatteryItem::new);
+    public static final DeferredHolder<Item, Item> BATTERY_4S_2200 = component("battery_4s_2200",
+        ComponentCatalog.BATTERY_4S_2200, BatteryItem::new);
+    public static final DeferredHolder<Item, Item> BATTERY_6S_3000 = component("battery_6s_3000",
+        ComponentCatalog.BATTERY_6S_3000, BatteryItem::new);
 
     // Propellers
     public static final DeferredHolder<Item, Item> PROP_5X4X3 = component("prop_5x4x3",
@@ -158,6 +162,17 @@ public class ModComponents {
         ComponentCatalog.MODULE_TARGETING, s -> new ModuleItem(s, ComponentCatalog.MODULE_TYPES.get(s)));
     public static final DeferredHolder<Item, Item> MODULE_ROCKET_POD = component("module_rocket_pod",
         ComponentCatalog.MODULE_ROCKET_POD, s -> new ModuleItem(s, ComponentCatalog.MODULE_TYPES.get(s)));
+    // Shared modules (Phase 1)
+    public static final DeferredHolder<Item, Item> MODULE_SIGNAL_RELAY = component("module_signal_relay",
+        ComponentCatalog.MODULE_SIGNAL_RELAY, s -> new ModuleItem(s, ComponentCatalog.MODULE_TYPES.get(s)));
+    public static final DeferredHolder<Item, Item> MODULE_EW_JAMMER = component("module_ew_jammer",
+        ComponentCatalog.MODULE_EW_JAMMER, s -> new ModuleItem(s, ComponentCatalog.MODULE_TYPES.get(s)));
+    public static final DeferredHolder<Item, Item> MODULE_LIQUID_TANK = component("module_liquid_tank",
+        ComponentCatalog.MODULE_LIQUID_TANK, s -> new ModuleItem(s, ComponentCatalog.MODULE_TYPES.get(s)));
+    public static final DeferredHolder<Item, Item> MODULE_DRILL = component("module_drill",
+        ComponentCatalog.MODULE_DRILL, s -> new ModuleItem(s, ComponentCatalog.MODULE_TYPES.get(s)));
+    public static final DeferredHolder<Item, Item> MODULE_MANIPULATOR = component("module_manipulator",
+        ComponentCatalog.MODULE_MANIPULATOR, s -> new ModuleItem(s, ComponentCatalog.MODULE_TYPES.get(s)));
 
     // Firmware chips (separate slot from the modules above). They teach the FC the
     // autonomous modes the owner cycles by right-clicking the drone.

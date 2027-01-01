@@ -49,6 +49,9 @@ public final class ComponentCatalog {
     public static final ComponentStats BATTERY_6S_1100 = ComponentStats.battery("6S 1100mAh", 6, 1100, 120, 210);
     public static final ComponentStats BATTERY_4S_650 = ComponentStats.battery("4S 650mAh", 4, 650, 75, 95);
     public static final ComponentStats BATTERY_6S_5000 = ComponentStats.battery("6S 5000mAh", 6, 5000, 100, 700);
+    // Phase 1: mid-capacity packs for heavy-lift / courier builds.
+    public static final ComponentStats BATTERY_4S_2200 = ComponentStats.battery("4S 2200mAh", 4, 2200, 120, 300);
+    public static final ComponentStats BATTERY_6S_3000 = ComponentStats.battery("6S 3000mAh", 6, 3000, 130, 520);
 
     // Propellers
     public static final ComponentStats PROP_5X4X3 = ComponentStats.propeller("5x4x3", 5, 4, 3, 1.0f, 5);
@@ -80,6 +83,12 @@ public final class ComponentCatalog {
     public static final ComponentStats MODULE_STORAGE = ComponentStats.module("Cargo Box", 60);
     public static final ComponentStats MODULE_TARGETING = ComponentStats.module("Targeting Pod", 90);
     public static final ComponentStats MODULE_ROCKET_POD = ComponentStats.module("Rocket Pod", 110);
+    // Shared modules (Phase 1): cross-platform building blocks used by later roles.
+    public static final ComponentStats MODULE_SIGNAL_RELAY = ComponentStats.module("Signal Relay", 55);
+    public static final ComponentStats MODULE_EW_JAMMER = ComponentStats.module("EW Jammer", 80);
+    public static final ComponentStats MODULE_LIQUID_TANK = ComponentStats.module("Liquid Tank", 85);
+    public static final ComponentStats MODULE_DRILL = ComponentStats.module("Mining Drill", 120);
+    public static final ComponentStats MODULE_MANIPULATOR = ComponentStats.module("Manipulator Arm", 70);
 
     // Firmware chips
     public static final ComponentStats FIRMWARE_COMPANION = ComponentStats.firmware("Companion Firmware", 4);
@@ -101,7 +110,8 @@ public final class ComponentCatalog {
         PROP_5X4X3, PROP_5X4X2, PROP_3X2X3, PROP_65MM, PROP_2INCH, PROP_8X6, PROP_10X5, PROP_12X6);
 
     public static final List<ComponentStats> BATTERIES = List.of(
-        BATTERY_1S_300, BATTERY_4S_1300, BATTERY_6S_1100, BATTERY_4S_650, BATTERY_6S_5000);
+        BATTERY_1S_300, BATTERY_4S_1300, BATTERY_6S_1100, BATTERY_4S_650, BATTERY_6S_5000,
+        BATTERY_4S_2200, BATTERY_6S_3000);
 
     public static final List<ComponentStats> CAMERAS = List.of(
         CAMERA_STANDARD, CAMERA_WIDE);
@@ -114,18 +124,25 @@ public final class ComponentCatalog {
 
     public static final List<ComponentStats> MODULES = List.of(
         MODULE_PAYLOAD_BAY, MODULE_WARHEAD, MODULE_DART_GUN,
-        MODULE_STORAGE, MODULE_TARGETING, MODULE_ROCKET_POD);
+        MODULE_STORAGE, MODULE_TARGETING, MODULE_ROCKET_POD,
+        MODULE_SIGNAL_RELAY, MODULE_EW_JAMMER, MODULE_LIQUID_TANK,
+        MODULE_DRILL, MODULE_MANIPULATOR);
 
     public static final List<ComponentStats> FIRMWARES = List.of(
         FIRMWARE_COMPANION, FIRMWARE_SCOUT, FIRMWARE_GUARDIAN, FIRMWARE_TRADER);
 
-    public static final Map<ComponentStats, ModuleType> MODULE_TYPES = Map.of(
-        MODULE_PAYLOAD_BAY, ModuleType.PAYLOAD_BAY,
-        MODULE_WARHEAD, ModuleType.WARHEAD,
-        MODULE_DART_GUN, ModuleType.DART_GUN,
-        MODULE_STORAGE, ModuleType.STORAGE,
-        MODULE_TARGETING, ModuleType.TARGETING,
-        MODULE_ROCKET_POD, ModuleType.ROCKET_POD);
+    public static final Map<ComponentStats, ModuleType> MODULE_TYPES = Map.ofEntries(
+        Map.entry(MODULE_PAYLOAD_BAY, ModuleType.PAYLOAD_BAY),
+        Map.entry(MODULE_WARHEAD, ModuleType.WARHEAD),
+        Map.entry(MODULE_DART_GUN, ModuleType.DART_GUN),
+        Map.entry(MODULE_STORAGE, ModuleType.STORAGE),
+        Map.entry(MODULE_TARGETING, ModuleType.TARGETING),
+        Map.entry(MODULE_ROCKET_POD, ModuleType.ROCKET_POD),
+        Map.entry(MODULE_SIGNAL_RELAY, ModuleType.SIGNAL_RELAY),
+        Map.entry(MODULE_EW_JAMMER, ModuleType.EW_JAMMER),
+        Map.entry(MODULE_LIQUID_TANK, ModuleType.LIQUID_TANK),
+        Map.entry(MODULE_DRILL, ModuleType.DRILL),
+        Map.entry(MODULE_MANIPULATOR, ModuleType.MANIPULATOR));
 
     public static final Map<ComponentStats, FirmwareType> FIRMWARE_TYPES = Map.of(
         FIRMWARE_COMPANION, FirmwareType.COMPANION,

@@ -532,6 +532,10 @@ public class DroneBoatEntity extends Boat implements RoverUnit, MenuProvider, Pi
     }
 
     public void setGuardAnchor(BlockPos pos) { anchor = pos; }
+    public boolean isRecalled() {
+        return recalled;
+    }
+
     public void setRecalled(boolean value) {
         recalled = value;
         if (value) autoTarget = null;

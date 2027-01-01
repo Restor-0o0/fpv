@@ -37,8 +37,9 @@ public final class ComponentFit {
         // can actually fly with fit the slot — the rest used to install and then do nothing.
         if (wing) {
             return switch (type) {
-                case WARHEAD, STORAGE -> true;
+                case WARHEAD, STORAGE, SIGNAL_RELAY, LIQUID_TANK -> true;
                 case TARGETING -> frameSize >= 8.0f;
+                case EW_JAMMER -> frameSize >= 8.0f;
                 default -> false;
             };
         }
@@ -49,6 +50,11 @@ public final class ComponentFit {
             case STORAGE -> frameSize >= 3.5f;      // cargo box needs some belly room
             case TARGETING -> frameSize >= 8.0f;    // needs a big airframe to haul the optics
             case ROCKET_POD -> frameSize >= 5.0f;   // the rails and blast need a 5"+ frame
+            case SIGNAL_RELAY -> frameSize >= 3.5f;
+            case EW_JAMMER -> frameSize >= 5.0f;
+            case LIQUID_TANK -> frameSize >= 3.5f;
+            case DRILL -> frameSize >= 5.0f;
+            case MANIPULATOR -> frameSize >= 3.5f;
         };
     }
 

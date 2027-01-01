@@ -46,6 +46,8 @@ public class ModNetworking {
         registrar.playToServer(RoverDrivePacket.TYPE, RoverDrivePacket.STREAM_CODEC, RoverDrivePacket::handle);
         registrar.playToServer(CargoCarryPacket.TYPE, CargoCarryPacket.STREAM_CODEC, CargoCarryPacket::handle);
         registrar.playToServer(PickupBlockCargoPacket.TYPE, PickupBlockCargoPacket.STREAM_CODEC, PickupBlockCargoPacket::handle);
+        registrar.playToServer(NavBeaconConfigPacket.TYPE, NavBeaconConfigPacket.STREAM_CODEC, NavBeaconConfigPacket::handle);
+        registrar.playToServer(DispatchCommandPacket.TYPE, DispatchCommandPacket.STREAM_CODEC, DispatchCommandPacket::handle);
 
         registrar.playToClient(RaceTimerPacket.TYPE, RaceTimerPacket.STREAM_CODEC, RaceTimerPacket::handle);
         registrar.playToClient(GhostDataPacket.TYPE, GhostDataPacket.STREAM_CODEC, GhostDataPacket::handle);

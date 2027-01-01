@@ -97,6 +97,8 @@ public class DroneAge {
                 output.accept(ModComponents.BATTERY_6S_1100.get());
                 output.accept(ModComponents.BATTERY_4S_650.get());
                 output.accept(ModComponents.BATTERY_6S_5000.get());
+                output.accept(ModComponents.BATTERY_4S_2200.get());
+                output.accept(ModComponents.BATTERY_6S_3000.get());
                 output.accept(ModComponents.PROP_5X4X3.get());
                 output.accept(ModComponents.PROP_5X4X2.get());
                 output.accept(ModComponents.PROP_3X2X3.get());
@@ -138,6 +140,12 @@ public class DroneAge {
                 output.accept(ModComponents.MODULE_DART_GUN.get());
                 output.accept(ModComponents.MODULE_STORAGE.get());
                 output.accept(ModComponents.MODULE_TARGETING.get());
+                // Shared modules (Phase 1)
+                output.accept(ModComponents.MODULE_SIGNAL_RELAY.get());
+                output.accept(ModComponents.MODULE_EW_JAMMER.get());
+                output.accept(ModComponents.MODULE_LIQUID_TANK.get());
+                output.accept(ModComponents.MODULE_DRILL.get());
+                output.accept(ModComponents.MODULE_MANIPULATOR.get());
             })
             .build());
 
@@ -167,6 +175,14 @@ public class DroneAge {
                 output.accept(ModBlocks.RACE_FINISH.get());
                 output.accept(ModBlocks.RACE_GATE.get());
                 output.accept(ModBlocks.DRONE_DETECTOR.get());
+                output.accept(ModBlocks.CONTROL_STATION.get());
+                output.accept(ModBlocks.CHARGING_STATION.get());
+                output.accept(ModBlocks.DRONE_DOCK.get());
+                output.accept(ModBlocks.DISPATCH_TERMINAL.get());
+                output.accept(ModBlocks.NAV_BEACON.get());
+                output.accept(ModBlocks.SOLAR_PANEL.get());
+                output.accept(ModBlocks.DRONE_JAMMER.get());
+                output.accept(ModBlocks.LAUNCH_BOX.get());
             })
             .build());
     public DroneAge(IEventBus modEventBus, ModContainer container) {
@@ -194,12 +210,12 @@ public class DroneAge {
 
     private void commonSetup(final FMLCommonSetupEvent event) {
         LogQuieter.apply();
-        LOGGER.info("FPV Drones mod initialized!");
+        LOGGER.info("DroneAge mod initialized!");
     }
 
     @SubscribeEvent
     public void onServerStarting(ServerStartingEvent event) {
-        LOGGER.info("FPV Drones server starting!");
+        LOGGER.info("DroneAge server starting!");
     }
 
     // The pilot's real (invisible) body follows the drone via riding or the server-side
@@ -217,7 +233,7 @@ public class DroneAge {
     public static class ClientModEvents {
         @SubscribeEvent
         public static void onClientSetup(FMLClientSetupEvent event) {
-            LOGGER.info("FPV Drones client setup!");
+            LOGGER.info("DroneAge client setup!");
             try { org.restor.droneage.client.RoverNativeEffects.registerClientGuards(); } catch (Throwable ignored) {}
             event.enqueueWork(org.restor.droneage.client.ModItemProperties::register);
         }
