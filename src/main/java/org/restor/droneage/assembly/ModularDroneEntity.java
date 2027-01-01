@@ -421,6 +421,9 @@ sp.openMenu(new net.minecraft.world.SimpleMenuProvider(
         }
         tickStressWear();
         tickTraderDeparture();
+        if (tickCount % 20 == 0 && assembly.moduleType() == org.restor.droneage.component.ModuleType.EW_JAMMER) {
+            org.restor.droneage.combat.ElectronicWarfare.jam(level(), this);
+        }
         if (!hasWarhead()) return;
 
         boolean powered = flightController.isArmed();

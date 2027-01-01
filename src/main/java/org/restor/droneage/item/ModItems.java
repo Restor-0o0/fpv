@@ -222,4 +222,8 @@ public class ModItems {
     public static final DeferredHolder<Item, Item> HUMANOID = ITEMS.register("humanoid",
         () -> new RobotSpawnItem<>(new Item.Properties(), ModEntities.HUMANOID));
 
+    // Phase 7 targeting
+    public static final DeferredHolder<Item, Item> LASER_DESIGNATOR = ITEMS.register("laser_designator",
+        LaserDesignatorItem::new);
+
 }

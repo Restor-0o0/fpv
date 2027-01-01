@@ -341,6 +341,9 @@ public class RoverEntity extends Entity implements Pilotable, MenuProvider, Dron
     }
 
     private void serverTick() {
+        if (tickCount % 20 == 0 && hasModuleType(org.restor.droneage.component.ModuleType.EW_JAMMER)) {
+            org.restor.droneage.combat.ElectronicWarfare.jam(level(), this);
+        }
         tickChunkResync();
         if (remotePilotId != null) {
             ServerPlayer rp = resolveRemotePilot();
@@ -850,6 +853,15 @@ public class RoverEntity extends Entity implements Pilotable, MenuProvider, Dron
             }
         }
         return null;
+    }
+
+    public boolean hasModuleType(org.restor.droneage.component.ModuleType type) {
+        for (int i = 0; i < 2; i++) {
+            ItemStack stack = entityData.get(slotData(i));
+            if (!stack.isEmpty() && stack.getItem() instanceof org.restor.droneage.component.ModuleItem mi
+                && mi.getModuleType() == type) return true;
+        }
+        return false;
     }
 
     public DroneMode getAutoMode() {
@@ -1411,6 +1423,41 @@ public class RoverEntity extends Entity implements Pilotable, MenuProvider, Dron
             return;
         }
         if (!secondary) useBoundTransmitter(player);
+    }
+
+    /** Phase 7 laser designation: fires one mortar shell at an absolute point for the operator. */
+    public boolean fireMortarAtTarget(Vec3 target, ServerPlayer operator) {
+        if (weaponCooldown > 0 || !hasMortarModule() || !(level() instanceof ServerLevel sl) || operator == null) {
+            return false;
+        }
+        double dx = target.x - getX();
+        double dz = target.z - getZ();
+        double range = org.restor.droneage.combat.ArtilleryMath.horizontalRange(dx, dz);
+        if (!org.restor.droneage.combat.ArtilleryMath.inRange(range)) return false;
+        if (!consumeModuleAmmo(operator, org.restor.droneage.item.ModItems.MORTAR_SHELL.get())) {
+            weaponCooldown = 10;
+            return false;
+        }
+        float yaw = org.restor.droneage.combat.ArtilleryMath.bearingDegrees(dx, dz);
+        Vec3 hdir = new Vec3(dx, 0.0, dz).normalize();
+        float elev = RoverUnit.mortarAimingElevation(false, getMortarRange(), 0f);
+        Vec3[] pose = RoverUnit.mortarLaunchPose(getX(), getY(), getZ(), getYRot(), getBbHeight(),
+            modelScale(), isBoat(), isTracked(), getBodyPitch(), getBodyRoll(), hasDualGunModule(), yaw, elev);
+        Vec3 origin = pose[0];
+        org.restor.droneage.entity.WeaponShellEntity shell = new org.restor.droneage.entity.WeaponShellEntity(
+            sl, origin.x, origin.y, origin.z, operator,
+            org.restor.droneage.combat.ModGunItem.Kind.MORTAR, 32.0f, 4.0f);
+        shell.setDeltaMovement(RoverUnit.solveMortarVelocity(hdir, range, origin.y, getY() + 0.05));
+        level().addFreshEntity(shell);
+        sl.playSound(null, origin.x, origin.y, origin.z, org.restor.droneage.sound.ModSounds.DART.get(),
+            net.minecraft.sounds.SoundSource.PLAYERS, 1.15f, 0.55f);
+        sl.sendParticles(net.minecraft.core.particles.ParticleTypes.SMOKE, origin.x, origin.y, origin.z,
+            8, 0.08, 0.08, 0.08, 0.02);
+        sl.sendParticles(net.minecraft.core.particles.ParticleTypes.LARGE_SMOKE, origin.x, origin.y, origin.z,
+            6, 0.12, 0.12, 0.12, 0.02);
+        weaponCooldown = MORTAR_RELOAD_TICKS;
+        entityData.set(DATA_WEAPON_RELOAD, MORTAR_RELOAD_TICKS);
+        return true;
     }
 
     private boolean fireBuiltInModule(ServerPlayer player, Vec3 dir) {

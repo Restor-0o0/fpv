@@ -940,5 +940,12 @@
   "msg.droneage.state.low_battery": "LOW BATTERY",
   "msg.droneage.state.lost_link": "LOST LINK",
   "msg.droneage.state.stuck_recovery": "STUCK RECOVERY",
-  "msg.droneage.state.emergency_land": "EMERGENCY LAND"
+  "msg.droneage.state.emergency_land": "EMERGENCY LAND",
+  "item.droneage.laser_designator": "Laser Target Designator",
+  "tooltip.droneage.laser.target": "Designated target: %s",
+  "tooltip.droneage.laser.not_set": "not set",
+  "tooltip.droneage.laser.hint": "Right-click a block to call a mortar mission from nearby rovers. Shift-right-click to clear.",
+  "msg.droneage.laser.fired": "Fire mission: %s mortar(s) firing at target",
+  "msg.droneage.laser.no_mortar": "No mortar-equipped rover in range (48 blocks)",
+  "msg.droneage.laser.cleared": "Target designation cleared"
 }
