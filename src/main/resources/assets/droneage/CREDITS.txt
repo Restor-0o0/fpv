@@ -10,3 +10,5 @@ OBJ/MTL for the DroneAge mod and re-centred/re-scaled for DroneAge items:
   assault_rocket (RPG rocket), mine_at (TM-62): SuperbWarfare (LGPL-3.0),
   assets/superbwarfare/geo and assets/superbwarfare/models/bedrock models + textures.
 - ags_17, mine_ap, ammo_* crates, module_combat, module_dual_gun, module_mine_layer: generated for DroneAge.
+
+Robot Dog (robot_dog): Mint.gg free drone/robot model, CC0 1.0 (https://mint.gg/free-3d-drone-models), embedded diffuse texture retained; normalized to DroneAge item scale.
