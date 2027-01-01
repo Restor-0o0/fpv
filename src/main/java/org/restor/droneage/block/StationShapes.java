@@ -82,5 +82,11 @@ public final class StationShapes {
 
     public static final VoxelShape LOCKER = Block.box(0.8, 0, 1.2, 15.2, 16.0, 14.4);
 
+    public static final VoxelShape FIELD_MARKER = Shapes.or(
+        Block.box(6.2, 0, 6.2, 9.8, 2.5, 9.8),
+        Block.box(7.1, 2.5, 7.1, 8.9, 11.5, 8.9),
+        Block.box(4.4, 11.5, 6.4, 11.6, 14.2, 7.6),
+        Block.box(6.6, 14.2, 7.0, 9.4, 16.0, 7.4));
+
     private StationShapes() {}
 }

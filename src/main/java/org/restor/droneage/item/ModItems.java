@@ -194,4 +194,13 @@ public class ModItems {
                 .setItem(0, new ItemStack(org.restor.droneage.component.ModComponents.FIRMWARE_COURIER.get()));
         }));
 
+    // Phase 3 agriculture
+    public static final DeferredHolder<Item, Item> ROVER_FARMER = ITEMS.register("rover_farmer",
+        () -> new RoverItem(new Item.Properties(), ModEntities.ROVER, rover -> {
+            rover.slotItemContainer(org.restor.droneage.entity.RoverEntity.SLOT_MODULE)
+                .setItem(0, new ItemStack(org.restor.droneage.component.ModComponents.MODULE_SPRAYER.get()));
+            rover.slotItemContainer(org.restor.droneage.entity.RoverEntity.SLOT_MODULE_AUX)
+                .setItem(0, new ItemStack(org.restor.droneage.component.ModComponents.FIRMWARE_FARMER.get()));
+        }));
+
 }

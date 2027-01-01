@@ -21,5 +21,10 @@ public enum ModuleType {
     EW_JAMMER,
     LIQUID_TANK,
     DRILL,
-    MANIPULATOR
+    MANIPULATOR,
+    // Phase 3 agricultural implements
+    SPRAYER,
+    SEEDER,
+    HARVESTER,
+    WEEDER
 }

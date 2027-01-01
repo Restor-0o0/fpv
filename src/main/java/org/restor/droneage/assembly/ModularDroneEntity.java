@@ -51,6 +51,7 @@ public class ModularDroneEntity extends DroneEntity {
     // Cargo box contents (storage module). Kept even when the module is swapped out —
     // the items drop when the drone breaks.
     private final net.minecraft.world.SimpleContainer cargo = new net.minecraft.world.SimpleContainer(9);
+    private int farmCooldown;
 
     public ModularDroneEntity(EntityType<? extends DroneEntity> type, Level level) {
         super(type, level, DroneData.CINEWHOOP);
@@ -274,6 +275,13 @@ public class ModularDroneEntity extends DroneEntity {
         if (org.restor.droneage.entity.CargoCarry.tryPickupCraft(player, hand, this)) return net.minecraft.world.InteractionResult.sidedSuccess(player.level().isClientSide);
         if (org.restor.droneage.item.RcLink.tryBindCraft(player, hand, this)) return net.minecraft.world.InteractionResult.sidedSuccess(player.level().isClientSide);
         ItemStack held = player.getItemInHand(hand);
+        org.restor.droneage.component.ModuleType heldModule = assembly.moduleType();
+        if (org.restor.droneage.agriculture.FarmInteract.canSupply(held, heldModule)) {
+            if (!level().isClientSide && player instanceof net.minecraft.server.level.ServerPlayer sp) {
+                org.restor.droneage.agriculture.FarmInteract.trySupply(sp, this, hand, held, heldModule);
+            }
+            return net.minecraft.world.InteractionResult.sidedSuccess(level().isClientSide);
+        }
         if (player.isSecondaryUseActive() && org.restor.droneage.warhead.WarheadLoading.isWarhead(held)) {
             if (!canPlayerAccess(player)) return net.minecraft.world.InteractionResult.FAIL;
             if (!level().isClientSide) {
@@ -509,6 +517,49 @@ sp.openMenu(new net.minecraft.world.SimpleMenuProvider(
         tag.putString("Warhead", warhead.id());
         tag.put("Cargo", cargo.createTag(registryAccess()));
         trader.save(tag);
+    }
+
+    /** Autonomous farmer: hover over the nearest field marker and work its plots in batches. */
+    public void farmTick() {
+        flightController.armed = true;
+        throttleInput = 0.55f;
+        spoolMotors(throttleInput, 0.05f);
+        if (org.restor.droneage.rules.ServerRule.BATTERY.on()) battery.tick(throttleInput, 1.0f);
+        if (org.restor.droneage.rules.ServerRule.BATTERY.on() && battery.isEmpty()) {
+            idleFallback();
+            return;
+        }
+        org.restor.droneage.component.ModuleType module = assembly.moduleType();
+        if (!org.restor.droneage.agriculture.FieldOperations.isAgriModule(module)) {
+            idleFallback();
+            return;
+        }
+        org.restor.droneage.agriculture.FieldRegistry.Field field =
+            org.restor.droneage.agriculture.FieldRegistry.nearest(level(), blockPosition(), 96.0);
+        if (field == null) {
+            idleFallback();
+            return;
+        }
+        Vec3 waypoint = Vec3.atCenterOf(field.pos()).add(0.0, 3.5, 0.0);
+        Vec3 to = waypoint.subtract(position());
+        double dist = to.length();
+        double speed = 0.9;
+        Vec3 targetVel = dist > 0.05 ? to.scale(Math.min(speed, dist * 0.22) / dist) : Vec3.ZERO;
+        setDeltaMovement(getDeltaMovement().scale(0.62).add(targetVel.scale(0.38)));
+        double dx = field.pos().getX() + 0.5 - getX();
+        double dz = field.pos().getZ() + 0.5 - getZ();
+        setYRot(net.minecraft.util.Mth.wrapDegrees((float) Math.toDegrees(Math.atan2(-dx, dz))));
+        setXRot(0);
+        double flat = Math.hypot(dx, dz);
+        if (flat <= 4.0) {
+            if (farmCooldown > 0) {
+                farmCooldown--;
+            } else {
+                farmCooldown = 10;
+                org.restor.droneage.agriculture.FieldOperations.work(level(), field.pos(), field.radius(),
+                    module, org.restor.droneage.agriculture.FarmSupply.of(this), 8);
+            }
+        }
     }
 
     /** Autonomous courier leg: fly to the assigned container, load, cross over and unload. */

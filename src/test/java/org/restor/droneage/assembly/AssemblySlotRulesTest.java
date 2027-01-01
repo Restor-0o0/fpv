@@ -24,8 +24,12 @@ class AssemblySlotRulesTest {
         assertTrue(modules.contains(ComponentCatalog.MODULE_LIQUID_TANK));
         assertTrue(modules.contains(ComponentCatalog.MODULE_DRILL));
         assertTrue(modules.contains(ComponentCatalog.MODULE_MANIPULATOR));
+        assertTrue(modules.contains(ComponentCatalog.MODULE_SPRAYER));
+        assertTrue(modules.contains(ComponentCatalog.MODULE_SEEDER));
+        assertTrue(modules.contains(ComponentCatalog.MODULE_HARVESTER));
+        assertTrue(modules.contains(ComponentCatalog.MODULE_WEEDER));
         assertFalse(modules.contains(ComponentCatalog.MODULE_TARGETING));
-        assertEquals(10, modules.size());
+        assertEquals(14, modules.size());
     }
 
     @Test
@@ -54,9 +58,10 @@ class AssemblySlotRulesTest {
     @Test
     void firmwareOptionsRespectMinimumFrameSize() {
         assertEquals(List.of(ComponentCatalog.FIRMWARE_COMPANION, ComponentCatalog.FIRMWARE_SCOUT,
-                ComponentCatalog.FIRMWARE_TRADER, ComponentCatalog.FIRMWARE_COURIER),
+                ComponentCatalog.FIRMWARE_TRADER, ComponentCatalog.FIRMWARE_COURIER,
+                ComponentCatalog.FIRMWARE_FARMER),
             AssemblySlotRules.firmwareOptions(ComponentCatalog.FRAME_CINEWHOOP));
-        assertEquals(5, AssemblySlotRules.firmwareOptions(ComponentCatalog.FRAME_5INCH).size());
+        assertEquals(6, AssemblySlotRules.firmwareOptions(ComponentCatalog.FRAME_5INCH).size());
         assertTrue(AssemblySlotRules.firmwareOptions(ComponentCatalog.FRAME_TINY_WHOOP).isEmpty());
     }
 }

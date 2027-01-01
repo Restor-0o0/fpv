@@ -496,8 +496,9 @@ public class DroneEntity extends Entity implements Pilotable, RadioInterferenceR
             boolean autoPowered = autoMode.isAutonomous()
                 && (!ServerRule.BATTERY.on() || !battery.isEmpty());
             ServerPlayer owner = autoPowered ? resolveCompanionOwner() : null;
-            boolean ownerlessDelivery = autoPowered && autoMode == DroneMode.DELIVER;
-            if (owner != null || ownerlessDelivery) {
+            boolean ownerlessTask = autoPowered
+                && (autoMode == DroneMode.DELIVER || autoMode == DroneMode.FARM);
+            if (owner != null || ownerlessTask) {
                 autonomousTick(owner);  // fly-to-point autonomy; no gravity/drag
             } else {
                 idleFallback();         // owner offline/absent: motors cut, drone settles
@@ -1758,9 +1759,10 @@ public class DroneEntity extends Entity implements Pilotable, RadioInterferenceR
     // Simple fly-to-point hover at the owner's shoulder (never ACRO physics — same reasoning
     // as NPC drones: stable and cheap). Sets velocity directly; applyMovement() then moves us.
     private void autonomousTick(ServerPlayer owner) {
-        if (autoMode == DroneMode.DELIVER) {
+        if (autoMode == DroneMode.DELIVER || autoMode == DroneMode.FARM) {
             if (this instanceof org.restor.droneage.assembly.ModularDroneEntity modular) {
-                modular.courierTick();
+                if (autoMode == DroneMode.FARM) modular.farmTick();
+                else modular.courierTick();
             } else {
                 idleFallback();
             }

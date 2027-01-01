@@ -192,6 +192,7 @@ public class RoverEntity extends Entity implements Pilotable, MenuProvider, Dron
     private int aiStuckTicks;
     private double aiLastX, aiLastZ;
     private int aiReverseTicks;
+    private int farmCooldown;
     private boolean recalled;
     private static final double GUARD_RADIUS = 20.0;
     private static final int MARK_DURATION = 45;
@@ -772,6 +773,13 @@ public class RoverEntity extends Entity implements Pilotable, MenuProvider, Dron
             if (!level().isClientSide() && player instanceof ServerPlayer sp) tablet.assignToCraft(sp, this, heldAtUse);
             return InteractionResult.sidedSuccess(level().isClientSide());
         }
+        org.restor.droneage.component.ModuleType heldModule = moduleType();
+        if (org.restor.droneage.agriculture.FarmInteract.canSupply(heldAtUse, heldModule)) {
+            if (!level().isClientSide() && player instanceof ServerPlayer sp) {
+                org.restor.droneage.agriculture.FarmInteract.trySupply(sp, this, hand, heldAtUse, heldModule);
+            }
+            return InteractionResult.sidedSuccess(level().isClientSide());
+        }
         if (org.restor.droneage.warhead.WarheadLoading.isWarhead(heldAtUse)) {
             if (!level().isClientSide() && player instanceof ServerPlayer sp) {
                 if (!hasWarheadModule()) sp.sendSystemMessage(Component.translatable("msg.droneage.warhead_no_module"));
@@ -820,6 +828,17 @@ public class RoverEntity extends Entity implements Pilotable, MenuProvider, Dron
             ItemStack stack = entityData.get(slotData(i));
             if (!stack.isEmpty() && stack.getItem() instanceof org.restor.droneage.component.FirmwareItem fi) {
                 return fi.getFirmwareType();
+            }
+        }
+        return null;
+    }
+
+    /** First installed module across the two rover module slots, or null. */
+    public org.restor.droneage.component.ModuleType moduleType() {
+        for (int i = 0; i < 2; i++) {
+            ItemStack stack = entityData.get(slotData(i));
+            if (!stack.isEmpty() && stack.getItem() instanceof org.restor.droneage.component.ModuleItem mi) {
+                return mi.getModuleType();
             }
         }
         return null;
@@ -889,6 +908,7 @@ public class RoverEntity extends Entity implements Pilotable, MenuProvider, Dron
     private boolean autonomousTick(ServerPlayer owner, org.restor.droneage.component.FirmwareType fw) {
         DroneMode mode = getAutoMode();
         if (mode == DroneMode.DELIVER) return deliveryTick(fw);
+        if (mode == DroneMode.FARM) return farmTick(fw);
         boolean needsOwner = mode == DroneMode.FOLLOW || mode == DroneMode.GUARD_PLAYER;
         if (needsOwner && owner == null) return false;
         if (mode.isAnchored() && anchor == null) anchor = blockPosition();
@@ -972,6 +992,44 @@ public class RoverEntity extends Entity implements Pilotable, MenuProvider, Dron
         if (owner != null && engaging && hasCombatModule()) {
             aiWeaponTick(owner, autoTarget);
         }
+        return true;
+    }
+
+    private boolean farmTick(org.restor.droneage.component.FirmwareType fw) {
+        org.restor.droneage.component.ModuleType module = moduleType();
+        if (fw != org.restor.droneage.component.FirmwareType.FARMER
+            || !org.restor.droneage.agriculture.FieldOperations.isAgriModule(module)) {
+            drive(0f, 0f, true);
+            return true;
+        }
+        org.restor.droneage.agriculture.FieldRegistry.Field field =
+            org.restor.droneage.agriculture.FieldRegistry.nearest(level(), blockPosition(), 96.0);
+        if (field == null) {
+            drive(0f, 0f, true);
+            return true;
+        }
+        double dx = field.pos().getX() + 0.5 - getX();
+        double dz = field.pos().getZ() + 0.5 - getZ();
+        double flat = Math.hypot(dx, dz);
+        float throttle = 0f;
+        float steer = 0f;
+        boolean brake = false;
+        if (flat > 2.2) {
+            float desiredYaw = (float) Math.toDegrees(Math.atan2(-dx, dz));
+            float yawErr = Mth.wrapDegrees(desiredYaw - getYRot());
+            steer = Mth.clamp(yawErr / 35f, -1f, 1f);
+            throttle = Math.abs(yawErr) > 75f ? 0.18f : Mth.clamp((float) (flat / 6.0), 0.25f, 0.75f);
+            if (flat < 3.5) throttle = 0.2f;
+        } else {
+            brake = true;
+            if (farmCooldown > 0) farmCooldown--;
+            else {
+                farmCooldown = 10;
+                org.restor.droneage.agriculture.FieldOperations.work(level(), field.pos(), field.radius(),
+                    module, org.restor.droneage.agriculture.FarmSupply.of(this), 8);
+            }
+        }
+        drive(throttle, steer, brake);
         return true;
     }
 

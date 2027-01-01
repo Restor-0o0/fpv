@@ -55,4 +55,7 @@ public class ModBlockEntities {
 
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<ParcelLockerBlockEntity>> PARCEL_LOCKER = TYPES.register("parcel_locker",
         () -> BlockEntityType.Builder.of(ParcelLockerBlockEntity::new, ModBlocks.PARCEL_LOCKER.get()).build(null));
+
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<FieldMarkerBlockEntity>> FIELD_MARKER = TYPES.register("field_marker",
+        () -> BlockEntityType.Builder.of(FieldMarkerBlockEntity::new, ModBlocks.FIELD_MARKER.get()).build(null));
 }

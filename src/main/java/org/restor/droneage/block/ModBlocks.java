@@ -70,6 +70,10 @@ public class ModBlocks {
     public static final DeferredHolder<Block, Block> PARCEL_LOCKER = register("parcel_locker",
         () -> new ParcelLockerBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_YELLOW).strength(2.5f).sound(SoundType.METAL).requiresCorrectToolForDrops().noOcclusion()));
 
+    // Phase 3 agriculture
+    public static final DeferredHolder<Block, Block> FIELD_MARKER = register("field_marker",
+        () -> new FieldMarkerBlock(BlockBehaviour.Properties.of().mapColor(MapColor.PLANT).strength(1.5f).sound(SoundType.METAL).noOcclusion()));
+
     // No block item: a pile only exists where a component was set down.
     public static final DeferredHolder<Block, PartsPileBlock> PARTS_PILE = BLOCKS.register("parts_pile",
         () -> new PartsPileBlock(BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(0.2f).sound(SoundType.METAL).noOcclusion().dynamicShape().instabreak()));

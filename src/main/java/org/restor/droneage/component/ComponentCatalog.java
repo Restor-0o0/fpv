@@ -89,6 +89,11 @@ public final class ComponentCatalog {
     public static final ComponentStats MODULE_LIQUID_TANK = ComponentStats.module("Liquid Tank", 85);
     public static final ComponentStats MODULE_DRILL = ComponentStats.module("Mining Drill", 120);
     public static final ComponentStats MODULE_MANIPULATOR = ComponentStats.module("Manipulator Arm", 70);
+    // Phase 3 agricultural implements
+    public static final ComponentStats MODULE_SPRAYER = ComponentStats.module("Sprayer", 85);
+    public static final ComponentStats MODULE_SEEDER = ComponentStats.module("Seeder", 60);
+    public static final ComponentStats MODULE_HARVESTER = ComponentStats.module("Harvester", 75);
+    public static final ComponentStats MODULE_WEEDER = ComponentStats.module("Weeder", 45);
 
     // Firmware chips
     public static final ComponentStats FIRMWARE_COMPANION = ComponentStats.firmware("Companion Firmware", 4);
@@ -96,6 +101,7 @@ public final class ComponentCatalog {
     public static final ComponentStats FIRMWARE_GUARDIAN = ComponentStats.firmware("Guardian Firmware", 8);
     public static final ComponentStats FIRMWARE_TRADER = ComponentStats.firmware("Trader Firmware", 10);
     public static final ComponentStats FIRMWARE_COURIER = ComponentStats.firmware("Courier Firmware", 6);
+    public static final ComponentStats FIRMWARE_FARMER = ComponentStats.firmware("Farmer Firmware", 7);
 
     public static final List<ComponentStats> FRAMES = List.of(
         FRAME_5INCH, FRAME_7INCH, FRAME_TINY_WHOOP, FRAME_WHOOP_75, FRAME_CINEWHOOP, FRAME_TOOTHPICK, FRAME_INTERCEPTOR,
@@ -127,10 +133,12 @@ public final class ComponentCatalog {
         MODULE_PAYLOAD_BAY, MODULE_WARHEAD, MODULE_DART_GUN,
         MODULE_STORAGE, MODULE_TARGETING, MODULE_ROCKET_POD,
         MODULE_SIGNAL_RELAY, MODULE_EW_JAMMER, MODULE_LIQUID_TANK,
-        MODULE_DRILL, MODULE_MANIPULATOR);
+        MODULE_DRILL, MODULE_MANIPULATOR, MODULE_SPRAYER, MODULE_SEEDER,
+        MODULE_HARVESTER, MODULE_WEEDER);
 
     public static final List<ComponentStats> FIRMWARES = List.of(
-        FIRMWARE_COMPANION, FIRMWARE_SCOUT, FIRMWARE_GUARDIAN, FIRMWARE_TRADER, FIRMWARE_COURIER);
+        FIRMWARE_COMPANION, FIRMWARE_SCOUT, FIRMWARE_GUARDIAN, FIRMWARE_TRADER,
+        FIRMWARE_COURIER, FIRMWARE_FARMER);
 
     public static final Map<ComponentStats, ModuleType> MODULE_TYPES = Map.ofEntries(
         Map.entry(MODULE_PAYLOAD_BAY, ModuleType.PAYLOAD_BAY),
@@ -143,14 +151,19 @@ public final class ComponentCatalog {
         Map.entry(MODULE_EW_JAMMER, ModuleType.EW_JAMMER),
         Map.entry(MODULE_LIQUID_TANK, ModuleType.LIQUID_TANK),
         Map.entry(MODULE_DRILL, ModuleType.DRILL),
-        Map.entry(MODULE_MANIPULATOR, ModuleType.MANIPULATOR));
+        Map.entry(MODULE_MANIPULATOR, ModuleType.MANIPULATOR),
+        Map.entry(MODULE_SPRAYER, ModuleType.SPRAYER),
+        Map.entry(MODULE_SEEDER, ModuleType.SEEDER),
+        Map.entry(MODULE_HARVESTER, ModuleType.HARVESTER),
+        Map.entry(MODULE_WEEDER, ModuleType.WEEDER));
 
     public static final Map<ComponentStats, FirmwareType> FIRMWARE_TYPES = Map.of(
         FIRMWARE_COMPANION, FirmwareType.COMPANION,
         FIRMWARE_SCOUT, FirmwareType.SCOUT,
         FIRMWARE_GUARDIAN, FirmwareType.GUARDIAN,
         FIRMWARE_TRADER, FirmwareType.TRADER,
-        FIRMWARE_COURIER, FirmwareType.COURIER);
+        FIRMWARE_COURIER, FirmwareType.COURIER,
+        FIRMWARE_FARMER, FirmwareType.FARMER);
 
     /** Flight controller a build leaves the assembly station with when none was fitted. */
     public static ComponentStats stockFc(float frameSize) {

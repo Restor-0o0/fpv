@@ -8,7 +8,9 @@ public enum DroneMode {
     GUARD_PLAYER,
     GUARD_AREA,
     // Phase 2: shuttle cargo between a pickup and a drop-off container.
-    DELIVER;
+    DELIVER,
+    // Phase 3: work the nearest marked field with an agricultural module.
+    FARM;
 
     public String translationKey() {
         return "msg.droneage.mode." + name().toLowerCase();

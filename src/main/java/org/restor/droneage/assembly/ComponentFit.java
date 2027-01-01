@@ -55,6 +55,10 @@ public final class ComponentFit {
             case LIQUID_TANK -> frameSize >= 3.5f;
             case DRILL -> frameSize >= 5.0f;
             case MANIPULATOR -> frameSize >= 3.5f;
+            case SPRAYER -> frameSize >= 3.5f;
+            case SEEDER -> frameSize >= 3.5f;
+            case HARVESTER -> frameSize >= 5.0f;
+            case WEEDER -> frameSize >= 3.5f;
         };
     }
 

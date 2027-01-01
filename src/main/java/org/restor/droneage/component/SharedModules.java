@@ -27,7 +27,8 @@ public final class SharedModules {
     public static boolean fitsGroundPlatform(ModuleType type) {
         if (type == null) return false;
         return switch (type) {
-            case STORAGE, TARGETING, SIGNAL_RELAY, EW_JAMMER, LIQUID_TANK, DRILL, MANIPULATOR, PAYLOAD_BAY, WARHEAD -> true;
+            case STORAGE, TARGETING, SIGNAL_RELAY, EW_JAMMER, LIQUID_TANK, DRILL, MANIPULATOR, PAYLOAD_BAY, WARHEAD,
+                 SPRAYER, SEEDER, HARVESTER, WEEDER -> true;
             default -> false;
         };
     }
