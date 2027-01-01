@@ -119,16 +119,16 @@
 - [x] 1.9 `assembled_drone_remote` и `remote_racing_drone`, `racing_drone`, `tiny_whoop`,
       `cinewhoop`, `kamikaze_drone`, `modular_drone` — проверить наследование parent→child,
       чтобы все варианты имели завершённые модели и текстуры.
-- [ ] 1.10 Новый `delivery_drone` — дрон доставки в стиле Zipline/Wing/Manna: 4–6 винтов,
+- [x] 1.10 Новый `delivery_drone` — дрон доставки в стиле Zipline/Wing/Manna: 4–6 винтов,
       грузовой отсек/коробка, посадочные опоры, экран/индикатор, парашютный блок. Референсы:
       `mint_package_delivery_drone`, `carve_delivery_drone`.
-- [ ] 1.11 Новый `agri_drone` — сельхоз-дрон в стиле DJI Agras: 6 винтов, бак, штанги с
+- [x] 1.11 Новый `agri_drone` — сельхоз-дрон в стиле DJI Agras: 6 винтов, бак, штанги с
       форсунками, шасси. Референс: `mint_agricultural_spraying_drone`.
-- [ ] 1.12 Новый `vtol_drone` — VTOL с неподвижным крылом: 4 подъёмных винта + толкающий,
+- [x] 1.12 Новый `vtol_drone` — VTOL с неподвижным крылом: 4 подъёмных винта + толкающий,
       крыло, V-хвост. Референс: `mint_vtol_fixed_wing_drone`.
-- [ ] 1.13 Новый `surveillance_drone` — разведывательный квадрокоптер: камера-подвес, антенны,
+- [x] 1.13 Новый `surveillance_drone` — разведывательный квадрокоптер: камера-подвес, антенны,
       датчики. Референс: `mint_military_surveillance_drone`.
-- [ ] 1.14 Новый `cargo_lifter_drone` — тяжёлый грузовой дрон с рамой и подвесом груза.
+- [x] 1.14 Новый `cargo_lifter_drone` — тяжёлый грузовой дрон с рамой и подвесом груза.
       Референс: `carve_cargo_lifter_drone`.
 - [x] 1.15 `plane`, `plane_scout`, `plane_cargo`, `plane_delta`, `plane_glider`, `plane_loiter`,
       `plane_kamikaze`, `plane_longrange`, `plane_carrier`, `plane_interceptor` — ревизия каждого

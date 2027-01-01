@@ -948,5 +948,10 @@
   "msg.droneage.laser.fired": "Fire mission: %s mortar(s) firing at target",
   "msg.droneage.laser.no_mortar": "No mortar-equipped rover in range (48 blocks)",
   "msg.droneage.laser.cleared": "Target designation cleared",
-  "msg.droneage.robot.limit": "Robot limit reached for this player (%s)"
+  "msg.droneage.robot.limit": "Robot limit reached for this player (%s)",
+  "item.droneage.delivery_drone": "Delivery Drone",
+  "item.droneage.agri_drone": "Agricultural Drone",
+  "item.droneage.vtol_drone": "VTOL Drone",
+  "item.droneage.surveillance_drone": "Surveillance Drone",
+  "item.droneage.cargo_lifter_drone": "Cargo Lifter Drone"
 }

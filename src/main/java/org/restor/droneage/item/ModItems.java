@@ -226,4 +226,16 @@ public class ModItems {
     public static final DeferredHolder<Item, Item> LASER_DESIGNATOR = ITEMS.register("laser_designator",
         LaserDesignatorItem::new);
 
+    // Standalone drone classes added in the model rework (decorative/collectible models for now)
+    public static final DeferredHolder<Item, Item> DELIVERY_DRONE = ITEMS.register("delivery_drone",
+        () -> new Item(new Item.Properties().stacksTo(1)));
+    public static final DeferredHolder<Item, Item> AGRI_DRONE = ITEMS.register("agri_drone",
+        () -> new Item(new Item.Properties().stacksTo(1)));
+    public static final DeferredHolder<Item, Item> VTOL_DRONE = ITEMS.register("vtol_drone",
+        () -> new Item(new Item.Properties().stacksTo(1)));
+    public static final DeferredHolder<Item, Item> SURVEILLANCE_DRONE = ITEMS.register("surveillance_drone",
+        () -> new Item(new Item.Properties().stacksTo(1)));
+    public static final DeferredHolder<Item, Item> CARGO_LIFTER_DRONE = ITEMS.register("cargo_lifter_drone",
+        () -> new Item(new Item.Properties().stacksTo(1)));
+
 }

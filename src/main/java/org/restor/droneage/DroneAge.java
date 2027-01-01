@@ -64,6 +64,11 @@ public class DroneAge {
                 output.accept(ModItems.ROVER_CAMERA.get());
                 output.accept(ModItems.ROVER_MAST.get());
                 output.accept(ModItems.ROVER_CARGO_BASKET.get());
+                output.accept(ModItems.DELIVERY_DRONE.get());
+                output.accept(ModItems.AGRI_DRONE.get());
+                output.accept(ModItems.VTOL_DRONE.get());
+                output.accept(ModItems.SURVEILLANCE_DRONE.get());
+                output.accept(ModItems.CARGO_LIFTER_DRONE.get());
             })
             .build());
 
