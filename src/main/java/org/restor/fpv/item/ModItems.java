@@ -74,14 +74,52 @@ public class ModItems {
         () -> new Item(new Item.Properties()));
     public static final DeferredHolder<Item, Item> MODULE_COMBAT = ITEMS.register("module_combat",
         () -> new Item(new Item.Properties().stacksTo(1)));
+    public static final DeferredHolder<Item, Item> MODULE_GRENADE_LAUNCHER = ITEMS.register("module_grenade_launcher",
+        () -> new Item(new Item.Properties().stacksTo(1)));
+    public static final DeferredHolder<Item, Item> MODULE_MORTAR = ITEMS.register("module_mortar",
+        () -> new Item(new Item.Properties().stacksTo(1)));
+    // Hidden prop items: animated mortar muzzle-loading gripper and rigid arm link.
+    public static final DeferredHolder<Item, Item> MORTAR_LOADER_ARM = ITEMS.register("mortar_loader_arm",
+        () -> new Item(new Item.Properties()));
+    public static final DeferredHolder<Item, Item> MORTAR_ARM_LINK = ITEMS.register("mortar_arm_link",
+        () -> new Item(new Item.Properties()));
+    public static final DeferredHolder<Item, Item> MORTAR_TUBE = ITEMS.register("mortar_tube",
+        () -> new Item(new Item.Properties()));
+    public static final DeferredHolder<Item, Item> MORTAR_CARRIAGE = ITEMS.register("mortar_carriage",
+        () -> new Item(new Item.Properties()));
+    public static final DeferredHolder<Item, Item> MORTAR_FEED_POCKET = ITEMS.register("mortar_feed_pocket",
+        () -> new Item(new Item.Properties()));
+    public static final DeferredHolder<Item, Item> MORTAR_DRUM = ITEMS.register("mortar_drum",
+        () -> new Item(new Item.Properties()));
+    public static final DeferredHolder<Item, Item> MORTAR_RAMMER = ITEMS.register("mortar_rammer",
+        () -> new Item(new Item.Properties()));
+    public static final DeferredHolder<Item, Item> MORTAR_BELT_LINK = ITEMS.register("mortar_belt_link",
+        () -> new Item(new Item.Properties()));
+    public static final DeferredHolder<Item, Item> MORTAR_BREECH_BLOCK = ITEMS.register("mortar_breech_block",
+        () -> new Item(new Item.Properties()));
+    public static final DeferredHolder<Item, Item> MORTAR_FEED_SHUTTER = ITEMS.register("mortar_feed_shutter",
+        () -> new Item(new Item.Properties()));
+    public static final DeferredHolder<Item, Item> MORTAR_RAMMER_STAGE = ITEMS.register("mortar_rammer_stage",
+        () -> new Item(new Item.Properties()));
+    // Hidden prop items: projectile models used by WeaponShellRenderer.
+    public static final DeferredHolder<Item, Item> PROJECTILE_AGS = ITEMS.register("projectile_ags",
+        () -> new Item(new Item.Properties()));
+    public static final DeferredHolder<Item, Item> PROJECTILE_SAM = ITEMS.register("projectile_sam",
+        () -> new Item(new Item.Properties()));
+    public static final DeferredHolder<Item, Item> PROJECTILE_BULLET = ITEMS.register("projectile_bullet",
+        () -> new Item(new Item.Properties()));
+    public static final DeferredHolder<Item, Item> MODULE_DRONE_LAUNCHER = ITEMS.register("module_drone_launcher",
+        () -> new Item(new Item.Properties().stacksTo(1)));
+    public static final DeferredHolder<Item, Item> AMMO_AGS = ITEMS.register("ammo_ags",
+        () -> new Item(new Item.Properties().stacksTo(64)));
+    public static final DeferredHolder<Item, Item> MORTAR_SHELL = ITEMS.register("mortar_shell",
+        () -> new Item(new Item.Properties().stacksTo(16)));
     public static final DeferredHolder<Item, Item> MODULE_MINE_LAYER = ITEMS.register("module_mine_layer",
         () -> new Item(new Item.Properties().stacksTo(1)));
     public static final DeferredHolder<Item, Item> MINE_AP = ITEMS.register("mine_ap",
         () -> new MineItem(false));
     public static final DeferredHolder<Item, Item> MINE_AT = ITEMS.register("mine_at",
         () -> new MineItem(true));
-    public static final DeferredHolder<Item, Item> ROVER_WEAPON_MOUNT = ITEMS.register("rover_weapon_mount",
-        () -> new Item(new Item.Properties()));
     public static final DeferredHolder<Item, Item> ROVER_4X4 = ITEMS.register("rover_4x4",
         () -> new RoverItem(new Item.Properties(), ModEntities.ROVER));
     public static final DeferredHolder<Item, Item> ROVER_TRACKED = ITEMS.register("rover_tracked",

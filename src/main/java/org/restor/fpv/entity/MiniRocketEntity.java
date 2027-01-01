@@ -14,7 +14,7 @@ import org.restor.fpv.rules.Explosive;
 
 public class MiniRocketEntity extends net.minecraft.world.entity.projectile.ThrowableItemProjectile {
 
-    private static final int MAX_LIFE = 120;
+    private static final int MAX_LIFE = 200;
 
     public MiniRocketEntity(EntityType<? extends MiniRocketEntity> type, Level level) {
         super(type, level);
@@ -27,7 +27,13 @@ public class MiniRocketEntity extends net.minecraft.world.entity.projectile.Thro
 
     protected Explosive explosive() { return Explosive.MINI_ROCKET; }
     protected float impactDamageMultiplier() { return 1.0f; }
+    protected float knockbackMultiplier() { return 0.18f; }
+
     protected float blastRadiusMultiplier() { return 1.0f; }
+    protected net.minecraft.world.level.Level.ExplosionInteraction explosionInteraction() {
+        return net.minecraft.world.level.Level.ExplosionInteraction.NONE;
+    }
+    protected int maxLifeTicks() { return MAX_LIFE; }
 
     public static float blastRadius() {
         return Explosive.MINI_ROCKET.param(Explosive.Stat.POWER).f();
@@ -47,6 +53,11 @@ public class MiniRocketEntity extends net.minecraft.world.entity.projectile.Thro
     }
 
     @Override
+    public boolean shouldRenderAtSqrDistance(double distanceSqr) {
+        return distanceSqr < 512.0 * 512.0;
+    }
+
+    @Override
     protected double getDefaultGravity() {
         return 0.008;
     }
@@ -59,6 +70,7 @@ public class MiniRocketEntity extends net.minecraft.world.entity.projectile.Thro
     @Override
     public void tick() {
         super.tick();
+        if (!isAlive()) return;
         if (level().isClientSide) {
             Vec3 back = getDeltaMovement().scale(-0.45);
             level().addParticle(ParticleTypes.SMOKE, getX() + back.x, getY() + back.y, getZ() + back.z, 0, 0, 0);
@@ -73,7 +85,7 @@ public class MiniRocketEntity extends net.minecraft.world.entity.projectile.Thro
                     sl.sendParticles(ParticleTypes.LARGE_SMOKE, getX() + back.x, getY() + back.y, getZ() + back.z, 1, 0.06, 0.06, 0.06, 0.01);
                 }
             }
-            if (tickCount > MAX_LIFE) detonate(position(), null);
+            if (tickCount > maxLifeTicks()) discard();
         }
     }
 
@@ -112,7 +124,8 @@ public class MiniRocketEntity extends net.minecraft.world.entity.projectile.Thro
             sl.sendParticles(ParticleTypes.LARGE_SMOKE, at.x, at.y + 0.3, at.z, 30, 1.3, 0.8, 1.3, 0.05);
             sl.sendParticles(ParticleTypes.SMOKE, at.x, at.y + 0.5, at.z, 24, 1.5, 0.9, 1.5, 0.08);
         }
-        if (radius > 0.0f) lvl.explode(owner, at.x, at.y, at.z, radius, Level.ExplosionInteraction.NONE);
+        if (radius > 0.0f) Explosive.explodeWithKnockback(lvl, owner, at.x, at.y, at.z, radius,
+            explosionInteraction(), knockbackMultiplier());
         if (hit != null) punchThrough(lvl, hit, heading, owner, ex);
     }
 

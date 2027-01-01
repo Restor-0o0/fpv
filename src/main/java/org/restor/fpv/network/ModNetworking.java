@@ -30,6 +30,10 @@ public class ModNetworking {
         registrar.playToServer(DroneDismountPacket.TYPE, DroneDismountPacket.STREAM_CODEC, DroneDismountPacket::handle);
         registrar.playToServer(RoverRemotePacket.TYPE, RoverRemotePacket.STREAM_CODEC, RoverRemotePacket::handle);
         registrar.playToServer(RoverReloadPacket.TYPE, RoverReloadPacket.STREAM_CODEC, RoverReloadPacket::handle);
+        registrar.playToServer(RoverMortarRangePacket.TYPE, RoverMortarRangePacket.STREAM_CODEC,
+            RoverMortarRangePacket::handle);
+        registrar.playToServer(RoverMortarModePacket.TYPE, RoverMortarModePacket.STREAM_CODEC,
+            RoverMortarModePacket::handle);
         registrar.playToServer(RoverCargoPacket.TYPE, RoverCargoPacket.STREAM_CODEC, RoverCargoPacket::handle);
         registrar.playToServer(RoverMinePacket.TYPE, RoverMinePacket.STREAM_CODEC, RoverMinePacket::handle);
         registrar.playToServer(RoverRocketPacket.TYPE, RoverRocketPacket.STREAM_CODEC, RoverRocketPacket::handle);

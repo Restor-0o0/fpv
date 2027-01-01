@@ -46,13 +46,11 @@ public class ModRenderers {
         event.registerEntityRenderer(ModEntities.PLANE_INTERCEPTOR.get(), PlaneRenderer::new);
         event.registerEntityRenderer(ModEntities.DROP_CHARGE.get(),
             ctx -> new net.minecraft.client.renderer.entity.ThrownItemRenderer<>(ctx, 0.9f, false));
-        event.registerEntityRenderer(ModEntities.MINI_ROCKET.get(),
-            ctx -> new net.minecraft.client.renderer.entity.ThrownItemRenderer<>(ctx, 1.0f, false));
+        event.registerEntityRenderer(ModEntities.MINI_ROCKET.get(), RocketEntityRenderer::new);
         event.registerEntityRenderer(ModEntities.ASSAULT_ROCKET.get(), RocketEntityRenderer::new);
         event.registerEntityRenderer(ModEntities.BULLET.get(),
             ctx -> new net.minecraft.client.renderer.entity.ThrownItemRenderer<>(ctx, 0.6f, false));
-        event.registerEntityRenderer(ModEntities.WEAPON_SHELL.get(),
-            ctx -> new net.minecraft.client.renderer.entity.ThrownItemRenderer<>(ctx, 0.9f, false));
+        event.registerEntityRenderer(ModEntities.WEAPON_SHELL.get(), WeaponShellRenderer::new);
         event.registerEntityRenderer(ModEntities.HOSTILE_DRONE.get(), NpcDroneRenderer::new);
         event.registerEntityRenderer(ModEntities.PATROL_DRONE.get(), NpcDroneRenderer::new);
         event.registerEntityRenderer(ModEntities.INTERCEPTOR_DRONE.get(), NpcDroneRenderer::new);

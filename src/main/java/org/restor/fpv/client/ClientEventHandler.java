@@ -188,6 +188,21 @@ public class ClientEventHandler {
             return;
         }
 
+        // Mortar module: toggle between high-angle arc mode and direct-fire cannon mode.
+        if (MC.screen == null && ModKeyBindings.MORTAR_MODE.consumeClick()) {
+            org.restor.fpv.entity.RoverUnit modeUnit = null;
+            if (MC.player.getVehicle() instanceof org.restor.fpv.entity.RoverUnit vu && vu.hasMortarModule()) {
+                modeUnit = vu;
+            } else if (LineOfSightSession.boat() != null && LineOfSightSession.boat().hasMortarModule()) {
+                modeUnit = LineOfSightSession.boat();
+            } else if (LineOfSightSession.rover() != null && LineOfSightSession.rover().hasMortarModule()) {
+                modeUnit = LineOfSightSession.rover();
+            }
+            if (modeUnit instanceof net.minecraft.world.entity.Entity modeEntity) {
+                PacketDistributor.sendToServer(new org.restor.fpv.network.RoverMortarModePacket(modeEntity.getId()));
+            }
+        }
+
         // Recording camera views: N cycles FPV / side or wing mount / chase while riding.
         boolean ridingPlane = MC.player.getVehicle() instanceof PlaneEntity;
         boolean ridingDrone = MC.player.getVehicle() instanceof DroneEntity;
@@ -222,18 +237,21 @@ public class ClientEventHandler {
             prevControllerFire = controllerFire;
             boolean attackHeld = freshClick || controllerFire || RoverInputGuard.isAttackDown()
                 || MC.options.keyAttack.isDown();
+            net.minecraft.world.phys.Vec3 localMuzzle = org.restor.fpv.client.render.RoverRenderer.muzzleWorld(rover.getId());
             if (rover.hasCombatModule() && attackHeld) {
-                PacketDistributor.sendToServer(new org.restor.fpv.network.RoverRemotePacket(rover.getId(), freshClick || controllerFresh, org.restor.fpv.client.render.RoverRenderer.muzzleWorld(rover.getId())));
+                PacketDistributor.sendToServer(new org.restor.fpv.network.RoverRemotePacket(rover.getId(), freshClick || controllerFresh, localMuzzle, false));
+            }
+            boolean secondaryFresh = RoverInputGuard.consumeUseClick();
+            boolean secondaryHeld = secondaryFresh || RoverInputGuard.isUseDown();
+            if (rover.hasCombatModule() && rover.hasDualGunModule() && secondaryHeld) {
+                PacketDistributor.sendToServer(new org.restor.fpv.network.RoverRemotePacket(rover.getId(), secondaryFresh,
+                    org.restor.fpv.client.render.RoverRenderer.muzzleWorld(rover.getId(), true), true));
             }
             if (rover.hasRocketModule() && attackHeld) {
                 PacketDistributor.sendToServer(new org.restor.fpv.network.RoverRocketPacket(rover.getId()));
             }
             if (rover.hasMineModule() && attackHeld) {
                 PacketDistributor.sendToServer(new org.restor.fpv.network.RoverMinePacket(rover.getId()));
-            }
-            if (RoverInputGuard.consumeUseClick() && rover.hasDualGunModule()) {
-                PacketDistributor.sendToServer(new org.restor.fpv.network.RoverSwitchGunPacket(rover.getId()));
-                return;
             }
             if (ModKeyBindings.DETONATE_WARHEAD.consumeClick()) {
                 PacketDistributor.sendToServer(new org.restor.fpv.network.RoverDetonatePacket(rover.getId()));
@@ -464,17 +482,21 @@ public class ClientEventHandler {
                 || MC.options.keyAttack.isDown();
             if (remoteUnit.hasCombatModule() && attackHeld) {
                 PacketDistributor.sendToServer(new org.restor.fpv.network.RoverRemotePacket(
-                    remoteBoat.getId(), freshClick || controllerFresh, remoteMuzzle));
+                    remoteBoat.getId(), freshClick || controllerFresh, remoteMuzzle, false));
+            }
+            boolean secondaryFresh = RoverInputGuard.consumeUseClick();
+            boolean secondaryHeld = secondaryFresh || RoverInputGuard.isUseDown();
+            if (remoteUnit.hasCombatModule() && ((org.restor.fpv.entity.RoverUnit) remoteBoat).hasDualGunModule()
+                && secondaryHeld) {
+                PacketDistributor.sendToServer(new org.restor.fpv.network.RoverRemotePacket(
+                    remoteBoat.getId(), secondaryFresh,
+                    org.restor.fpv.client.render.RoverRenderer.muzzleWorld(remoteBoat.getId(), true), true));
             }
             if (remoteUnit.hasRocketModule() && attackHeld) {
                 PacketDistributor.sendToServer(new org.restor.fpv.network.RoverRocketPacket(remoteBoat.getId()));
             }
             if (remoteUnit.hasMineModule() && attackHeld) {
                 PacketDistributor.sendToServer(new org.restor.fpv.network.RoverMinePacket(remoteBoat.getId()));
-            }
-            if (RoverInputGuard.consumeUseClick()
-                && ((org.restor.fpv.entity.RoverUnit) remoteBoat).hasDualGunModule()) {
-                PacketDistributor.sendToServer(new org.restor.fpv.network.RoverSwitchGunPacket(remoteBoat.getId()));
             }
             if (ModKeyBindings.DETONATE_WARHEAD.consumeClick()) {
                 PacketDistributor.sendToServer(new org.restor.fpv.network.RoverDetonatePacket(remoteBoat.getId()));
@@ -1299,7 +1321,23 @@ public class ClientEventHandler {
 
     @SubscribeEvent
     public static void onMouseScroll(net.neoforged.neoforge.client.event.InputEvent.MouseScrollingEvent event) {
-        if (MC.screen != null || !fpvActive()) return;
+        if (MC.screen != null || MC.player == null) return;
+        org.restor.fpv.entity.RoverUnit mortarUnit = null;
+        if (MC.player.getVehicle() instanceof org.restor.fpv.entity.RoverUnit vu && vu.hasMortarModule()) {
+            mortarUnit = vu;
+        } else if (LineOfSightSession.boat() != null && LineOfSightSession.boat().hasMortarModule()) {
+            mortarUnit = LineOfSightSession.boat();
+        } else if (LineOfSightSession.rover() != null && LineOfSightSession.rover().hasMortarModule()) {
+            mortarUnit = LineOfSightSession.rover();
+        }
+        if (mortarUnit instanceof net.minecraft.world.entity.Entity mortarEntity) {
+            int direction = event.getScrollDeltaY() > 0 ? 1 : -1;
+            PacketDistributor.sendToServer(
+                new org.restor.fpv.network.RoverMortarRangePacket(mortarEntity.getId(), direction * 8));
+            event.setCanceled(true);
+            return;
+        }
+        if (!fpvActive()) return;
         fpvZoom = (float) Math.max(1.0, Math.min(10.0, fpvZoom + event.getScrollDeltaY() * 0.5));
         event.setCanceled(true); // don't also scroll the hotbar
     }

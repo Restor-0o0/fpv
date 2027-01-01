@@ -24,7 +24,7 @@ import org.restor.fpv.entity.RoverUnit;
 public final class FpvCameraAnchor {
     private static final float CAMERA_MODEL_X = 12.3f;
     private static final float CAMERA_MODEL_Y = 17.15f;
-    private static final float CAMERA_MODEL_Z = 12.3f;
+    private static final float CAMERA_MODEL_Z = 13.1f;
 
     private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger("fpv-effects");
     private static Marker anchor;

@@ -56,7 +56,6 @@ public class Fpv {
                 output.accept(ModItems.ROVER_CAMERA.get());
                 output.accept(ModItems.ROVER_MAST.get());
                 output.accept(ModItems.ROVER_CARGO_BASKET.get());
-                output.accept(ModItems.ROVER_WEAPON_MOUNT.get());
             })
             .build());
 
@@ -128,7 +127,10 @@ public class Fpv {
                 // Rover / boat modules
                 output.accept(ModItems.MODULE_COMBAT.get());
                 output.accept(ModItems.MODULE_DUAL_GUN.get());
+                output.accept(ModItems.MODULE_GRENADE_LAUNCHER.get());
+                output.accept(ModItems.MODULE_MORTAR.get());
                 output.accept(ModItems.MODULE_MINE_LAYER.get());
+                output.accept(ModItems.MODULE_DRONE_LAUNCHER.get());
                 output.accept(ModComponents.MODULE_ROCKET_POD.get());
                 // Drone modules
                 output.accept(ModComponents.MODULE_PAYLOAD_BAY.get());
@@ -146,6 +148,8 @@ public class Fpv {
             .displayItems((params, output) -> {
                 output.accept(ModItems.MINE_AP.get());
                 output.accept(ModItems.MINE_AT.get());
+                output.accept(ModItems.AMMO_AGS.get());
+                output.accept(ModItems.MORTAR_SHELL.get());
                 output.accept(ModItems.DROP_CHARGE.get());
                 output.accept(ModItems.MINI_ROCKET.get());
                 output.accept(ModItems.ASSAULT_ROCKET.get());

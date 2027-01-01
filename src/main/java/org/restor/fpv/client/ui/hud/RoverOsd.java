@@ -84,37 +84,74 @@ final class RoverOsd {
                 ((rover.getWheelSpinDegrees(partialTick) % 360f) + 360f) % 360f), MARGIN, y, GREEN);
             y += lh;
             if (rover.hasCombatModule()) {
-                int activeSlot = (rover.hasDualGunModule() && rover.getActiveGunIndex() == 1)
-                    ? org.restor.fpv.entity.RoverUnit.SLOT_WEAPON_2
-                    : org.restor.fpv.entity.RoverUnit.SLOT_WEAPON;
-                net.minecraft.world.item.ItemStack weapon = rover.getSlotItem(activeSlot);
-                String gunName = weapon.isEmpty() ? "NONE" : weapon.getHoverName().getString();
-                if (font.width(gunName) > 112) {
-                    while (gunName.length() > 1 && font.width(gunName) > 108) {
-                        gunName = gunName.substring(0, gunName.length() - 1);
+                if (rover.hasGrenadeLauncherModule() || rover.hasMortarModule()) {
+                    if (rover.hasMortarModule()) {
+                        int mortarCount = 0;
+                        for (int i = org.restor.fpv.entity.RoverUnit.SLOT_AMMO;
+                             i <= org.restor.fpv.entity.RoverUnit.SLOT_AMMO_END; i++) {
+                            net.minecraft.world.item.ItemStack st = rover.getSlotItem(i);
+                            if (!st.isEmpty() && st.is(org.restor.fpv.item.ModItems.MORTAR_SHELL.get()))
+                                mortarCount += st.getCount();
+                        }
+                        graphics.drawString(font, "MORTAR" + (rover.hasMortarCannonMode() ? " [CANNON]" : " [ARC]")
+                            + ": " + mortarCount + "  RLD 3.3s", MARGIN, y, mortarCount > 0 ? GREEN : 0xFFFFAA00);
+                        y += lh;
+                        graphics.drawString(font, rover.hasMortarCannonMode()
+                            ? "[M] ARC MODE   AIM: CROSSHAIR"
+                            : "[M] CANNON MODE   WHEEL: RANGE", MARGIN, y, 0xFFB8C8FF);
+                        y += lh;
                     }
-                    gunName += "..";
-                }
-                graphics.drawString(font, "GUN: " + gunName + (rover.hasDualGunModule() ? "  [RMB]" : ""), MARGIN, y,
-                    weapon.isEmpty() ? 0xFFFFFF55 : GREEN);
-                y += lh;
-                String mag = weapon.isEmpty() ? null
-                    : org.restor.fpv.combat.WeaponSupport.weaponAmmoText(weapon);
-                int reserve = 0;
-                if (!weapon.isEmpty()) {
-                    for (int i = org.restor.fpv.entity.RoverUnit.SLOT_AMMO;
-                         i <= org.restor.fpv.entity.RoverUnit.SLOT_AMMO_END; i++) {
-                        net.minecraft.world.item.ItemStack st = rover.getSlotItem(i);
-                        if (!st.isEmpty() && org.restor.fpv.combat.WeaponSupport.isCompatibleAmmo(weapon, st)) {
-                            reserve += org.restor.fpv.combat.WeaponSupport.ammoRounds(weapon, st);
+                    if (rover.hasGrenadeLauncherModule()) {
+                        int agsReserve = 0;
+                        for (int i = org.restor.fpv.entity.RoverUnit.SLOT_AMMO;
+                             i <= org.restor.fpv.entity.RoverUnit.SLOT_AMMO_END; i++) {
+                            net.minecraft.world.item.ItemStack st = rover.getSlotItem(i);
+                            if (!st.isEmpty() && st.is(org.restor.fpv.item.ModItems.AMMO_AGS.get()))
+                                agsReserve += st.getCount();
+                        }
+                        boolean agsOk = rover.getAgsAmmo() > 0 || agsReserve > 0;
+                        graphics.drawString(font, "AGS: " + rover.getAgsAmmo() + "/" + rover.agsCapacity()
+                            + "  RES: " + agsReserve, MARGIN, y, agsOk ? GREEN : 0xFFFFAA00);
+                        y += lh;
+                    }
+                } else {
+                boolean dual = rover.hasDualGunModule();
+                int gunSlots = dual ? 2 : 1;
+                for (int side = 0; side < gunSlots; side++) {
+                    int gunSlot = side == 0
+                        ? org.restor.fpv.entity.RoverUnit.SLOT_WEAPON
+                        : org.restor.fpv.entity.RoverUnit.SLOT_WEAPON_2;
+                    net.minecraft.world.item.ItemStack weapon = rover.getSlotItem(gunSlot);
+                    String gunName = weapon.isEmpty() ? "NONE" : weapon.getHoverName().getString();
+                    if (font.width(gunName) > 112) {
+                        while (gunName.length() > 1 && font.width(gunName) > 108) {
+                            gunName = gunName.substring(0, gunName.length() - 1);
+                        }
+                        gunName += "..";
+                    }
+                    String label = dual ? (side == 0 ? "LMB: " : "RMB: ") : "GUN: ";
+                    graphics.drawString(font, label + gunName, MARGIN, y,
+                        weapon.isEmpty() ? 0xFFFFFF55 : GREEN);
+                    y += lh;
+                    String mag = weapon.isEmpty() ? null
+                        : org.restor.fpv.combat.WeaponSupport.weaponAmmoText(weapon);
+                    int reserve = 0;
+                    if (!weapon.isEmpty()) {
+                        for (int i = org.restor.fpv.entity.RoverUnit.SLOT_AMMO;
+                             i <= org.restor.fpv.entity.RoverUnit.SLOT_AMMO_END; i++) {
+                            net.minecraft.world.item.ItemStack st = rover.getSlotItem(i);
+                            if (!st.isEmpty() && org.restor.fpv.combat.WeaponSupport.isCompatibleAmmo(weapon, st)) {
+                                reserve += org.restor.fpv.combat.WeaponSupport.ammoRounds(weapon, st);
+                            }
                         }
                     }
+                    boolean dry = mag != null && mag.startsWith("0/") && reserve == 0;
+                    String ammoText = mag != null ? "AMMO: " + mag + "  RES: " + reserve : "AMMO: " + reserve;
+                    graphics.drawString(font, ammoText, MARGIN, y,
+                        dry ? 0xFFFF5555 : (reserve == 0 ? 0xFFFFAA00 : GREEN));
+                    y += lh;
                 }
-                boolean dry = mag != null && mag.startsWith("0/") && reserve == 0;
-                String ammoText = mag != null ? "AMMO: " + mag + "  RES: " + reserve : "AMMO: " + reserve;
-                graphics.drawString(font, ammoText, MARGIN, y,
-                    dry ? 0xFFFF5555 : (reserve == 0 ? 0xFFFFAA00 : GREEN));
-                y += lh;
+                }
             }
             if (rover.hasRocketModule()) {
                 graphics.drawString(font, "RKT: " + rover.getRocketAmmo() + "/" + rover.rocketCapacity(),
@@ -125,6 +162,11 @@ final class RoverOsd {
                 graphics.drawString(font, "MINES: " + rover.getMineApAmmo() + "AP " + rover.getMineAtAmmo()
                     + "AT  " + rover.mineAmmo() + "/" + rover.mineCapacity(), MARGIN, y,
                     rover.mineAmmo() > 0 ? GREEN : 0xFFFFAA00);
+                y += lh;
+            }
+            if (rover.hasDroneLauncherModule()) {
+                graphics.drawString(font, "DRONES: " + rover.getDroneLauncherAmmo() + "/" + rover.droneCapacity(),
+                    MARGIN, y, rover.getDroneLauncherAmmo() > 0 ? GREEN : 0xFFFFAA00);
                 y += lh;
             }
             float camYaw = rover.getCamYaw();
@@ -139,6 +181,8 @@ final class RoverOsd {
                 camPitch = Mth.clamp(Mth.lerp(partialTick, MC.player.xRotO, MC.player.getXRot()), -85f, 60f);
             }
             cameraWidget(graphics, MARGIN, y + 2, camYaw, camPitch);
+            if (rover.hasMortarModule()) mortarAimScale(graphics, width, height, rover.getMortarRange(),
+                rover.hasMortarCannonMode());
             String ctrl;
             boolean remoteLink = org.restor.fpv.client.LineOfSightSession.rover() == rover
                 || org.restor.fpv.client.LineOfSightSession.boat() == rover;
@@ -161,6 +205,33 @@ final class RoverOsd {
         if (Config.HUD_CROSSHAIR.get()) crosshair(graphics, width, height);
     }
 
+
+    private static void mortarAimScale(GuiGraphics g, int width, int height, int rangeMeters, boolean cannonMode) {
+        Font font = MC.font;
+        int x = width / 2 + 36;
+        int top = height / 2 - 64;
+        int bottom = height / 2 + 64;
+        g.fill(x - 5, top - 24, x + 70, bottom + 10, 0x66000000);
+        g.fill(x, top, x + 2, bottom, 0xFFB8C0A0);
+        int maxChunks = Math.round(org.restor.fpv.entity.RoverUnit.MORTAR_MAX_RANGE / 16f);
+        for (int chunks = 3; chunks <= maxChunks; chunks++) {
+            float t = (chunks - 3) / (float) (maxChunks - 3);
+            int ty = Math.round(Mth.lerp(1f - t, bottom, top));
+            g.fill(x - 1, ty, x + 7, ty + 2, 0xFFE0E4D0);
+            g.drawString(font, chunks + "ch", x + 10, ty - 4, 0xFFD0D8C0);
+        }
+        float range = rangeMeters;
+        float t = (range - org.restor.fpv.entity.RoverUnit.MORTAR_MIN_RANGE)
+            / (org.restor.fpv.entity.RoverUnit.MORTAR_MAX_RANGE
+                - org.restor.fpv.entity.RoverUnit.MORTAR_MIN_RANGE);
+        t = Math.max(0f, Math.min(1f, t));
+        int my = Math.round(Mth.lerp(1f - t, bottom, top));
+        g.fill(x - 5, my - 1, x + 16, my + 1, 0xFFFFAA00);
+        g.fill(x + 14, my - 4, x + 18, my + 4, 0xFFFFAA00);
+        g.drawString(font, String.format(cannonMode ? "CANNON  %.0fm" : "ARC %.1fch  %.0fm",
+            cannonMode ? (float) rangeMeters : rangeMeters / 16f, (float) rangeMeters),
+            x - 4, top - 21, 0xFFFFD060);
+    }
 
     private static void cameraWidget(GuiGraphics g, int x, int y, float camYaw, float camPitch) {
         Font font = MC.font;

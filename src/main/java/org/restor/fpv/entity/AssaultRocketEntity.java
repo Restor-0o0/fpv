@@ -26,5 +26,19 @@ public class AssaultRocketEntity extends MiniRocketEntity {
     protected float blastRadiusMultiplier() { return 1.40f; }
 
     @Override
+    protected float knockbackMultiplier() { return 0.10f; }
+
+    @Override
+    protected double getDefaultGravity() { return 0.030; }
+
+    @Override
+    protected int maxLifeTicks() { return 420; }
+
+    @Override
+    protected net.minecraft.world.level.Level.ExplosionInteraction explosionInteraction() {
+        return net.minecraft.world.level.Level.ExplosionInteraction.TNT;
+    }
+
+    @Override
     protected Item getDefaultItem() { return org.restor.fpv.item.ModItems.ASSAULT_ROCKET.get(); }
 }

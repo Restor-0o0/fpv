@@ -240,6 +240,26 @@ public final class RoverNativeEffects {
 
     /** Park the local player at the shot muzzle for the duration of a mod's client sound call so
      *  any player-position/entity-bound sound it spawns is emitted where the craft's weapon is. */
+    /** Temporarily moves the local player to an arbitrary world point for a mod's effect call. */
+    private static void atWorldPoint(Minecraft mc, Vec3 pos, Vec3 dir, ThrowingAction action) throws Exception {
+        if (mc.player == null) { action.run(); return; }
+        double px = mc.player.getX(), py = mc.player.getY(), pz = mc.player.getZ();
+        float yaw = mc.player.getYRot(), pitch = mc.player.getXRot();
+        Vec3 nd = dir.lengthSqr() > 1.0e-9 ? dir.normalize() : new Vec3(0, 0, 1);
+        float ay = (float) Math.toDegrees(Math.atan2(-nd.x, nd.z));
+        float ap = (float) Math.toDegrees(-Math.asin(Math.max(-1.0, Math.min(1.0, nd.y))));
+        try {
+            mc.player.setPos(pos.x, pos.y, pos.z);
+            mc.player.setYRot(ay);
+            mc.player.setXRot(ap);
+            action.run();
+        } finally {
+            mc.player.setPos(px, py, pz);
+            mc.player.setYRot(yaw);
+            mc.player.setXRot(pitch);
+        }
+    }
+
     private static void atMuzzle(Minecraft mc, RoverShotEffectPacket pkt, ThrowingAction action) throws Exception {
         if (mc.player == null) { action.run(); return; }
         double px = mc.player.getX(), py = mc.player.getY(), pz = mc.player.getZ();
@@ -365,17 +385,24 @@ public final class RoverNativeEffects {
         Class<?> livingClass = net.minecraft.world.entity.LivingEntity.class;
         Class<?> hitResultClass = net.minecraft.world.phys.HitResult.class;
 
-        launcherClass.getMethod("onStartFiring", livingClass, stateClass, ItemStack.class)
-            .invoke(launcher, mc.player, state, stack);
+        // PointBlank effect builders can spawn at the shooter entity's position. Park the local
+        // player at the craft muzzle/target for these calls so effects do not appear behind the
+        // FPV camera.
+        atWorldPoint(mc, muzzle, dir, () -> launcherClass
+            .getMethod("onStartFiring", livingClass, stateClass, ItemStack.class)
+            .invoke(launcher, mc.player, state, stack));
+        Vec3 targetEye = target.subtract(0.0, mc.player == null ? 0.0 : mc.player.getEyeHeight(), 0.0);
         try {
-            launcherClass.getMethod("onHitScanTargetAcquired", livingClass, stateClass, ItemStack.class, hitResultClass)
-                .invoke(launcher, mc.player, state, stack, acquireHit);
+            atWorldPoint(mc, targetEye, dir, () -> launcherClass
+                .getMethod("onHitScanTargetAcquired", livingClass, stateClass, ItemStack.class, hitResultClass)
+                .invoke(launcher, mc.player, state, stack, acquireHit));
         } catch (Throwable ignored) {}
         if (pkt.hitBlock()) {
             try {
-                launcherClass.getMethod("onHitScanTargetConfirmed", livingClass, stateClass, ItemStack.class,
-                    hitResultClass, float.class)
-                    .invoke(launcher, mc.player, state, stack, hit, Math.max(1.0f, pkt.damage()));
+                atWorldPoint(mc, targetEye, dir, () -> launcherClass
+                    .getMethod("onHitScanTargetConfirmed", livingClass, stateClass, ItemStack.class,
+                        hitResultClass, float.class)
+                    .invoke(launcher, mc.player, state, stack, hit, Math.max(1.0f, pkt.damage())));
             } catch (Throwable ignored) {}
         }
     }

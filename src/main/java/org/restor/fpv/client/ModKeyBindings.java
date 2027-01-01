@@ -157,6 +157,10 @@ public class ModKeyBindings {
     public static final KeyMapping DETONATE_WARHEAD = new KeyMapping(
         "key.fpv.detonate_warhead", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_J, "key.categories.fpv");
 
+    // Rover/boat mortar module: switch between high-angle arc mode and direct-fire cannon mode.
+    public static final KeyMapping MORTAR_MODE = new KeyMapping(
+        "key.fpv.mortar_mode", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_M, "key.categories.fpv");
+
     @SubscribeEvent
     public static void onRegisterKeyMappings(RegisterKeyMappingsEvent event) {
         event.register(CYCLE_MODE);
@@ -186,5 +190,6 @@ public class ModKeyBindings {
         event.register(DROP_MINE);
         event.register(DEPLOY_DRONE);
         event.register(DETONATE_WARHEAD);
+        event.register(MORTAR_MODE);
     }
 }

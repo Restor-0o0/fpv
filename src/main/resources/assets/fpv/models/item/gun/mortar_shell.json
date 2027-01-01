@@ -6,8 +6,13 @@
   "automatic_culling": false,
   "shade_quads": true,
   "textures": {
-    "particle": "fpv:item/gun/ported/mortar_shell",
-    "t_tex": "fpv:item/gun/ported/mortar_shell"
+    "particle": "fpv:item/material/module_metal_dark",
+    "t_brass": "fpv:item/material/module_brass",
+    "t_dark": "fpv:item/material/module_dark",
+    "t_metal": "fpv:item/material/module_metal",
+    "t_metal_dark": "fpv:item/material/module_metal_dark",
+    "t_olive": "fpv:item/material/module_olive",
+    "t_red": "fpv:item/material/module_red"
   },
   "display": {
     "gui": {

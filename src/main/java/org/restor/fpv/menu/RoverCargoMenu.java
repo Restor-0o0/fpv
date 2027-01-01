@@ -149,6 +149,8 @@ public class RoverCargoMenu extends AbstractContainerMenu {
 
     public boolean hasModule() { return rover != null && rover.hasCargoModule(); }
     public boolean hasCombatModule() { return rover != null && rover.hasCombatModule(); }
+    public boolean hasGrenadeLauncherModule() { return rover != null && rover.hasGrenadeLauncherModule(); }
+    public boolean hasMortarModule() { return rover != null && rover.hasMortarModule(); }
     public boolean hasMineModule() { return rover != null && rover.hasMineModule(); }
     public boolean hasDualGunModule() { return rover != null && rover.hasDualGunModule(); }
     public boolean hasRocketModule() { return rover != null && rover.hasRocketModule(); }
@@ -158,9 +160,14 @@ public class RoverCargoMenu extends AbstractContainerMenu {
     public int mineAtAmmo() { return rover != null ? rover.getMineAtAmmo() : 0; }
     public int mineAmmo() { return rover != null ? rover.mineAmmo() : 0; }
     public int mineCapacity() { return rover != null ? rover.mineCapacity() : 0; }
-    public boolean hasAnyModule() { return hasModule() || hasCombatModule() || hasMineModule() || hasRocketModule(); }
+    public boolean hasDroneLauncherModule() { return rover != null && rover.hasDroneLauncherModule(); }
+    public int droneAmmo() { return rover != null ? rover.getDroneLauncherAmmo() : 0; }
+    public int droneCapacity() { return rover != null ? rover.droneCapacity() : 0; }
+    public boolean hasAnyModule() { return hasModule() || hasCombatModule() || hasMineModule()
+        || hasRocketModule() || hasDroneLauncherModule(); }
 
-    private boolean hasOrdnanceModule() { return rover != null && (rover.hasRocketModule() || rover.hasMineModule()); }
+    private boolean hasOrdnanceModule() { return rover != null && (rover.hasRocketModule()
+        || rover.hasMineModule() || rover.hasDroneLauncherModule()); }
     private static boolean isMineItem(ItemStack stack) {
         return !stack.isEmpty() && (stack.is(org.restor.fpv.item.ModItems.MINE_AP.get())
             || stack.is(org.restor.fpv.item.ModItems.MINE_AT.get()));
@@ -168,7 +175,8 @@ public class RoverCargoMenu extends AbstractContainerMenu {
     private boolean isLoadableOrdnance(ItemStack stack) {
         if (rover == null || stack == null || stack.isEmpty()) return false;
         if (rover.hasRocketModule() && stack.is(org.restor.fpv.item.ModItems.ASSAULT_ROCKET.get())) return true;
-        return rover.hasMineModule() && isMineItem(stack);
+        if (rover.hasMineModule() && isMineItem(stack)) return true;
+        return rover.hasDroneLauncherModule() && stack.getItem() instanceof org.restor.fpv.item.DroneItem;
     }
 
     @Override
@@ -187,6 +195,16 @@ public class RoverCargoMenu extends AbstractContainerMenu {
             } else if (isMineItem(stack) && rover.hasMineModule()
                 && rover.mineAmmo() < rover.mineCapacity()) {
                 rover.loadMines(sp, stack);
+                loaded = true;
+            } else if (stack.getItem() instanceof org.restor.fpv.item.DroneItem
+                && rover.hasDroneLauncherModule()
+                && rover.getDroneLauncherAmmo() < rover.droneCapacity()) {
+                for (int guard = 0; guard < 8 && !stack.isEmpty()
+                        && rover.getDroneLauncherAmmo() < rover.droneCapacity(); guard++) {
+                    int before = rover.getDroneLauncherAmmo();
+                    rover.loadDroneLauncher(sp, stack);
+                    if (rover.getDroneLauncherAmmo() == before) break;
+                }
                 loaded = true;
             }
             if (loaded) {
@@ -270,6 +288,8 @@ public class RoverCargoMenu extends AbstractContainerMenu {
         } else if (hasRocketModule() && stack.is(org.restor.fpv.item.ModItems.ASSAULT_ROCKET.get())) {
             if (!moveItemStackTo(stack, ROCKET_SLOT, ROCKET_SLOT + 1, false)) return ItemStack.EMPTY;
         } else if (hasMineModule() && isMineItem(stack)) {
+            if (!moveItemStackTo(stack, ROCKET_SLOT, ROCKET_SLOT + 1, false)) return ItemStack.EMPTY;
+        } else if (hasDroneLauncherModule() && stack.getItem() instanceof org.restor.fpv.item.DroneItem) {
             if (!moveItemStackTo(stack, ROCKET_SLOT, ROCKET_SLOT + 1, false)) return ItemStack.EMPTY;
         } else if (hasCombatModule() && isValidAmmo(stack)) {
             if (!moveItemStackTo(stack, AMMO_SLOT, AMMO_SLOT_END, false)) return ItemStack.EMPTY;

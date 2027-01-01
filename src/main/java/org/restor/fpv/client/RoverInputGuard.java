@@ -15,6 +15,7 @@ import org.restor.fpv.entity.RoverEntity;
 public final class RoverInputGuard {
     private static boolean attackDown;
     private static boolean attackClick;
+    private static boolean useDown;
     private static boolean useClick;
 
     private RoverInputGuard() {}
@@ -39,9 +40,13 @@ public final class RoverInputGuard {
                 attackDown = false;
             }
         }
-        if (event.getButton() == 1
-            && event.getAction() == org.lwjgl.glfw.GLFW.GLFW_PRESS) {
-            useClick = true;
+        if (event.getButton() == 1) {
+            if (event.getAction() == org.lwjgl.glfw.GLFW.GLFW_PRESS) {
+                useDown = true;
+                useClick = true;
+            } else if (event.getAction() == org.lwjgl.glfw.GLFW.GLFW_RELEASE) {
+                useDown = false;
+            }
         }
         // Swallow game mouse buttons while driving so installed gun mods do not fire the held item.
         event.setCanceled(true);
@@ -64,6 +69,7 @@ public final class RoverInputGuard {
     }
 
     public static boolean isAttackDown() { return attackDown; }
+    public static boolean isUseDown() { return useDown; }
 
     public static boolean consumeAttackClick() {
         boolean clicked = attackClick;
@@ -83,6 +89,7 @@ public final class RoverInputGuard {
         if (mc.screen != null || !controlsVehicle(mc)) {
             attackDown = false;
             attackClick = false;
+            useDown = false;
             useClick = false;
             return;
         }

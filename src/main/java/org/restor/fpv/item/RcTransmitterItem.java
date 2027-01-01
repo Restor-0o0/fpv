@@ -102,11 +102,6 @@ public class RcTransmitterItem extends Item {
     }
 
     @Override
-    public net.minecraft.world.InteractionResult useOn(net.minecraft.world.item.context.UseOnContext ctx) {
-        return org.restor.fpv.block.PartsPiles.placeOn(ctx);
-    }
-
-    @Override
     public Component getName(ItemStack stack) {
         String bound = RcLink.boundName(stack);
         return bound.isEmpty() ? super.getName(stack)

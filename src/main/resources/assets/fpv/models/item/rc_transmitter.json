@@ -1473,22 +1473,58 @@
       ],
       "faces": {
         "down": {
-          "texture": "#metal"
+          "texture": "#metal",
+          "uv": [
+            0.0,
+            0.0,
+            0.5,
+            0.4
+          ]
         },
         "up": {
-          "texture": "#metal"
+          "texture": "#metal",
+          "uv": [
+            0.0,
+            0.0,
+            0.5,
+            0.4
+          ]
         },
         "north": {
-          "texture": "#metal"
+          "texture": "#metal",
+          "uv": [
+            0.0,
+            0.0,
+            0.5,
+            0.35
+          ]
         },
         "south": {
-          "texture": "#metal"
+          "texture": "#metal",
+          "uv": [
+            0.0,
+            0.0,
+            0.5,
+            0.35
+          ]
         },
         "west": {
-          "texture": "#metal"
+          "texture": "#metal",
+          "uv": [
+            0.0,
+            0.0,
+            0.4,
+            0.35
+          ]
         },
         "east": {
-          "texture": "#metal"
+          "texture": "#metal",
+          "uv": [
+            0.0,
+            0.0,
+            0.4,
+            0.35
+          ]
         }
       }
     },
@@ -1505,22 +1541,58 @@
       ],
       "faces": {
         "down": {
-          "texture": "#dark"
+          "texture": "#dark",
+          "uv": [
+            0.0,
+            0.0,
+            0.3,
+            0.24
+          ]
         },
         "up": {
-          "texture": "#dark"
+          "texture": "#dark",
+          "uv": [
+            0.0,
+            0.0,
+            0.3,
+            0.24
+          ]
         },
         "north": {
-          "texture": "#dark"
+          "texture": "#dark",
+          "uv": [
+            0.0,
+            0.0,
+            0.3,
+            0.5
+          ]
         },
         "south": {
-          "texture": "#dark"
+          "texture": "#dark",
+          "uv": [
+            0.0,
+            0.0,
+            0.3,
+            0.5
+          ]
         },
         "west": {
-          "texture": "#dark"
+          "texture": "#dark",
+          "uv": [
+            0.0,
+            0.0,
+            0.24,
+            0.5
+          ]
         },
         "east": {
-          "texture": "#dark"
+          "texture": "#dark",
+          "uv": [
+            0.0,
+            0.0,
+            0.24,
+            0.5
+          ]
         }
       }
     },

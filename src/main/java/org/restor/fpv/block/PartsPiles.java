@@ -20,6 +20,7 @@ public final class PartsPiles {
         BlockPlaceContext place = new BlockPlaceContext(ctx);
         BlockPos pos = place.getClickedPos();
         ItemStack held = ctx.getItemInHand();
+        if (!PartsPileBlockEntity.isStorable(held)) return InteractionResult.PASS;
         boolean creative = ctx.getPlayer() != null && ctx.getPlayer().getAbilities().instabuild;
 
         if (level.getBlockEntity(pos) instanceof PartsPileBlockEntity pile) {

@@ -29,13 +29,24 @@ public class RoverRenderer<T extends net.minecraft.world.entity.Entity & RoverUn
     private final ItemStack cameraStack;
     private final ItemStack mastStack;
     private final ItemStack basketStack;
-    private final ItemStack mountStack;
+    private final ItemStack moduleCombatStack;
+    private final ItemStack moduleDualGunStack;
+    private final ItemStack moduleGrenadeLauncherStack;
+    private final ItemStack moduleMortarStack;
+    private final ItemStack moduleDroneLauncherStack;
     private final ItemStack rocketMountStack;
     private final ItemStack rocketPod4Stack;
     private final ItemStack rocketRamStack;
     private final ItemStack mineRackStack;
     private final ItemStack mineAtStack;
     private final ItemStack mineApStack;
+    private final ItemStack mortarShellStack;
+    private final ItemStack mortarBeltLinkStack;
+    private final ItemStack mortarBreechBlockStack;
+    private final ItemStack mortarFeedShutterStack;
+    private final ItemStack mortarRammerStack;
+    private final ItemStack mortarRammerStageStack;
+    private final ItemStack mortarTubeStack;
 
     public RoverRenderer(EntityRendererProvider.Context ctx) {
         super(ctx);
@@ -46,13 +57,24 @@ public class RoverRenderer<T extends net.minecraft.world.entity.Entity & RoverUn
         this.cameraStack = new ItemStack(ModItems.ROVER_CAMERA.get());
         this.mastStack = new ItemStack(ModItems.ROVER_MAST.get());
         this.basketStack = new ItemStack(ModItems.ROVER_CARGO_BASKET.get());
-        this.mountStack = new ItemStack(ModItems.ROVER_WEAPON_MOUNT.get());
+        this.moduleCombatStack = new ItemStack(ModItems.MODULE_COMBAT.get());
+        this.moduleDualGunStack = new ItemStack(ModItems.MODULE_DUAL_GUN.get());
+        this.moduleGrenadeLauncherStack = new ItemStack(ModItems.MODULE_GRENADE_LAUNCHER.get());
+        this.moduleMortarStack = new ItemStack(ModItems.MODULE_MORTAR.get());
+        this.moduleDroneLauncherStack = new ItemStack(ModItems.MODULE_DRONE_LAUNCHER.get());
         this.rocketMountStack = new ItemStack(ModItems.ROVER_ROCKET_MOUNT.get());
         this.rocketPod4Stack = new ItemStack(ModItems.ROVER_ROCKET_POD_4.get());
         this.rocketRamStack = new ItemStack(ModItems.ROVER_ROCKET_RAM.get());
         this.mineRackStack = new ItemStack(ModItems.ROVER_MINE_LAYER_RACK.get());
         this.mineAtStack = new ItemStack(ModItems.MINE_AT.get());
         this.mineApStack = new ItemStack(ModItems.MINE_AP.get());
+        this.mortarShellStack = new ItemStack(ModItems.MORTAR_SHELL.get());
+        this.mortarBeltLinkStack = new ItemStack(ModItems.MORTAR_BELT_LINK.get());
+        this.mortarBreechBlockStack = new ItemStack(ModItems.MORTAR_BREECH_BLOCK.get());
+        this.mortarFeedShutterStack = new ItemStack(ModItems.MORTAR_FEED_SHUTTER.get());
+        this.mortarRammerStack = new ItemStack(ModItems.MORTAR_RAMMER.get());
+        this.mortarRammerStageStack = new ItemStack(ModItems.MORTAR_RAMMER_STAGE.get());
+        this.mortarTubeStack = new ItemStack(ModItems.MORTAR_TUBE.get());
     }
 
     @Override
@@ -81,10 +103,17 @@ public class RoverRenderer<T extends net.minecraft.world.entity.Entity & RoverUn
 
     private static final java.util.Map<Integer, net.minecraft.world.phys.Vec3> MUZZLE_WORLD =
         new java.util.concurrent.ConcurrentHashMap<>();
+    private static final java.util.Map<Integer, net.minecraft.world.phys.Vec3> MUZZLE_WORLD_2 =
+        new java.util.concurrent.ConcurrentHashMap<>();
 
     /** Client-computed world-space muzzle point (from the rendered gun pose) for the given rover id. */
     public static net.minecraft.world.phys.Vec3 muzzleWorld(int entityId) {
         return MUZZLE_WORLD.get(entityId);
+    }
+
+    /** Secondary (right-hand) muzzle for the dual-gun module. */
+    public static net.minecraft.world.phys.Vec3 muzzleWorld(int entityId, boolean secondary) {
+        return secondary ? MUZZLE_WORLD_2.get(entityId) : MUZZLE_WORLD.get(entityId);
     }
     private static String lastMuzzleLog;
 
@@ -151,7 +180,11 @@ public class RoverRenderer<T extends net.minecraft.world.entity.Entity & RoverUn
                 if (modStack.is(ModItems.MODULE_MINE_LAYER.get())) mineCount++;
                 else if (modStack.is(org.restor.fpv.component.ModComponents.MODULE_ROCKET_POD.get())) rocketCount++;
             }
-            int mineRackIndex = 0, rocketIndex = 0, warheadIndex = 0;
+            int mineRackIndex = 0, rocketIndex = 0, warheadIndex = 0, droneLauncherIndex = 0;
+            int droneLauncherTotal = 0;
+            for (int mi = 0; mi < 2; mi++) {
+                if (entity.getSlotItem(mi).is(ModItems.MODULE_DRONE_LAUNCHER.get())) droneLauncherTotal++;
+            }
             int mineLeftAt = entity.getMineAtAmmo();
             int mineLeftAp = entity.getMineApAmmo();
             int mineRackTotal = mineCount * (tracked ? 2 : 1);
@@ -177,12 +210,12 @@ public class RoverRenderer<T extends net.minecraft.world.entity.Entity & RoverUn
                         } else {
                             if (mineRackTotal > 1) {
                                 ms = boat ? 0.56f : 0.52f;
-                                mx = mineRackIndex == 0 ? (boat ? -0.20f : -0.16f) : (boat ? 0.02f : 0.16f);
+                                mx = mineRackIndex == 0 ? (boat ? -0.13f : -0.16f) : (boat ? 0.13f : 0.16f);
                             } else {
                                 ms = boat ? 0.72f : 0.68f;
-                                mx = boat ? -0.18f : 0.0f;
+                                mx = 0.0f;
                             }
-                            mz = hullRear - 0.552f * ms - 0.015f;
+                            mz = hullRear - 0.552f * ms - (boat ? 0.10f : 0.015f);
                         }
                         poseStack.pushPose();
                         poseStack.translate(mx, hullDeck + 0.2137f * ms - 0.006f, mz);
@@ -207,9 +240,10 @@ public class RoverRenderer<T extends net.minecraft.world.entity.Entity & RoverUn
                             } else {
                                 int n = Math.min(4, showAp - apUsed);
                                 for (int c = 0; c < n; c++) {
-                                    float xRaw = 6.2f + c * 1.2f;
+                                    float xRaw = 8.0f + ((c & 1) == 0 ? -0.65f : 0.65f);
+                                    float zOff = (c & 2) == 0 ? -0.65f : 0.65f;
                                     poseStack.pushPose();
-                                    poseStack.translate((xRaw - 8.0f) / 16f, (deckRaw + 0.13f - 8.38f) / 16f, (zRaw - 8.15f) / 16f);
+                                    poseStack.translate((xRaw - 8.0f) / 16f, (deckRaw + 0.13f - 8.38f) / 16f, (zRaw + zOff - 8.15f) / 16f);
                                     Minecraft.getInstance().getItemRenderer().renderStatic(mineApStack, ItemDisplayContext.NONE, packedLight, OverlayTexture.NO_OVERLAY, poseStack, buffer, null, 0);
                                     poseStack.popPose();
                                 }
@@ -253,7 +287,7 @@ public class RoverRenderer<T extends net.minecraft.world.entity.Entity & RoverUn
                     for (int side = -1; side <= 1; side += 2) {
                         org.joml.Vector3f aoff = new org.joml.Vector3f(side * 0.15f * wf * rs, 0.06875f * rs, -0.1375f * rs)
                             .rotateY((float) Math.toRadians(-podYaw));
-                        org.joml.Vector3f boff = new org.joml.Vector3f(side * 0.16f * wf * rs, -0.18875f * rs, -0.5344f * rs)
+                        org.joml.Vector3f boff = new org.joml.Vector3f(side * 0.16f * wf * rs, -0.18875f * rs, -0.352704f * rs)
                             .rotateX((float) Math.toRadians(podElev))
                             .rotateY((float) Math.toRadians(-podYaw));
                         float ax = rx + aoff.x, ay = baseY + aoff.y, az = rz + aoff.z;
@@ -283,6 +317,20 @@ public class RoverRenderer<T extends net.minecraft.world.entity.Entity & RoverUn
                     Minecraft.getInstance().getItemRenderer().renderStatic(modStack, ItemDisplayContext.NONE, packedLight, OverlayTexture.NO_OVERLAY, poseStack, buffer, null, 0);
                     poseStack.popPose();
                     warheadIndex++;
+                    continue;
+                }
+                if (modStack.is(ModItems.MODULE_DRONE_LAUNCHER.get())) {
+                    float ds = droneLauncherTotal > 1 ? 0.64f : 0.78f;
+                    float dx = droneLauncherTotal > 1 ? (droneLauncherIndex == 0 ? -0.15f : 0.15f) : 0.0f;
+                    float dz = boat ? 0.06f : 0.10f;
+                    poseStack.pushPose();
+                    poseStack.translate(dx, hullDeck + 0.21f, dz);
+                    poseStack.scale(ds, ds, ds);
+                    poseStack.translate(0.5f, 0.5f, 0.5f);
+                    Minecraft.getInstance().getItemRenderer().renderStatic(moduleDroneLauncherStack, ItemDisplayContext.NONE,
+                        packedLight, OverlayTexture.NO_OVERLAY, poseStack, buffer, null, 0);
+                    poseStack.popPose();
+                    droneLauncherIndex++;
                 }
             }
         }
@@ -301,7 +349,7 @@ public class RoverRenderer<T extends net.minecraft.world.entity.Entity & RoverUn
                 camPitch = Mth.clamp(Mth.lerp(partialTick, mc.player.xRotO, mc.player.getXRot()), -85f, 60f);
             }
             poseStack.pushPose();
-            poseStack.translate(4.3f / 16.0f, 9.15f / 16.0f, 5.3f / 16.0f);
+            poseStack.translate(4.3f / 16.0f, 9.15f / 16.0f, 6.1f / 16.0f);
             if (Math.abs(camYaw) > 0.01f) poseStack.mulPose(Axis.YP.rotationDegrees(-camYaw));
             if (Math.abs(camPitch) > 0.01f) poseStack.mulPose(Axis.XP.rotationDegrees(-camPitch));
             Minecraft.getInstance().getItemRenderer().renderStatic(cameraStack, ItemDisplayContext.NONE,
@@ -309,8 +357,62 @@ public class RoverRenderer<T extends net.minecraft.world.entity.Entity & RoverUn
             poseStack.popPose();
         }
         if (entity.hasCombatModule()) {
-            Minecraft.getInstance().getItemRenderer().renderStatic(mountStack, ItemDisplayContext.NONE,
-                packedLight, OverlayTexture.NO_OVERLAY, poseStack, buffer, null, 0);
+            boolean dualModule = entity.hasDualGunModule();
+            float moduleScale = 0.75f;
+            float combatDeck = entity.isBoat() ? -0.08125f : entity.isTracked() ? 0.034f : -0.02375f;
+            float moduleY = combatDeck + (dualModule ? 0.253125f : 0.2375f) * moduleScale;
+            float moduleZ = -0.03f;
+            float baseYaw = entity.getCamYaw();
+            if (org.restor.fpv.assembly.CameraViewState.isExternal()) {
+                baseYaw = 0f;
+            } else if (playerAim) {
+                baseYaw = Mth.clamp(Mth.wrapDegrees(Mth.rotLerp(partialTick, mc.player.yRotO, mc.player.getYRot()) - yaw),
+                    -RoverUnit.MAX_AIM_YAW, RoverUnit.MAX_AIM_YAW);
+            }
+            ItemStack combatModuleStack = dualModule ? moduleDualGunStack : moduleCombatStack;
+            for (int mi = 0; mi < 2; mi++) {
+                ItemStack ms = entity.getSlotItem(mi);
+                if (ms.is(ModItems.MODULE_GRENADE_LAUNCHER.get())) { combatModuleStack = moduleGrenadeLauncherStack; break; }
+                if (ms.is(ModItems.MODULE_MORTAR.get())) { combatModuleStack = moduleMortarStack; break; }
+                if (ms.is(ModItems.MODULE_DUAL_GUN.get())) { combatModuleStack = moduleDualGunStack; break; }
+            }
+            float moduleX = combatModuleStack == moduleMortarStack ? MORTAR_MODULE_X : 0.0f;
+            poseStack.pushPose();
+            poseStack.translate(moduleX, moduleY, moduleZ);
+            poseStack.mulPose(Axis.YP.rotationDegrees(-baseYaw));
+            poseStack.scale(moduleScale, moduleScale, moduleScale);
+            poseStack.translate(0.5f, 0.5f, 0.5f);
+            Minecraft.getInstance().getItemRenderer().renderStatic(combatModuleStack,
+                ItemDisplayContext.NONE, packedLight, OverlayTexture.NO_OVERLAY, poseStack, buffer, null, 0);
+            poseStack.popPose();
+            if (combatModuleStack == moduleMortarStack) {
+                poseStack.pushPose();
+                poseStack.translate(MORTAR_MODULE_X, moduleY, moduleZ);
+                poseStack.mulPose(Axis.YP.rotationDegrees(-baseYaw));
+                poseStack.scale(moduleScale, moduleScale, moduleScale);
+                float elev;
+                if (entity.hasMortarCannonMode()) {
+                    float aimPitch;
+                    if (org.restor.fpv.assembly.CameraViewState.isExternal()) aimPitch = 0f;
+                    else if (playerAim) aimPitch = Mth.clamp(Mth.lerp(partialTick, mc.player.xRotO, mc.player.getXRot()), -85f, 60f);
+                    else aimPitch = entity.getCamPitch();
+                    elev = Mth.clamp(-aimPitch, 0f, 60f);
+                } else {
+                    elev = RoverUnit.mortarElevationDegrees(entity.getMortarRange());
+                }
+                float tilt = mortarVisibleElevation(entity.getWeaponReloadTicks(), elev) - BASE_MORTAR_ELEVATION;
+                float[] pivot = modelToLocal(MORTAR_B[0], MORTAR_B[1], MORTAR_B[2]);
+                poseStack.pushPose();
+                poseStack.translate(pivot[0], pivot[1], pivot[2]);
+                poseStack.mulPose(Axis.XP.rotationDegrees(tilt));
+                poseStack.translate(-pivot[0], -pivot[1], -pivot[2]);
+                poseStack.translate(0.5f, 0.5f, 0.5f);
+                Minecraft.getInstance().getItemRenderer().renderStatic(mortarTubeStack,
+                    ItemDisplayContext.NONE, packedLight, OverlayTexture.NO_OVERLAY, poseStack, buffer, null, 0);
+                poseStack.popPose();
+                renderMortarLoader(poseStack, buffer, packedLight, entity.getWeaponReloadTicks(), elev);
+                poseStack.popPose();
+            }
             ItemStack wp = entity.getSlotItem(RoverUnit.SLOT_WEAPON);
             if (!wp.isEmpty()) {
                 float camYaw = entity.getCamYaw();
@@ -329,10 +431,13 @@ public class RoverRenderer<T extends net.minecraft.world.entity.Entity & RoverUn
                 // player as PointBlank's current living entity for the renderer.
                 boolean pointBlank = wp.getItem().getClass().getName().startsWith("com.vicmatskiv.pointblank.");
                 poseStack.pushPose();
-                poseStack.translate((5.4f - 8f) / 16f, (11.55f - 8f) / 16f, (10.15f - 8f) / 16f);
+                poseStack.translate(0.0f, moduleY, moduleZ);
                 poseStack.mulPose(Axis.YP.rotationDegrees(-camYaw));
+                poseStack.scale(moduleScale, moduleScale, moduleScale);
+                poseStack.translate(dualModule ? -0.203125f : 0.0f, dualModule ? -0.00625f : 0.021875f,
+                    dualModule ? -0.109375f : -0.134375f);
                 poseStack.mulPose(Axis.XP.rotationDegrees(-camPitch));
-                poseStack.scale(0.42f, 0.42f, 0.42f);
+                poseStack.scale(0.42f / moduleScale, 0.42f / moduleScale, 0.42f / moduleScale);
                 if (pointBlank) {
                     MUZZLE_WORLD.remove(entity.getId());
                     renderPointBlankWeapon(wp, poseStack, buffer, packedLight, mc);
@@ -402,12 +507,37 @@ public class RoverRenderer<T extends net.minecraft.world.entity.Entity & RoverUn
                             -RoverUnit.MAX_AIM_UP, RoverUnit.MAX_AIM_DOWN);
                     }
                     poseStack.pushPose();
-                    poseStack.translate((7.2f - 8f) / 16f, (11.55f - 8f) / 16f, (10.15f - 8f) / 16f);
+                    poseStack.translate(0.0f, moduleY, moduleZ);
                     poseStack.mulPose(Axis.YP.rotationDegrees(-camYaw2));
+                    poseStack.scale(moduleScale, moduleScale, moduleScale);
+                    poseStack.translate(0.203125f, -0.00625f, -0.109375f);
                     poseStack.mulPose(Axis.XP.rotationDegrees(-camPitch2));
-                    poseStack.scale(0.42f, 0.42f, 0.42f);
-                    Minecraft.getInstance().getItemRenderer().renderStatic(wp2, ItemDisplayContext.NONE,
-                        packedLight, OverlayTexture.NO_OVERLAY, poseStack, buffer, null, 0);
+                    poseStack.scale(0.42f / moduleScale, 0.42f / moduleScale, 0.42f / moduleScale);
+                    boolean pointBlank2 = wp2.getItem().getClass().getName().startsWith("com.vicmatskiv.pointblank.");
+                    if (pointBlank2) {
+                        MUZZLE_WORLD_2.remove(entity.getId());
+                        renderPointBlankWeapon(wp2, poseStack, buffer, packedLight, mc);
+                    } else {
+                        net.minecraft.world.phys.Vec3 probe2 = org.restor.fpv.client.WeaponMuzzleProbe.probe(wp2);
+                        if (probe2 != null) {
+                            org.joml.Matrix4f m2 = poseStack.last().pose();
+                            org.joml.Vector4f pt2 = new org.joml.Vector4f(
+                                (float) probe2.x, (float) probe2.y, (float) probe2.z, 1.0f);
+                            m2.transform(pt2);
+                            double yBias2 = wp2.getItem().getClass().getName().startsWith("com.tacz.guns.") ? 0.12 : 0.0;
+                            MUZZLE_WORLD_2.put(entity.getId(), new net.minecraft.world.phys.Vec3(
+                                entity.getX() + (pt2.x - entryBase.x),
+                                entity.getY() + (pt2.y - entryBase.y) + yBias2,
+                                entity.getZ() + (pt2.z - entryBase.z)));
+                        } else {
+                            MUZZLE_WORLD_2.remove(entity.getId());
+                        }
+                        boolean tacz2 = wp2.getItem().getClass().getName().startsWith("com.tacz.guns.");
+                        Object taczPrev2 = beginTaczThirdPerson(wp2, mc);
+                        Minecraft.getInstance().getItemRenderer().renderStatic(wp2, ItemDisplayContext.NONE,
+                            packedLight, OverlayTexture.NO_OVERLAY, poseStack, buffer, null, 0);
+                        endTaczThirdPerson(taczPrev2);
+                    }
                     poseStack.popPose();
                 }
             }
@@ -427,6 +557,220 @@ public class RoverRenderer<T extends net.minecraft.world.entity.Entity & RoverUn
             }
         }
         poseStack.popPose();
+    }
+
+    private static final float BASE_MORTAR_ELEVATION = 54.0715f;
+    private static final float MORTAR_MODULE_X = -0.06f;
+    private static final float MORTAR_MODULE_Z = -0.155f;   // mortar assembly shifted forward on the hull
+    private static final float MORTAR_TUBE_LENGTH = 8.80f;
+    private static final float[] MORTAR_B = {8.0f, 7.40f, 8.20f};
+    private static final float MORTAR_X_LOAD = 8.0f;
+    private static final float MORTAR_Y_LINE = 7.40f;
+    private static final float MORTAR_Z_LOAD = 12.62f;
+    private static final float MORTAR_BELT_PITCH = 1.08f;
+    private static final int MORTAR_BELT_SLOTS = 13;
+    private static final float MORTAR_X_L = 5.69f;
+    private static final float MORTAR_RV = 0.600f;
+    private static final float MORTAR_Y_BOT = MORTAR_Y_LINE;                                   // 7.40 loading / lower tier
+    private static final float MORTAR_Y_TOP = MORTAR_Y_LINE + 2.0f * MORTAR_RV;                // 8.60 upper tier
+    private static final float MORTAR_Y_MID = MORTAR_Y_LINE + MORTAR_RV;                       // 8.00
+    private static final float MORTAR_PI_RV = (float) Math.PI * MORTAR_RV;                     // 1.88496
+    private static final float MORTAR_LOOP_LEN = MORTAR_BELT_SLOTS * MORTAR_BELT_PITCH;        // 11.88
+    private static final float MORTAR_D_LEN = (MORTAR_LOOP_LEN - 2.0f * MORTAR_PI_RV) / 2.0f;  // 4.05504
+    private static final float MORTAR_X_R = MORTAR_X_L + MORTAR_D_LEN;                          // 11.29504
+    private static final float MORTAR_SHUTTER_Y = 7.39f;
+    private static final float MORTAR_SHUTTER_Z = 10.464f;
+    private static final float MORTAR_SHUTTER_SLIDE = 1.45f;
+    private static final float MORTAR_A0 = MORTAR_X_LOAD - MORTAR_X_L;                          // 2.31
+    private static final float MORTAR_Z_LINK = 14.30f;
+    private static final float SLOT_NEW_OFF = -0.35f;
+    private static final float MORTAR_ROUND_LOADED_V = 1.93f;
+    private static final float MORTAR_Z_LOADED = MORTAR_B[2] - MORTAR_ROUND_LOADED_V;          // 6.97
+    private static final float MORTAR_Z_HEAD_END = MORTAR_B[2] - 0.106f;                       // 8.794
+    private static final float MORTAR_Z_HEAD_REST = MORTAR_Z_LOAD + 1.824f + 0.08f;            // 14.524
+    private static final float MORTAR_SHELL_SCALE = 0.24f;
+    private static final float MORTAR_SHELL_HALF = 1.824f;
+    private static final float MORTAR_BLOCK_CENTER_V = -0.605f;
+    private static final float MORTAR_OPEN_SLIDE = 1.55f;
+    private static final float STAGE_LEN = 2.45f;
+    private static final float STAGE_A_BASE_Z = 14.55f + STAGE_LEN * 0.5f;                     // 15.775
+    private static final float STAGE_B_BASE_Z = 14.60f + STAGE_LEN * 0.5f;                     // 15.825
+    private static final float STAGE_A_FRAC = 0.33f, STAGE_B_FRAC = 0.66f;
+    private static final float STAGE_A_R = 0.40f, STAGE_B_R = 0.31f;
+    private static final float T_LOWER = 0.12f;
+    private static final float T_BLOCK_OPEN0 = 0.12f, T_BLOCK_OPEN1 = 0.22f;
+    private static final float T_RAM0 = 0.22f, T_RAM1 = 0.46f;
+    private static final float T_RETRACT1 = 0.54f;
+    private static final float T_BLOCK_CLOSE0 = 0.54f, T_BLOCK_CLOSE1 = 0.66f;
+    private static final float T_BELT0 = 0.54f, T_BELT1 = 0.76f;
+    private static final float T_RAISE = 0.76f;
+
+    private static float mortarSmooth(float k) {
+        k = Mth.clamp(k, 0f, 1f);
+        return k * k * (3f - 2f * k);
+    }
+
+    private static float mortarSmoother(float k) {
+        k = Mth.clamp(k, 0f, 1f);
+        return k * k * k * (k * (k * 6f - 15f) + 10f);
+    }
+
+    private static float[] modelToLocal(float x, float y, float z) {
+        return new float[]{(x - 8.0f) / 16.0f, (y - 8.0f) / 16.0f, (z - 8.0f) / 16.0f};
+    }
+
+    private static float[] modelToLocal(float[] p) {
+        return modelToLocal(p[0], p[1], p[2]);
+    }
+
+    /** Barrel elevation shown on screen: lowers to 0 deg for reloading, then raises again. */
+    private static float mortarVisibleElevation(int reloadTicks, float firingElevDeg) {
+        if (reloadTicks <= 0) return firingElevDeg;
+        float t = 1f - Mth.clamp(reloadTicks / (float) RoverUnit.MORTAR_RELOAD_TICKS, 0f, 1f);
+        if (t < T_LOWER) return firingElevDeg * (1f - mortarSmoother(t / T_LOWER));
+        if (t < T_RAISE) return 0f;
+        return firingElevDeg * mortarSmoother((t - T_RAISE) / (1f - T_RAISE));
+    }
+
+    /** Point in barrel coordinates (u sideways, v along the bore, w bore normal) mapped to model space. */
+    private static float[] mortarBarrelPoint(float elevDeg, float u, float v, float w) {
+        float a = (float) Math.toRadians(elevDeg - 90.0);
+        float c = Mth.cos(a), s = Mth.sin(a);
+        return new float[]{MORTAR_B[0] + u, MORTAR_B[1] + c * v - s * w, MORTAR_B[2] + s * v + c * w};
+    }
+
+    /** Belt loop (racetrack in the X-Y plane): point at arc length a from (X_L, Y_BOT). */
+    private static float[] mortarLoopPoint(float a) {
+        a = a % MORTAR_LOOP_LEN;
+        if (a < 0f) a += MORTAR_LOOP_LEN;
+        if (a <= MORTAR_D_LEN) return new float[]{MORTAR_X_L + a, MORTAR_Y_BOT};
+        float a1 = a - MORTAR_D_LEN;
+        if (a1 <= MORTAR_PI_RV) {
+            float phi = (float) (-Math.PI * 0.5 + a1 / MORTAR_RV);
+            return new float[]{MORTAR_X_R + MORTAR_RV * Mth.cos(phi), MORTAR_Y_MID + MORTAR_RV * Mth.sin(phi)};
+        }
+        float a2 = a1 - MORTAR_PI_RV;
+        if (a2 <= MORTAR_D_LEN) return new float[]{MORTAR_X_R - a2, MORTAR_Y_TOP};
+        float a3 = a2 - MORTAR_D_LEN;
+        float phi = (float) (Math.PI * 0.5 + a3 / MORTAR_RV);
+        return new float[]{MORTAR_X_L + MORTAR_RV * Mth.cos(phi), MORTAR_Y_MID + MORTAR_RV * Mth.sin(phi)};
+    }
+
+    /** Direction of increasing arc length on the belt loop (deg in the X-Y plane). */
+    private static float mortarLoopTangentDeg(float a) {
+        a = a % MORTAR_LOOP_LEN;
+        if (a < 0f) a += MORTAR_LOOP_LEN;
+        if (a <= MORTAR_D_LEN) return 0f;
+        float a1 = a - MORTAR_D_LEN;
+        if (a1 <= MORTAR_PI_RV) {
+            float phi = (float) (-Math.PI * 0.5 + a1 / MORTAR_RV);
+            return (float) Math.toDegrees(Math.atan2(Mth.cos(phi), -Mth.sin(phi)));
+        }
+        float a2 = a1 - MORTAR_PI_RV;
+        if (a2 <= MORTAR_D_LEN) return 180f;
+        float a3 = a2 - MORTAR_D_LEN;
+        float phi = (float) (Math.PI * 0.5 + a3 / MORTAR_RV);
+        return (float) Math.toDegrees(Math.atan2(Mth.cos(phi), -Mth.sin(phi)));
+    }
+
+    private void renderMortarShellAt(PoseStack poseStack, MultiBufferSource buffer, int packedLight,
+                                     float[] modelPos, float rotXDeg) {
+        float[] loc = modelToLocal(modelPos);
+        poseStack.pushPose();
+        poseStack.translate(loc[0], loc[1], loc[2]);
+        if (rotXDeg != 0f) poseStack.mulPose(Axis.XP.rotationDegrees(rotXDeg));
+        poseStack.scale(MORTAR_SHELL_SCALE, MORTAR_SHELL_SCALE, MORTAR_SHELL_SCALE);
+        poseStack.translate(0.5f, 0.5f, 0.5f);
+        Minecraft.getInstance().getItemRenderer().renderStatic(mortarShellStack,
+            ItemDisplayContext.NONE, packedLight, OverlayTexture.NO_OVERLAY, poseStack, buffer, null, 0);
+        poseStack.popPose();
+    }
+
+    private void renderMortarPart(PoseStack poseStack, MultiBufferSource buffer, int packedLight,
+                                  ItemStack stack, float x, float y, float z,
+                                  float rotXDeg, float rotZDeg, float scaleXZ) {
+        float[] loc = modelToLocal(x, y, z);
+        poseStack.pushPose();
+        poseStack.translate(loc[0], loc[1], loc[2]);
+        if (rotXDeg != 0f) poseStack.mulPose(Axis.XP.rotationDegrees(rotXDeg));
+        if (rotZDeg != 0f) poseStack.mulPose(Axis.ZP.rotationDegrees(rotZDeg));
+        if (scaleXZ != 1f) poseStack.scale(scaleXZ, 1f, scaleXZ);
+        poseStack.translate(0.5f, 0.5f, 0.5f);
+        Minecraft.getInstance().getItemRenderer().renderStatic(stack,
+            ItemDisplayContext.NONE, packedLight, OverlayTexture.NO_OVERLAY, poseStack, buffer, null, 0);
+        poseStack.popPose();
+    }
+
+    /**
+     * Loading cycle (the barrel is lowered to 0 deg for reloading):
+     *  1. barrel lowers from firing elevation to horizontal;
+     *  2. the sliding breech block moves sideways out of the breech in its rails;
+     *  3. the telescopic rammer (two nested stages out of the fixed housing) pushes the round
+     *     at the loading position through the open breech into the barrel, then retracts;
+     *  4. the breech block slides back and closes the breech;
+     *  5. the belt in the closed ammo box indexes one pitch so the next round arrives at the
+     *     loading position;
+     *  6. barrel raises back to the firing elevation.
+     */
+    private void renderMortarLoader(PoseStack poseStack, MultiBufferSource buffer, int packedLight,
+                                    int reloadTicks, float elevDeg) {
+        float beltOff = 0f, blockOpen = 0f, headZ = MORTAR_Z_HEAD_REST, ramExt = 0f, roundZ = Float.NaN;
+        boolean slot0 = true, slotNew = false;
+        float elevVis = elevDeg;
+        if (reloadTicks > 0) {
+            float t = 1f - Mth.clamp(reloadTicks / (float) RoverUnit.MORTAR_RELOAD_TICKS, 0f, 1f);
+            elevVis = mortarVisibleElevation(reloadTicks, elevDeg);
+            if (t < T_BLOCK_OPEN0) blockOpen = 0f;
+            else if (t < T_BLOCK_OPEN1) blockOpen = mortarSmoother((t - T_BLOCK_OPEN0) / (T_BLOCK_OPEN1 - T_BLOCK_OPEN0));
+            else if (t < T_BLOCK_CLOSE0) blockOpen = 1f;
+            else if (t < T_BLOCK_CLOSE1) blockOpen = 1f - mortarSmooth((t - T_BLOCK_CLOSE0) / (T_BLOCK_CLOSE1 - T_BLOCK_CLOSE0));
+            else blockOpen = 0f;
+            if (t >= T_RAM0 && t < T_RAM1) {
+                float k = mortarSmoother((t - T_RAM0) / (T_RAM1 - T_RAM0));
+                roundZ = Mth.lerp(k, MORTAR_Z_LOAD, MORTAR_Z_LOADED);
+                headZ = roundZ + MORTAR_SHELL_HALF;
+                ramExt = MORTAR_Z_HEAD_REST - headZ;
+            } else if (t >= T_RAM1 && t < T_RETRACT1) {
+                float k = mortarSmooth((t - T_RAM1) / (T_RETRACT1 - T_RAM1));
+                headZ = Mth.lerp(k, MORTAR_Z_HEAD_END, MORTAR_Z_HEAD_REST);
+                ramExt = MORTAR_Z_HEAD_REST - headZ;
+            }
+            if (t >= T_BELT1) beltOff = -MORTAR_BELT_PITCH;
+            else if (t > T_BELT0) beltOff = -MORTAR_BELT_PITCH * mortarSmoother((t - T_BELT0) / (T_BELT1 - T_BELT0));
+            slotNew = beltOff <= SLOT_NEW_OFF;
+            slot0 = t < T_RAM0;
+        }
+        // belt rounds and their rotating interlocking link rings inside the ammo box
+        for (int slot = 0; slot < MORTAR_BELT_SLOTS; slot++) {
+            if (slot == 0 && !(slot0 || slotNew)) continue;
+            float a = MORTAR_A0 + slot * MORTAR_BELT_PITCH + beltOff;
+            float[] p = mortarLoopPoint(a);
+            float ang = mortarLoopTangentDeg(a);
+            renderMortarShellAt(poseStack, buffer, packedLight, new float[]{p[0], p[1], MORTAR_Z_LOAD}, 0f);
+            renderMortarPart(poseStack, buffer, packedLight, mortarBeltLinkStack,
+                p[0], p[1], MORTAR_Z_LINK, 0f, ang, 1f);
+        }
+        // sliding breech block (barrel frame: +u sideways, +v along the bore)
+        float[] blockPos = mortarBarrelPoint(elevVis, MORTAR_OPEN_SLIDE * blockOpen, MORTAR_BLOCK_CENTER_V, 0f);
+        renderMortarPart(poseStack, buffer, packedLight, mortarBreechBlockStack,
+            blockPos[0], blockPos[1], blockPos[2], elevVis - 90f, 0f, 1f);
+        // sliding armour shutter over the box loading port (opens together with the breech block)
+        renderMortarPart(poseStack, buffer, packedLight, mortarFeedShutterStack,
+            MORTAR_X_LOAD + MORTAR_SHUTTER_SLIDE * blockOpen, MORTAR_SHUTTER_Y, MORTAR_SHUTTER_Z, 0f, 0f, 1f);
+        // round being rammed through the open breech
+        if (roundZ == roundZ) {
+            renderMortarShellAt(poseStack, buffer, packedLight,
+                new float[]{MORTAR_X_LOAD, MORTAR_Y_LINE, roundZ}, 0f);
+        }
+        // telescopic rammer: head + rod, two nested tube stages (fixed housing belongs to the module)
+        renderMortarPart(poseStack, buffer, packedLight, mortarRammerStack,
+            MORTAR_X_LOAD, MORTAR_Y_LINE, headZ, -90f, 0f, 1f);
+        float stageAZ = STAGE_A_BASE_Z - STAGE_A_FRAC * ramExt;
+        float stageBZ = STAGE_B_BASE_Z - STAGE_B_FRAC * ramExt;
+        renderMortarPart(poseStack, buffer, packedLight, mortarRammerStageStack,
+            MORTAR_X_LOAD, MORTAR_Y_LINE, stageAZ, -90f, 0f, STAGE_A_R);
+        renderMortarPart(poseStack, buffer, packedLight, mortarRammerStageStack,
+            MORTAR_X_LOAD, MORTAR_Y_LINE, stageBZ, -90f, 0f, STAGE_B_R);
     }
 
     private static java.lang.reflect.Field taczCurrentEntityField;

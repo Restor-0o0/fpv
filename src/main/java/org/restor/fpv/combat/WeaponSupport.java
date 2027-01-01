@@ -476,6 +476,17 @@ public final class WeaponSupport {
                 player.setXRot(pitch);
                 long seed = new java.util.Random().nextLong();
                 if (projectile) {
+                    // PointBlank projectiles only ignore the player owner, not the vehicle they
+                    // ride. Push the spawn point clear of the craft collision box so a grenade
+                    // cannot detonate on the rover itself.
+                    if (player.getVehicle() instanceof net.minecraft.world.entity.Entity craft) {
+                        net.minecraft.world.phys.AABB box = craft.getBoundingBox().inflate(0.30);
+                        Vec3 safe = origin;
+                        for (int i = 0; i < 20 && box.contains(safe); i++) {
+                            safe = safe.add(nd.scale(0.20));
+                        }
+                        origin = safe;
+                    }
                     java.lang.reflect.Method h = gun.getMethod("handleClientProjectileFireRequest",
                         ServerPlayer.class, fm.getClass(), java.util.UUID.class, int.class, int.class, boolean.class,
                         double.class, double.class, double.class, double.class, double.class, double.class,

@@ -21,8 +21,8 @@ public enum Explosive {
     ASSAULT_ROCKET("assault_rocket", null,
         number(Stat.POWER, 4.2, 0, 10),
         number(Stat.IMPACT_DAMAGE, 26, 0, 100),
-        integer(Stat.BLOCKS, 6, 16),
-        number(Stat.HARDNESS, 35, 0, 100)),
+        integer(Stat.BLOCKS, 10, 16),
+        number(Stat.HARDNESS, 50, 0, 100)),
     HOSTILE_DRONE("hostile_drone", null,
         number(Stat.POWER, 1.8, 0, 20),
         flag(Stat.BREAK_BLOCKS, true)),
@@ -119,5 +119,24 @@ public enum Explosive {
             if (e.warhead == type) return e;
         }
         return WARHEAD_HE;
+    }
+
+    /** Vanilla-like explosion with tunable entity knockback (block damage and damage stay intact). */
+    public static void explodeWithKnockback(net.minecraft.world.level.Level level,
+                                            net.minecraft.world.entity.Entity source,
+                                            double x, double y, double z, float power,
+                                            net.minecraft.world.level.Level.ExplosionInteraction interaction,
+                                            float knockbackMultiplier) {
+        if (level.isClientSide() || power <= 0.0f) return;
+        net.minecraft.world.level.ExplosionDamageCalculator calculator =
+            new net.minecraft.world.level.ExplosionDamageCalculator() {
+                @Override
+                public float getKnockbackMultiplier(net.minecraft.world.entity.Entity entity) {
+                    return knockbackMultiplier;
+                }
+            };
+        level.explode(source,
+            net.minecraft.world.level.Explosion.getDefaultDamageSource(level, source),
+            calculator, x, y, z, power, false, interaction);
     }
 }

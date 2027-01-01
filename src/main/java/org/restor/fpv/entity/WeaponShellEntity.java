@@ -16,7 +16,7 @@ import org.restor.fpv.combat.ModGunItem;
 
 /** Ballistic or homing shell used by the AGS, mortar and anti-air launcher. */
 public class WeaponShellEntity extends net.minecraft.world.entity.projectile.ThrowableItemProjectile {
-    private static final int MAX_LIFE = 260;
+    private static final int MAX_LIFE = 500;
     private static final EntityDataAccessor<Integer> DATA_KIND =
         SynchedEntityData.defineId(WeaponShellEntity.class, EntityDataSerializers.INT);
 
@@ -57,10 +57,16 @@ public class WeaponShellEntity extends net.minecraft.world.entity.projectile.Thr
     }
 
     @Override
+    public boolean shouldRenderAtSqrDistance(double distanceSqr) {
+        return distanceSqr < 512.0 * 512.0;
+    }
+
+    @Override
     protected double getDefaultGravity() {
         ModGunItem.Kind k = kind();
         if (k == ModGunItem.Kind.SAM) return 0.0;
         if (k == ModGunItem.Kind.MORTAR) return 0.035;
+        if (k == ModGunItem.Kind.AGS) return 0.020;
         return 0.012;
     }
 
@@ -79,6 +85,7 @@ public class WeaponShellEntity extends net.minecraft.world.entity.projectile.Thr
     @Override
     public void tick() {
         super.tick();
+        if (!isAlive()) return;
         if (level().isClientSide) {
             level().addParticle(ParticleTypes.SMOKE, getX(), getY(), getZ(), 0, 0.01, 0);
             if (kind() != ModGunItem.Kind.MG) {
@@ -87,7 +94,7 @@ public class WeaponShellEntity extends net.minecraft.world.entity.projectile.Thr
             return;
         }
         if (tickCount > MAX_LIFE) {
-            detonate(position());
+            discard();
             return;
         }
         if (kind() == ModGunItem.Kind.SAM) {
@@ -154,8 +161,9 @@ public class WeaponShellEntity extends net.minecraft.world.entity.projectile.Thr
         discard();
         Level lvl = level();
         if (power > 0.0f) {
-            lvl.explode(owner, at.x, at.y, at.z, power,
-                kind() == ModGunItem.Kind.SAM ? Level.ExplosionInteraction.NONE : Level.ExplosionInteraction.MOB);
+            org.restor.fpv.rules.Explosive.explodeWithKnockback(lvl, owner, at.x, at.y, at.z, power,
+                kind() == ModGunItem.Kind.SAM ? Level.ExplosionInteraction.NONE : Level.ExplosionInteraction.MOB,
+                0.14f);
         }
     }
 }

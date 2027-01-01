@@ -52,6 +52,10 @@ public class MineEntity extends Entity {
     public void tick() {
         super.tick();
         if (level().isClientSide()) return;
+        if (!hasSupport()) {
+            settleOrDrop();
+            if (isRemoved()) return;
+        }
         if (!isArmed()) {
             if (tickCount >= ARM_TICKS) setArmed(true);
             return;
@@ -73,6 +77,30 @@ public class MineEntity extends Entity {
             List<LivingEntity> near = sl.getEntitiesOfClass(LivingEntity.class, stepBox,
                 e -> e.isAlive() && !isOwnerSide(e));
             if (!near.isEmpty()) explode(sl);
+        }
+    }
+
+    private boolean hasSupport() {
+        net.minecraft.core.BlockPos below = net.minecraft.core.BlockPos.containing(getX(), getY() - 0.05, getZ());
+        if (!level().hasChunkAt(below)) return true;
+        return !level().getBlockState(below).getCollisionShape(level(), below).isEmpty();
+    }
+
+    /** A nearby blast can remove the block under a mine; let it drop onto whatever is below. */
+    private void settleOrDrop() {
+        double y = getY();
+        if (y < level().getMinBuildHeight() - 8) {
+            discard();
+            return;
+        }
+        net.minecraft.world.phys.BlockHitResult hit = level().clip(new net.minecraft.world.level.ClipContext(
+            new Vec3(getX(), y + 0.01, getZ()), new Vec3(getX(), y - 0.75, getZ()),
+            net.minecraft.world.level.ClipContext.Block.COLLIDER,
+            net.minecraft.world.level.ClipContext.Fluid.NONE, this));
+        if (hit.getType() == net.minecraft.world.phys.HitResult.Type.BLOCK) {
+            setPos(getX(), hit.getLocation().y + 0.02, getZ());
+        } else {
+            setPos(getX(), y - 0.30, getZ());
         }
     }
 
@@ -120,6 +148,20 @@ public class MineEntity extends Entity {
             rover.push(away.x * push, 0.15 * falloff, away.z * push);
         }
 
+        if (isAntiTank()) {
+            int br = 3;
+            net.minecraft.core.BlockPos origin = net.minecraft.core.BlockPos.containing(center);
+            for (net.minecraft.core.BlockPos pos : net.minecraft.core.BlockPos.betweenClosed(
+                    origin.offset(-br, -br, -br), origin.offset(br, br, br))) {
+                double d = pos.getCenter().distanceTo(center);
+                if (d > 2.7) continue;
+                net.minecraft.world.level.block.state.BlockState state = sl.getBlockState(pos);
+                if (state.isAir() || !state.getFluidState().isEmpty()) continue;
+                float hardness = state.getDestroySpeed(sl, pos);
+                if (hardness < 0f || hardness > 20f) continue;
+                sl.destroyBlock(pos, true, owner != null ? owner : this);
+            }
+        }
         KamikazeExplosionEffects.spawn(sl, center.x, center.y, center.z, fxPower);
         discard();
     }

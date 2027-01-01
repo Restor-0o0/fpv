@@ -180,7 +180,7 @@ public class ModEntities {
     public static final DeferredHolder<EntityType<?>, EntityType<MiniRocketEntity>> MINI_ROCKET = ENTITIES.register("mini_rocket",
         () -> EntityType.Builder.<MiniRocketEntity>of(MiniRocketEntity::new, MobCategory.MISC)
             .sized(0.25f, 0.25f)
-            .clientTrackingRange(128)
+            .clientTrackingRange(512)
             .updateInterval(1)
             .build("mini_rocket"));
 
@@ -217,7 +217,7 @@ public class ModEntities {
     public static final DeferredHolder<EntityType<?>, EntityType<AssaultRocketEntity>> ASSAULT_ROCKET = ENTITIES.register("assault_rocket",
         () -> EntityType.Builder.<AssaultRocketEntity>of(AssaultRocketEntity::new, MobCategory.MISC)
             .sized(0.35f, 0.35f)
-            .clientTrackingRange(128)
+            .clientTrackingRange(512)
             .updateInterval(1)
             .build("assault_rocket"));
 
@@ -231,7 +231,7 @@ public class ModEntities {
     public static final DeferredHolder<EntityType<?>, EntityType<WeaponShellEntity>> WEAPON_SHELL = ENTITIES.register("weapon_shell",
         () -> EntityType.Builder.<WeaponShellEntity>of(WeaponShellEntity::new, MobCategory.MISC)
             .sized(0.25f, 0.25f)
-            .clientTrackingRange(128)
+            .clientTrackingRange(512)
             .updateInterval(1)
             .build("weapon_shell"));
 
