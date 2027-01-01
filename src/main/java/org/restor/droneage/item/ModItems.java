@@ -213,8 +213,13 @@ public class ModItems {
                 .setItem(0, new ItemStack(org.restor.droneage.component.ModComponents.MODULE_DRILL.get()));
             rover.slotItemContainer(org.restor.droneage.entity.RoverEntity.SLOT_MODULE_AUX)
                 .setItem(0, new ItemStack(org.restor.droneage.component.ModComponents.FIRMWARE_MINER.get()));
-            rover.slotItemContainer(org.restor.droneage.entity.RoverEntity.SLOT_CARGO_0)
-                .setItem(0, new ItemStack(org.restor.droneage.component.ModComponents.MODULE_STORAGE.get()));
         }));
+
+    // Phase 5 robots
+    public static final DeferredHolder<Item, Item> ROBOT_DOG = ITEMS.register("robot_dog",
+        () -> new RobotSpawnItem<>(new Item.Properties(), ModEntities.ROBOT_DOG));
+
+    public static final DeferredHolder<Item, Item> HUMANOID = ITEMS.register("humanoid",
+        () -> new RobotSpawnItem<>(new Item.Properties(), ModEntities.HUMANOID));
 
 }

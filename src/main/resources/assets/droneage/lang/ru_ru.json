@@ -920,5 +920,14 @@
   "msg.droneage.mining.saplings_full": "Бункер саженцев полон или занят другим типом",
   "msg.droneage.mining.saplings_added": "Загружено %s саженцев (%s / 64)",
   "msg.droneage.ore_scanner.none": "В радиусе руды не найдены",
-  "msg.droneage.ore_scanner.result": "Найдено руд: %s — %s"
+  "msg.droneage.ore_scanner.result": "Найдено руд: %s — %s",
+  "item.droneage.robot_dog": "Робот-собака",
+  "item.droneage.humanoid": "Гуманоидный робот",
+  "msg.droneage.robot.following": "Робот следует за владельцем",
+  "msg.droneage.robot.staying": "Робот остаётся на месте",
+  "msg.droneage.humanoid.working": "Гуманоид: рабочий режим (станции, поля, рычаги)",
+  "msg.droneage.humanoid.hand_right": "Правая рука",
+  "msg.droneage.humanoid.hand_left": "Левая рука",
+  "msg.droneage.humanoid.cargo": "Грузовой отсек",
+  "screen.droneage.carry.hint": "Руки и грузовой отсек"
 }

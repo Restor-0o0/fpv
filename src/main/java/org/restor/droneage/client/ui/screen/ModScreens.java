@@ -17,5 +17,6 @@ public class ModScreens {
         event.register(ModMenus.CARRIER.get(), CarrierScreen::new);
         event.register(ModMenus.CARGO_BAY.get(), CargoBayScreen::new);
         event.register(ModMenus.ROVER_CARGO.get(), RoverCargoScreen::new);
+        event.register(ModMenus.CARRY.get(), CarryScreen::new);
     }
 }

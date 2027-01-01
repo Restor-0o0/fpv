@@ -920,5 +920,14 @@
   "msg.droneage.mining.saplings_full": "Sapling hopper is full or holds another sapling type",
   "msg.droneage.mining.saplings_added": "Loaded %s saplings (%s / 64)",
   "msg.droneage.ore_scanner.none": "No ores found in range",
-  "msg.droneage.ore_scanner.result": "Found %s ores: %s"
+  "msg.droneage.ore_scanner.result": "Found %s ores: %s",
+  "item.droneage.robot_dog": "Robot Dog",
+  "item.droneage.humanoid": "Humanoid Robot",
+  "msg.droneage.robot.following": "Robot: following owner",
+  "msg.droneage.robot.staying": "Robot: holding position",
+  "msg.droneage.humanoid.working": "Humanoid: work mode (stations, fields, levers)",
+  "msg.droneage.humanoid.hand_right": "Right hand",
+  "msg.droneage.humanoid.hand_left": "Left hand",
+  "msg.droneage.humanoid.cargo": "Cargo",
+  "screen.droneage.carry.hint": "Hands and cargo rack"
 }

@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "I I",
+    "ICI",
+    "IBI"
+  ],
+  "key": {
+    "I": {
+      "item": "minecraft:iron_ingot"
+    },
+    "C": {
+      "item": "droneage:fc_f411"
+    },
+    "B": {
+      "item": "droneage:battery_4s_650"
+    }
+  },
+  "result": {
+    "id": "droneage:robot_dog"
+  }
+}

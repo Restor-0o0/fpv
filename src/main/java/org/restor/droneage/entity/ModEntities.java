@@ -250,4 +250,17 @@ public class ModEntities {
             .updateInterval(1)
             .build("shell_casing"));
 
+
+    // Phase 5 robots
+    public static final DeferredHolder<EntityType<?>, EntityType<RobotDogEntity>> ROBOT_DOG = ENTITIES.register("robot_dog",
+        () -> EntityType.Builder.<RobotDogEntity>of(RobotDogEntity::new, MobCategory.CREATURE)
+            .sized(0.8f, 0.7f)
+            .clientTrackingRange(64)
+            .build("robot_dog"));
+
+    public static final DeferredHolder<EntityType<?>, EntityType<HumanoidRobotEntity>> HUMANOID = ENTITIES.register("humanoid",
+        () -> EntityType.Builder.<HumanoidRobotEntity>of(HumanoidRobotEntity::new, MobCategory.CREATURE)
+            .sized(0.6f, 1.8f)
+            .clientTrackingRange(64)
+            .build("humanoid"));
 }

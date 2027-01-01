@@ -27,4 +27,7 @@ public class ModMenus {
 
     public static final DeferredHolder<MenuType<?>, MenuType<org.restor.droneage.assembly.AssemblyStationMenu>> ASSEMBLY_STATION = MENUS.register("assembly_station",
         () -> IMenuTypeExtension.create(org.restor.droneage.assembly.AssemblyStationMenu::new));
+
+    public static final DeferredHolder<MenuType<?>, MenuType<CarryMenu>> CARRY = MENUS.register("carry",
+        () -> IMenuTypeExtension.create(CarryMenu::new));
 }

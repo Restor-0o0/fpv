@@ -55,6 +55,8 @@ public class DroneAge {
                 output.accept(ModItems.ROVER_FARMER.get());
                 output.accept(ModItems.ROVER_MINER.get());
                 output.accept(ModItems.ORE_SCANNER.get());
+                output.accept(ModItems.ROBOT_DOG.get());
+                output.accept(ModItems.HUMANOID.get());
                 output.accept(ModItems.ROUTE_TABLET.get());
                 output.accept(ModItems.ROVER_CHASSIS.get());
                 output.accept(ModItems.ROVER_WHEEL.get());

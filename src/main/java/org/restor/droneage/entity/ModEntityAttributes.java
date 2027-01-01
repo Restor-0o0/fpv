@@ -19,5 +19,7 @@ public class ModEntityAttributes {
         event.put(ModEntities.ROCKET_DRONE.get(), RocketDroneEntity.createAttributes().build());
         event.put(ModEntities.SCOUT_DRONE.get(), ScoutDroneEntity.createAttributes().build());
         event.put(ModEntities.JAMMER_DRONE.get(), JammerDroneEntity.createAttributes().build());
+        event.put(ModEntities.ROBOT_DOG.get(), RobotDogEntity.createAttributes().build());
+        event.put(ModEntities.HUMANOID.get(), HumanoidRobotEntity.createAttributes().build());
     }
 }
