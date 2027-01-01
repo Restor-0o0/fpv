@@ -1,0 +1,7 @@
+{
+  "replace": false,
+  "values": [
+    "droneage:camera_standard",
+    "droneage:camera_wide"
+  ]
+}

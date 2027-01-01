@@ -1,0 +1,8 @@
+{
+  "replace": false,
+  "values": [
+    "droneage:race_start",
+    "droneage:race_finish",
+    "droneage:race_gate"
+  ]
+}

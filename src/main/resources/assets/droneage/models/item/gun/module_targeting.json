@@ -1,0 +1,103 @@
+{
+  "loader": "neoforge:obj",
+  "model": "droneage:models/item/gun/module_targeting.obj",
+  "mtl_override": "droneage:models/item/gun/module_targeting.mtl",
+  "flip_v": false,
+  "automatic_culling": false,
+  "shade_quads": true,
+  "textures": {
+    "particle": "droneage:item/material/metal_dark",
+    "t_metal": "droneage:item/material/metal_brushed",
+    "t_red": "droneage:item/material/paint_red",
+    "t_dark": "droneage:item/material/plastic_black",
+    "t_lens": "droneage:item/material/lens",
+    "t_metal_dark": "droneage:item/material/metal_dark"
+  },
+  "display": {
+    "gui": {
+      "rotation": [
+        30,
+        225,
+        0
+      ],
+      "translation": [
+        0.41,
+        0.13,
+        0.0
+      ],
+      "scale": [
+        0.9,
+        0.9,
+        0.9
+      ]
+    },
+    "ground": {
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "translation": [
+        0,
+        3,
+        0
+      ],
+      "scale": [
+        0.35,
+        0.35,
+        0.35
+      ]
+    },
+    "fixed": {
+      "rotation": [
+        0,
+        180,
+        0
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.75,
+        0.75,
+        0.75
+      ]
+    },
+    "firstperson_righthand": {
+      "rotation": [
+        0,
+        45,
+        0
+      ],
+      "translation": [
+        0,
+        1.5,
+        0
+      ],
+      "scale": [
+        0.55,
+        0.55,
+        0.55
+      ]
+    },
+    "thirdperson_righthand": {
+      "rotation": [
+        75,
+        45,
+        0
+      ],
+      "translation": [
+        0,
+        2.5,
+        0
+      ],
+      "scale": [
+        0.45,
+        0.45,
+        0.45
+      ]
+    }
+  }
+}

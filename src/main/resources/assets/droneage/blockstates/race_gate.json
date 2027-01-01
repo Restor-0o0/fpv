@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "facing=up":    { "model": "droneage:block/race_gate" },
+    "facing=down":  { "model": "droneage:block/race_gate" },
+    "facing=north": { "model": "droneage:block/race_gate" },
+    "facing=east":  { "model": "droneage:block/race_gate" },
+    "facing=south": { "model": "droneage:block/race_gate" },
+    "facing=west":  { "model": "droneage:block/race_gate" }
+  }
+}

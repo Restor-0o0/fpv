@@ -1,0 +1,48 @@
+{
+  "parent": "droneage:survival/beginner",
+  "display": {
+    "icon": {
+      "id": "droneage:race_start"
+    },
+    "title": {
+      "translate": "advancement.droneage.racing.title"
+    },
+    "description": {
+      "translate": "advancement.droneage.racing.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "has_race_start": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "droneage:race_start"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "rewards": {
+    "recipes": [
+      "droneage:frame_7inch",
+      "droneage:frame_hexa_6inch",
+      "droneage:motor_2306_1700kv",
+      "droneage:motor_2806_1300kv",
+      "droneage:battery_6s_1100",
+      "droneage:vtx_800mw",
+      "droneage:fc_h7",
+      "droneage:module_payload_bay",
+      "droneage:module_storage",
+      "droneage:drop_charge",
+      "droneage:plane",
+      "droneage:plane_scout"
+    ]
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "WWW",
+    "SPS",
+    "WFW"
+  ],
+  "key": {
+    "W": {
+      "item": "minecraft:white_wool"
+    },
+    "S": {
+      "item": "minecraft:stick"
+    },
+    "P": {
+      "item": "droneage:plane"
+    },
+    "F": {
+      "item": "droneage:fc_f411"
+    }
+  },
+  "result": {
+    "id": "droneage:plane_glider"
+  }
+}

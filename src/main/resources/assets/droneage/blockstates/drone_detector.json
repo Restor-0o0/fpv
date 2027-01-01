@@ -1,0 +1,6 @@
+{
+  "variants": {
+    "lit=false": { "model": "droneage:block/drone_detector" },
+    "lit=true": { "model": "droneage:block/drone_detector_active" }
+  }
+}

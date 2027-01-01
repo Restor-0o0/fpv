@@ -29,7 +29,7 @@ Minecraft 1.21.1, NeoForge 21.1.264, Java 21. Все команды — из к�
 ## Куда ложится файл
 
 ```
-build\libs\fpv-1.0.0+1.21.1-neoforge.jar
+build\libs\droneage-2.0.0+1.21.1-neoforge.jar
 ```
 
 Имя = `mod_id`-`mod_version`+`minecraft_version`-neoforge из `gradle.properties`.
@@ -39,13 +39,13 @@ build\libs\fpv-1.0.0+1.21.1-neoforge.jar
 Профиль лаунчера `fpvtest`:
 
 ```powershell
-Copy-Item build\libs\fpv-1.0.0+1.21.1-neoforge.jar "$env:APPDATA\.minecraft\versions\fpvtest\mods\" -Force
+Copy-Item build\libs\droneage-2.0.0+1.21.1-neoforge.jar "$env:APPDATA\.minecraft\versions\fpvtest\mods\" -Force
 ```
 
 Сборка + установка одной строкой:
 
 ```powershell
-.\gradlew.bat build --offline; if ($?) { Copy-Item build\libs\fpv-1.0.0+1.21.1-neoforge.jar "$env:APPDATA\.minecraft\versions\fpvtest\mods\" -Force }
+.\gradlew.bat build --offline; if ($?) { Copy-Item build\libs\droneage-2.0.0+1.21.1-neoforge.jar "$env:APPDATA\.minecraft\versions\fpvtest\mods\" -Force }
 ```
 
 ## Запуск из IDE/Gradle (dev-клиент)

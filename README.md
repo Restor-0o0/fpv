@@ -1,4 +1,4 @@
-# FPV Drones
+# DroneAge
 
 **Real FPV quads and fixed-wing aircraft for Minecraft.** Build a drone from parts, bind a transmitter, put on the goggles and fly in full acro, with a real RC radio or with mouse and keyboard. Race through gates, run strike missions, defend your base with jammers, or let a drone with companion firmware follow you around.
 
@@ -57,7 +57,7 @@
 - **Race Start / Gate / Finish** blocks. Mark a route by right-clicking gates in order, then run it as a loop or point-to-point.
 - **Lap timer HUD and leaderboard.**
 - **Ghosts** of your personal best and the track record fly alongside you.
-- **Natural race tracks** can generate in the world; see `fpv-track-generation.toml`.
+- **Natural race tracks** can generate in the world; see `droneage-track-generation.toml`.
 
 ---
 
@@ -132,11 +132,11 @@ Operators (permission level 2) can change them:
 
 | Command | Effect |
 |---|---|
-| `/fpv rules` | List all rules (click a rule to edit it) |
-| `/fpv rules <rule>` | Show a rule's value, default and range |
-| `/fpv rules <rule> <value>` | Set a rule |
-| `/fpv rules <rule> reset` | Reset one rule |
-| `/fpv rules reset` | Reset all rules |
+| `/droneage rules` | List all rules (click a rule to edit it) |
+| `/droneage rules <rule>` | Show a rule's value, default and range |
+| `/droneage rules <rule> <value>` | Set a rule |
+| `/droneage rules <rule> reset` | Reset one rule |
+| `/droneage rules reset` | Reset all rules |
 
 | Rule | Type | Default | Description |
 |---|---|---|---|
@@ -157,24 +157,24 @@ Operators (permission level 2) can change them:
 Examples:
 
 ```
-/fpv rules battery false
-/fpv rules explosionPower 8
-/fpv rules blockBreak 0
-/fpv rules reset
+/droneage rules battery false
+/droneage rules explosionPower 8
+/droneage rules blockBreak 0
+/droneage rules reset
 ```
 
 ### Explosives
 
-Every explosive has its own parameters on top of the global rules. They are stored in `config/fpv-explosives.toml`. A few of them are also in the **Creative** tab under *Ordnance*.
+Every explosive has its own parameters on top of the global rules. They are stored in `config/droneage-explosives.toml`. A few of them are also in the **Creative** tab under *Ordnance*.
 
 | Command | Effect |
 |---|---|
-| `/fpv explosives` | List all explosives with their current values |
-| `/fpv explosives <id>` | Show the parameters of one explosive |
-| `/fpv explosives <id> <param> <value>` | Set a parameter |
-| `/fpv explosives <id> <param> reset` | Reset one parameter |
-| `/fpv explosives <id> reset` | Reset every parameter of one explosive |
-| `/fpv explosives reset` | Reset all explosives |
+| `/droneage explosives` | List all explosives with their current values |
+| `/droneage explosives <id>` | Show the parameters of one explosive |
+| `/droneage explosives <id> <param> <value>` | Set a parameter |
+| `/droneage explosives <id> <param> reset` | Reset one parameter |
+| `/droneage explosives <id> reset` | Reset every parameter of one explosive |
+| `/droneage explosives reset` | Reset all explosives |
 
 | Id | Parameters |
 |---|---|
@@ -204,10 +204,10 @@ Every explosive has its own parameters on top of the global rules. They are stor
 Warhead values are further scaled by the global `explosionPower`, `blockBreak`, `debris` and `mobDamage` rules.
 
 ```
-/fpv explosives mini_rocket blocks 4
-/fpv explosives mini_rocket impactDamage 12
-/fpv explosives warhead_he blockPower 0
-/fpv explosives hostile_drone breakBlocks false
+/droneage explosives mini_rocket blocks 4
+/droneage explosives mini_rocket impactDamage 12
+/droneage explosives warhead_he blockPower 0
+/droneage explosives hostile_drone breakBlocks false
 ```
 
 ---
@@ -216,10 +216,10 @@ Warhead values are further scaled by the global `explosionPower`, `blockBreak`, 
 
 | File | Side | Contents |
 |---|---|---|
-| `config/fpv-client.toml` | client | Controls, RC axes, mouse, HUD |
-| `config/fpv-common.toml` | server | Gameplay rules above, radio, jammers, transmitter range, performance |
-| `config/fpv-explosives.toml` | server | Per-explosive parameters |
-| `saves/<world>/serverconfig/fpv-track-generation.toml` | world | Natural race track generation |
+| `config/droneage-client.toml` | client | Controls, RC axes, mouse, HUD |
+| `config/droneage-common.toml` | server | Gameplay rules above, radio, jammers, transmitter range, performance |
+| `config/droneage-explosives.toml` | server | Per-explosive parameters |
+| `saves/<world>/serverconfig/droneage-track-generation.toml` | world | Natural race track generation |
 
 `clientSidePhysics` in the common config simulates the drone on the pilot's client for smooth control on laggy servers. Turn it off for strict server authority.
 

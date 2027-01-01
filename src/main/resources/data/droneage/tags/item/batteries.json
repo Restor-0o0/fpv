@@ -1,0 +1,9 @@
+{
+  "replace": false,
+  "values": [
+    "droneage:battery_1s_300",
+    "droneage:battery_4s_1300",
+    "droneage:battery_6s_1100",
+    "droneage:battery_4s_650"
+  ]
+}

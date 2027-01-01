@@ -1,0 +1,40 @@
+{
+  "parent": "droneage:survival/beginner",
+  "display": {
+    "icon": {
+      "id": "droneage:plane"
+    },
+    "title": {
+      "translate": "advancement.droneage.fixed_wing.title"
+    },
+    "description": {
+      "translate": "advancement.droneage.fixed_wing.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "has_plane": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "droneage:plane"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "rewards": {
+    "recipes": [
+      "droneage:plane_scout",
+      "droneage:plane_delta",
+      "droneage:plane_cargo",
+      "droneage:plane_glider"
+    ]
+  }
+}

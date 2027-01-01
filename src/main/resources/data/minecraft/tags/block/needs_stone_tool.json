@@ -1,10 +1,10 @@
 {
   "replace": false,
   "values": [
-    "fpv:assembly_station",
-    "fpv:charging_station",
-    "fpv:launch_box",
-    "fpv:drone_detector",
-    "fpv:drone_jammer"
+    "droneage:assembly_station",
+    "droneage:charging_station",
+    "droneage:launch_box",
+    "droneage:drone_detector",
+    "droneage:drone_jammer"
   ]
 }

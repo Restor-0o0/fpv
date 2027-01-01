@@ -1,0 +1,9 @@
+{
+  "replace": false,
+  "values": [
+    "droneage:module_payload_bay",
+    "droneage:module_warhead",
+    "droneage:module_dart_gun",
+    "droneage:module_storage"
+  ]
+}

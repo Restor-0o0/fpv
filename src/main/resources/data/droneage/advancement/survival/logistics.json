@@ -1,0 +1,37 @@
+{
+  "parent": "droneage:survival/utility",
+  "display": {
+    "icon": {
+      "id": "droneage:charging_station"
+    },
+    "title": {
+      "translate": "advancement.droneage.logistics.title"
+    },
+    "description": {
+      "translate": "advancement.droneage.logistics.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "has_charger": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "rewards": {
+    "recipes": [
+      "droneage:module_storage",
+      "droneage:module_payload_bay"
+    ]
+  }
+}

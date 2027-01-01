@@ -1,0 +1,28 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "TWT",
+    "NPN",
+    "THT"
+  ],
+  "key": {
+    "T": {
+      "item": "minecraft:tnt"
+    },
+    "W": {
+      "item": "droneage:module_warhead"
+    },
+    "N": {
+      "item": "minecraft:copper_ingot"
+    },
+    "P": {
+      "item": "droneage:plane"
+    },
+    "H": {
+      "item": "droneage:fc_h7"
+    }
+  },
+  "result": {
+    "id": "droneage:plane_kamikaze"
+  }
+}

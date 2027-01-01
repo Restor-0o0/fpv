@@ -1,0 +1,11 @@
+{
+  "replace": false,
+  "values": [
+    "droneage:warhead_frag",
+    "droneage:warhead_he",
+    "droneage:warhead_heavy",
+    "droneage:warhead_shaped",
+    "droneage:warhead_thermo",
+    "droneage:warhead_cluster"
+  ]
+}

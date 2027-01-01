@@ -1,0 +1,7 @@
+{
+  "replace": false,
+  "values": [
+    "droneage:rc_transmitter",
+    "droneage:rc_transmitter_lr"
+  ]
+}

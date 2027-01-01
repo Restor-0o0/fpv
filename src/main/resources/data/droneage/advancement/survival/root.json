@@ -1,0 +1,44 @@
+{
+  "display": {
+    "icon": {
+      "id": "droneage:assembly_station"
+    },
+    "title": {
+      "translate": "advancement.droneage.root.title"
+    },
+    "description": {
+      "translate": "advancement.droneage.root.description"
+    },
+    "background": "minecraft:textures/block/copper_block.png",
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "has_copper": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "minecraft:copper_ingot"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "rewards": {
+    "recipes": [
+      "droneage:assembly_station_oak",
+      "droneage:frame_tiny_whoop",
+      "droneage:motor_1103_8000kv",
+      "droneage:prop_65mm",
+      "droneage:battery_1s_300",
+      "droneage:camera_standard",
+      "droneage:fc_f411",
+      "droneage:vtx_25mw"
+    ]
+  }
+}

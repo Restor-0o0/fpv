@@ -1,8 +1,0 @@
-{
-  "replace": false,
-  "values": [
-    "fpv:hostile_drone",
-    "fpv:patrol_drone",
-    "fpv:interceptor_drone"
-  ]
-}

@@ -1,0 +1,59 @@
+{
+  "parent": "droneage:item/plane",
+  "overrides": [
+    {
+      "predicate": {
+        "droneage:frame": 1
+      },
+      "model": "droneage:item/plane_delta"
+    },
+    {
+      "predicate": {
+        "droneage:frame": 2
+      },
+      "model": "droneage:item/plane_glider"
+    },
+    {
+      "predicate": {
+        "droneage:frame": 3
+      },
+      "model": "droneage:item/plane_longrange"
+    },
+    {
+      "predicate": {
+        "droneage:frame": 4
+      },
+      "model": "droneage:item/plane_cargo"
+    },
+    {
+      "predicate": {
+        "droneage:frame": 5
+      },
+      "model": "droneage:item/plane_interceptor"
+    },
+    {
+      "predicate": {
+        "droneage:frame": 6
+      },
+      "model": "droneage:item/plane_scout"
+    },
+    {
+      "predicate": {
+        "droneage:frame": 7
+      },
+      "model": "droneage:item/plane_kamikaze"
+    },
+    {
+      "predicate": {
+        "droneage:frame": 8
+      },
+      "model": "droneage:item/plane_carrier"
+    },
+    {
+      "predicate": {
+        "droneage:frame": 9
+      },
+      "model": "droneage:item/plane_loiter"
+    }
+  ]
+}

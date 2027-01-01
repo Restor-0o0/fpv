@@ -1,4 +1,4 @@
-# FPV Drones
+# DroneAge
 
 **Настоящие FPV-квадрокоптеры и самолёты в Minecraft.** Соберите дрон из деталей, привяжите пульт, наденьте очки и летайте в полном акро: с реальной RC-аппаратурой или на мыши и клавиатуре. Гоняйте через ворота, выполняйте ударные вылеты, защищайте базу глушилками или поставьте дрону прошивку компаньона, чтобы он летал за вами.
 
@@ -57,7 +57,7 @@
 - **Блоки старта, ворот и финиша.** Маршрут размечается кликами по воротам по порядку. Трасса бывает кольцевой или от точки до точки.
 - **Таймер кругов на HUD и таблица рекордов.**
 - **Призраки** личного рекорда и рекорда трассы летят рядом с вами.
-- **Природные гоночные трассы** могут генерироваться в мире, настройки в `fpv-track-generation.toml`.
+- **Природные гоночные трассы** могут генерироваться в мире, настройки в `droneage-track-generation.toml`.
 
 ---
 
@@ -132,11 +132,11 @@
 
 | Команда | Что делает |
 |---|---|
-| `/fpv rules` | Список всех правил (клик по правилу подставит команду) |
-| `/fpv rules <правило>` | Текущее значение, значение по умолчанию и диапазон |
-| `/fpv rules <правило> <значение>` | Изменить правило |
-| `/fpv rules <правило> reset` | Сбросить одно правило |
-| `/fpv rules reset` | Сбросить все правила |
+| `/droneage rules` | Список всех правил (клик по правилу подставит команду) |
+| `/droneage rules <правило>` | Текущее значение, значение по умолчанию и диапазон |
+| `/droneage rules <правило> <значение>` | Изменить правило |
+| `/droneage rules <правило> reset` | Сбросить одно правило |
+| `/droneage rules reset` | Сбросить все правила |
 
 | Правило | Тип | По умолчанию | Описание |
 |---|---|---|---|
@@ -157,24 +157,24 @@
 Примеры:
 
 ```
-/fpv rules battery false
-/fpv rules explosionPower 8
-/fpv rules blockBreak 0
-/fpv rules reset
+/droneage rules battery false
+/droneage rules explosionPower 8
+/droneage rules blockBreak 0
+/droneage rules reset
 ```
 
 ### Взрывчатка
 
-Помимо общих правил, у каждой взрывчатки есть свои параметры. Они хранятся в `config/fpv-explosives.toml`, а часть из них вынесена во вкладку **Creative**, раздел *Боеприпасы*.
+Помимо общих правил, у каждой взрывчатки есть свои параметры. Они хранятся в `config/droneage-explosives.toml`, а часть из них вынесена во вкладку **Creative**, раздел *Боеприпасы*.
 
 | Команда | Что делает |
 |---|---|
-| `/fpv explosives` | Список всей взрывчатки с текущими значениями |
-| `/fpv explosives <id>` | Параметры одной взрывчатки |
-| `/fpv explosives <id> <параметр> <значение>` | Изменить параметр |
-| `/fpv explosives <id> <параметр> reset` | Сбросить один параметр |
-| `/fpv explosives <id> reset` | Сбросить все параметры одной взрывчатки |
-| `/fpv explosives reset` | Сбросить всю взрывчатку |
+| `/droneage explosives` | Список всей взрывчатки с текущими значениями |
+| `/droneage explosives <id>` | Параметры одной взрывчатки |
+| `/droneage explosives <id> <параметр> <значение>` | Изменить параметр |
+| `/droneage explosives <id> <параметр> reset` | Сбросить один параметр |
+| `/droneage explosives <id> reset` | Сбросить все параметры одной взрывчатки |
+| `/droneage explosives reset` | Сбросить всю взрывчатку |
 
 | Id | Параметры по умолчанию |
 |---|---|
@@ -204,10 +204,10 @@
 Значения боевых частей дополнительно масштабируются общими правилами `explosionPower`, `blockBreak`, `debris` и `mobDamage`.
 
 ```
-/fpv explosives mini_rocket blocks 4
-/fpv explosives mini_rocket impactDamage 12
-/fpv explosives warhead_he blockPower 0
-/fpv explosives hostile_drone breakBlocks false
+/droneage explosives mini_rocket blocks 4
+/droneage explosives mini_rocket impactDamage 12
+/droneage explosives warhead_he blockPower 0
+/droneage explosives hostile_drone breakBlocks false
 ```
 
 ---
@@ -216,10 +216,10 @@
 
 | Файл | Сторона | Что внутри |
 |---|---|---|
-| `config/fpv-client.toml` | клиент | Управление, оси пульта, мышь, HUD |
-| `config/fpv-common.toml` | сервер | Правила выше, радио, глушилки, дальность пультов, производительность |
-| `config/fpv-explosives.toml` | сервер | Параметры каждой взрывчатки |
-| `saves/<мир>/serverconfig/fpv-track-generation.toml` | мир | Генерация природных гоночных трасс |
+| `config/droneage-client.toml` | клиент | Управление, оси пульта, мышь, HUD |
+| `config/droneage-common.toml` | сервер | Правила выше, радио, глушилки, дальность пультов, производительность |
+| `config/droneage-explosives.toml` | сервер | Параметры каждой взрывчатки |
+| `saves/<мир>/serverconfig/droneage-track-generation.toml` | мир | Генерация природных гоночных трасс |
 
 `clientSidePhysics` в common-конфиге считает физику дрона на клиенте пилота, чтобы управление оставалось плавным на лагающем сервере. Отключите, если нужна строгая серверная авторитетность.
 

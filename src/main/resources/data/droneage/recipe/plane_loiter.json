@@ -1,0 +1,25 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " H ",
+    "MPM",
+    " B "
+  ],
+  "key": {
+    "H": {
+      "item": "droneage:warhead_heavy"
+    },
+    "M": {
+      "item": "droneage:motor_2806_1300kv"
+    },
+    "P": {
+      "item": "droneage:plane_kamikaze"
+    },
+    "B": {
+      "item": "droneage:battery_6s_1100"
+    }
+  },
+  "result": {
+    "id": "droneage:plane_loiter"
+  }
+}

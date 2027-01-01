@@ -1,0 +1,31 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "PFP",
+    "MCM",
+    "BVB"
+  ],
+  "key": {
+    "P": {
+      "item": "minecraft:phantom_membrane"
+    },
+    "F": {
+      "item": "droneage:fc_f411"
+    },
+    "M": {
+      "item": "droneage:motor_2306_1700kv"
+    },
+    "C": {
+      "item": "droneage:camera_standard"
+    },
+    "B": {
+      "item": "droneage:battery_4s_1300"
+    },
+    "V": {
+      "item": "droneage:vtx_200mw"
+    }
+  },
+  "result": {
+    "id": "droneage:plane"
+  }
+}

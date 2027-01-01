@@ -1,0 +1,11 @@
+{
+  "replace": false,
+  "values": [
+    "droneage:cinewhoop",
+    "droneage:racing_drone",
+    "droneage:tiny_whoop",
+    "droneage:remote_racing_drone",
+    "droneage:kamikaze_drone",
+    "droneage:modular_drone"
+  ]
+}

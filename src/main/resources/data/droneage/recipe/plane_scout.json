@@ -1,0 +1,28 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "AVA",
+    "SPS",
+    "AHA"
+  ],
+  "key": {
+    "A": {
+      "item": "minecraft:amethyst_shard"
+    },
+    "V": {
+      "item": "droneage:vtx_800mw"
+    },
+    "S": {
+      "item": "minecraft:spyglass"
+    },
+    "P": {
+      "item": "droneage:plane"
+    },
+    "H": {
+      "item": "droneage:fc_h7"
+    }
+  },
+  "result": {
+    "id": "droneage:plane_scout"
+  }
+}

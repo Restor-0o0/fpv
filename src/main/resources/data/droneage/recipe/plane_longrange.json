@@ -1,0 +1,28 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " T ",
+    "MPM",
+    "GBG"
+  ],
+  "key": {
+    "T": {
+      "item": "droneage:warhead_thermo"
+    },
+    "M": {
+      "item": "droneage:motor_3115_900kv"
+    },
+    "P": {
+      "item": "droneage:plane_loiter"
+    },
+    "G": {
+      "item": "minecraft:gold_ingot"
+    },
+    "B": {
+      "item": "droneage:battery_6s_1100"
+    }
+  },
+  "result": {
+    "id": "droneage:plane_longrange"
+  }
+}

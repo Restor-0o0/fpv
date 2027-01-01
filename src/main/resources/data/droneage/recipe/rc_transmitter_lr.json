@@ -1,0 +1,31 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "ATA",
+    "GPG",
+    "EBE"
+  ],
+  "key": {
+    "A": {
+      "item": "minecraft:iron_ingot"
+    },
+    "T": {
+      "item": "droneage:vtx_800mw"
+    },
+    "G": {
+      "item": "minecraft:gold_ingot"
+    },
+    "P": {
+      "item": "droneage:rc_transmitter"
+    },
+    "E": {
+      "item": "minecraft:ender_pearl"
+    },
+    "B": {
+      "item": "droneage:battery_4s_650"
+    }
+  },
+  "result": {
+    "id": "droneage:rc_transmitter_lr"
+  }
+}

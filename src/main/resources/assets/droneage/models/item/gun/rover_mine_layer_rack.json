@@ -1,0 +1,103 @@
+{
+  "loader": "neoforge:obj",
+  "model": "droneage:models/item/gun/rover_mine_layer_rack.obj",
+  "mtl_override": "droneage:models/item/gun/rover_mine_layer_rack.mtl",
+  "flip_v": false,
+  "automatic_culling": false,
+  "shade_quads": true,
+  "textures": {
+    "particle": "droneage:item/material/metal_dark",
+    "t_olive": "droneage:item/material/paint_olive",
+    "t_metal_dark": "droneage:item/material/metal_dark",
+    "t_metal": "droneage:item/material/metal_brushed",
+    "t_hazard": "droneage:block/station_hazard",
+    "t_dark": "droneage:item/material/plastic_black"
+  },
+  "display": {
+    "gui": {
+      "rotation": [
+        30,
+        225,
+        0
+      ],
+      "translation": [
+        -8.87,
+        5.76,
+        0.0
+      ],
+      "scale": [
+        0.78,
+        0.78,
+        0.78
+      ]
+    },
+    "ground": {
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "translation": [
+        0,
+        3,
+        0
+      ],
+      "scale": [
+        0.35,
+        0.35,
+        0.35
+      ]
+    },
+    "fixed": {
+      "rotation": [
+        0,
+        180,
+        0
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.75,
+        0.75,
+        0.75
+      ]
+    },
+    "firstperson_righthand": {
+      "rotation": [
+        0,
+        45,
+        0
+      ],
+      "translation": [
+        0,
+        1.5,
+        0
+      ],
+      "scale": [
+        0.55,
+        0.55,
+        0.55
+      ]
+    },
+    "thirdperson_righthand": {
+      "rotation": [
+        75,
+        45,
+        0
+      ],
+      "translation": [
+        0,
+        2.5,
+        0
+      ],
+      "scale": [
+        0.45,
+        0.45,
+        0.45
+      ]
+    }
+  }
+}

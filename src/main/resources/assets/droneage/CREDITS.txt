@@ -1,0 +1,12 @@
+DroneAge model credits / sources
+===========================
+These item models were adapted from models shipped with other Minecraft gun mods, converted to
+OBJ/MTL for the DroneAge mod and re-centred/re-scaled for DroneAge items:
+
+- pkt (PKM-based tank machine gun), utyos (mounted PKM-based heavy MG): Timeless and Classics Zero
+  default gun pack (TaCZ, GPL-3.0), geo_models/gun/pkm_geo.json + texture pkm.png.
+- kord: FreeZBe's Origins gunpack (All Rights Reserved), geo_models/gun/kord_geo.json + texture kord.png.
+- browning_m2, sam_launcher (Igla-9K38), sam_missile (9M39), mortar, mortar_shell,
+  assault_rocket (RPG rocket), mine_at (TM-62): SuperbWarfare (LGPL-3.0),
+  assets/superbwarfare/geo and assets/superbwarfare/models/bedrock models + textures.
+- ags_17, mine_ap, ammo_* crates, module_combat, module_dual_gun, module_mine_layer: generated for DroneAge.

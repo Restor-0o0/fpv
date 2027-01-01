@@ -1,0 +1,7 @@
+{
+  "replace": false,
+  "values": [
+    "droneage:drone_detector",
+    "droneage:drone_jammer"
+  ]
+}

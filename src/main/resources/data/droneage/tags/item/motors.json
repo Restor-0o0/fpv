@@ -1,0 +1,11 @@
+{
+  "replace": false,
+  "values": [
+    "droneage:motor_2207_2450kv",
+    "droneage:motor_2306_1700kv",
+    "droneage:motor_1103_8000kv",
+    "droneage:motor_1404_4500kv",
+    "droneage:motor_2806_1300kv",
+    "droneage:motor_3115_900kv"
+  ]
+}

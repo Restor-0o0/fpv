@@ -1,9 +1,0 @@
-{
-  "replace": false,
-  "values": [
-    "fpv:control_station",
-    "fpv:launch_box",
-    "fpv:assembly_station",
-    "fpv:charging_station"
-  ]
-}

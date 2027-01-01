@@ -1,13 +1,13 @@
-# FPV Drones — архитектура
+# DroneAge — архитектура
 
 Minecraft 1.21.1, NeoForge 21.1.264, Java 21. Сборка: `.\gradlew.bat build`, деплой: скопировать
-`build\libs\fpv-1.0.jar` в `%APPDATA%\.minecraft\versions\fpvtest\mods\`.
+`build\libs\droneage-2.0.0+1.21.1-neoforge.jar` в `%APPDATA%\.minecraft\versions\fpvtest\mods\`.
 
 ## Пакеты
 
 | Пакет | Что лежит |
 |---|---|
-| `org.restor.fpv` | `Fpv` (входная точка, креатив-таб), `Config` (клиентский конфиг: пульт, HUD, dev-параметры) |
+| `org.restor.droneage` | `DroneAge` (входная точка, креатив-таб), `Config` (клиентский конфиг: пульт, HUD, dev-параметры) |
 | `.entity` | `DroneEntity` — БАЗА: физика (SI-единицы), переключение режимов полёта, клиентское предсказание, удалённое управление, код связи. Подклассы: Cinewhoop/Racing/TinyWhoop (езда верхом), `RemoteDroneEntity` → RemoteRacing/Kamikaze (по коду), `OperatorDummyEntity`, `ModEntities` |
 | `.assembly` | **Модульный конструктор**: `DroneAssembly` (состав + производные характеристики + перекос), `FrameSpec`/`FrameSpecs` (ТОЧКИ КРЕПЛЕНИЯ — сюда вводить координаты из Blockbench), `MountPoint`, `ModularDroneEntity/Item`, `AssemblyStationBlock/BlockEntity/Menu` |
 | `.flight` | `FlightController` (режимы, expo), `PIDController`, `FlightMode` |
@@ -43,7 +43,7 @@ Minecraft 1.21.1, NeoForge 21.1.264, Java 21. Сборка: `.\gradlew.bat build
 ## Конструктор дронов (как доделывать)
 
 1. **Модели**: положи Blockbench-экспорт (block model JSON) в
-   `assets/fpv/models/item/<имя_компонента>.json` (например `frame_5inch.json`,
+   `assets/droneage/models/item/<имя_компонента>.json` (например `frame_5inch.json`,
    `motor_2207_2450kv.json`, `prop_5x4x3.json`, `battery_4s_1300.json`,
    `camera_standard.json`). Рендерер собирает дрона из МОДЕЛЕЙ ПРЕДМЕТОВ —
    код менять не нужно.

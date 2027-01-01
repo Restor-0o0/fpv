@@ -1,14 +1,14 @@
 {
   "replace": false,
   "values": [
-    "fpv:control_station",
-    "fpv:launch_box",
-    "fpv:assembly_station",
-    "fpv:race_start",
-    "fpv:race_finish",
-    "fpv:race_gate",
-    "fpv:charging_station",
-    "fpv:drone_detector",
-    "fpv:drone_jammer"
+    "droneage:control_station",
+    "droneage:launch_box",
+    "droneage:assembly_station",
+    "droneage:race_start",
+    "droneage:race_finish",
+    "droneage:race_gate",
+    "droneage:charging_station",
+    "droneage:drone_detector",
+    "droneage:drone_jammer"
   ]
 }

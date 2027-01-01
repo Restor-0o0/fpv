@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "droneage:block/control_station"
+    },
+    "facing=east": {
+      "model": "droneage:block/control_station",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "droneage:block/control_station",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "droneage:block/control_station",
+      "y": 270
+    }
+  }
+}

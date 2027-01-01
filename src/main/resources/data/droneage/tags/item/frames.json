@@ -1,0 +1,13 @@
+{
+  "replace": false,
+  "values": [
+    "droneage:frame_5inch",
+    "droneage:frame_7inch",
+    "droneage:frame_tiny_whoop",
+    "droneage:frame_whoop_75",
+    "droneage:frame_cinewhoop",
+    "droneage:frame_toothpick",
+    "droneage:frame_hexa_6inch",
+    "droneage:frame_octo_8inch"
+  ]
+}

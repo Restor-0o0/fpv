@@ -1,0 +1,15 @@
+{
+  "replace": false,
+  "values": [
+    "droneage:plane",
+    "droneage:plane_scout",
+    "droneage:plane_kamikaze",
+    "droneage:plane_delta",
+    "droneage:plane_glider",
+    "droneage:plane_cargo",
+    "droneage:plane_carrier",
+    "droneage:plane_loiter",
+    "droneage:plane_longrange",
+    "droneage:plane_interceptor"
+  ]
+}

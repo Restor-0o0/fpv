@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "MPM",
+    "PFP",
+    "MPM"
+  ],
+  "key": {
+    "M": {
+      "item": "droneage:motor_2207_2450kv"
+    },
+    "P": {
+      "item": "droneage:prop_5x4x3"
+    },
+    "F": {
+      "item": "droneage:frame_5inch"
+    }
+  },
+  "result": {
+    "id": "droneage:racing_drone"
+  }
+}

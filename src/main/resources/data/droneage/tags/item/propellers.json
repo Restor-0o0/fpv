@@ -1,0 +1,10 @@
+{
+  "replace": false,
+  "values": [
+    "droneage:prop_5x4x3",
+    "droneage:prop_5x4x2",
+    "droneage:prop_3x2x3",
+    "droneage:prop_65mm",
+    "droneage:prop_2inch"
+  ]
+}

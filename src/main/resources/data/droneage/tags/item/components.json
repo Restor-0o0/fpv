@@ -1,0 +1,13 @@
+{
+  "replace": false,
+  "values": [
+    "#droneage:frames",
+    "#droneage:batteries",
+    "#droneage:motors",
+    "#droneage:propellers",
+    "#droneage:video_transmitters",
+    "#droneage:cameras",
+    "#droneage:flight_controllers",
+    "#droneage:modules"
+  ]
+}

@@ -1,0 +1,40 @@
+{
+  "parent": "droneage:survival/racing",
+  "display": {
+    "icon": {
+      "id": "droneage:control_station"
+    },
+    "title": {
+      "translate": "advancement.droneage.utility.title"
+    },
+    "description": {
+      "translate": "advancement.droneage.utility.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "has_control_station": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "rewards": {
+    "recipes": [
+      "droneage:frame_octo_8inch",
+      "droneage:motor_3115_900kv",
+      "droneage:module_warhead",
+      "droneage:module_dart_gun",
+      "droneage:plane_kamikaze"
+    ]
+  }
+}

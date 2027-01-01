@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "MPM",
+    "PFP",
+    "MPM"
+  ],
+  "key": {
+    "M": {
+      "item": "droneage:motor_1103_8000kv"
+    },
+    "P": {
+      "item": "droneage:prop_65mm"
+    },
+    "F": {
+      "item": "droneage:frame_tiny_whoop"
+    }
+  },
+  "result": {
+    "id": "droneage:tiny_whoop"
+  }
+}

@@ -1,0 +1,53 @@
+{
+  "parent": "droneage:item/assembled_drone_quad",
+  "overrides": [
+    {
+      "predicate": {
+        "droneage:frame": 1
+      },
+      "model": "droneage:item/assembled_drone_whoop"
+    },
+    {
+      "predicate": {
+        "droneage:frame": 2
+      },
+      "model": "droneage:item/assembled_drone_cinewhoop"
+    },
+    {
+      "predicate": {
+        "droneage:frame": 3
+      },
+      "model": "droneage:item/assembled_drone_longrange"
+    },
+    {
+      "predicate": {
+        "droneage:frame": 4
+      },
+      "model": "droneage:item/assembled_drone_hexa"
+    },
+    {
+      "predicate": {
+        "droneage:frame": 5
+      },
+      "model": "droneage:item/assembled_drone_octo"
+    },
+    {
+      "predicate": {
+        "droneage:frame": 6
+      },
+      "model": "droneage:item/assembled_drone_interceptor"
+    },
+    {
+      "predicate": {
+        "droneage:frame": 7
+      },
+      "model": "droneage:item/assembled_drone_toothpick"
+    },
+    {
+      "predicate": {
+        "droneage:frame": 8
+      },
+      "model": "droneage:item/assembled_drone_whoop75"
+    }
+  ]
+}

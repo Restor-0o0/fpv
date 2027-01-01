@@ -1,0 +1,25 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " F ",
+    "MPM",
+    " B "
+  ],
+  "key": {
+    "F": {
+      "item": "droneage:warhead_frag"
+    },
+    "M": {
+      "item": "droneage:motor_2207_2450kv"
+    },
+    "P": {
+      "item": "droneage:plane_delta"
+    },
+    "B": {
+      "item": "droneage:battery_4s_1300"
+    }
+  },
+  "result": {
+    "id": "droneage:plane_interceptor"
+  }
+}

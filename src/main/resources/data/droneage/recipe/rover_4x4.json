@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " W ",
+    "WCW",
+    " W "
+  ],
+  "key": {
+    "W": {
+      "item": "droneage:rover_wheel"
+    },
+    "C": {
+      "item": "droneage:rover_chassis"
+    }
+  },
+  "result": {
+    "id": "droneage:rover_4x4"
+  }
+}

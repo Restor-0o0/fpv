@@ -1,0 +1,28 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "SBS",
+    "MPM",
+    "SCS"
+  ],
+  "key": {
+    "S": {
+      "item": "minecraft:stick"
+    },
+    "B": {
+      "item": "minecraft:chest"
+    },
+    "M": {
+      "item": "droneage:motor_2207_2450kv"
+    },
+    "P": {
+      "item": "droneage:plane"
+    },
+    "C": {
+      "item": "droneage:battery_6s_1100"
+    }
+  },
+  "result": {
+    "id": "droneage:plane_cargo"
+  }
+}

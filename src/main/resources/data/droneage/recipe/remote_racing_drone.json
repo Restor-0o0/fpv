@@ -1,0 +1,25 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " V ",
+    "CDC",
+    " H "
+  ],
+  "key": {
+    "V": {
+      "item": "droneage:vtx_800mw"
+    },
+    "C": {
+      "item": "droneage:camera_wide"
+    },
+    "D": {
+      "item": "droneage:racing_drone"
+    },
+    "H": {
+      "item": "droneage:fc_h7"
+    }
+  },
+  "result": {
+    "id": "droneage:remote_racing_drone"
+  }
+}

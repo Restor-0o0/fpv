@@ -1,0 +1,50 @@
+{
+  "parent": "droneage:survival/root",
+  "display": {
+    "icon": {
+      "id": "droneage:modular_drone"
+    },
+    "title": {
+      "translate": "advancement.droneage.beginner.title"
+    },
+    "description": {
+      "translate": "advancement.droneage.beginner.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "has_modular_drone": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "droneage:modular_drone"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "rewards": {
+    "recipes": [
+      "droneage:frame_cinewhoop",
+      "droneage:frame_5inch",
+      "droneage:motor_1404_4500kv",
+      "droneage:motor_2207_2450kv",
+      "droneage:prop_3x2x3",
+      "droneage:prop_5x4x2",
+      "droneage:prop_5x4x3",
+      "droneage:battery_4s_650",
+      "droneage:battery_4s_1300",
+      "droneage:camera_wide",
+      "droneage:vtx_200mw",
+      "droneage:race_start",
+      "droneage:race_finish",
+      "droneage:race_gate"
+    ]
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "replace": false,
+  "values": [
+    "droneage:control_station",
+    "droneage:launch_box",
+    "droneage:assembly_station",
+    "droneage:charging_station"
+  ]
+}

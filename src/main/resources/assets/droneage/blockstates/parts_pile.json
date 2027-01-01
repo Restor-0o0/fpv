@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "droneage:block/parts_pile"
+    },
+    "facing=east": {
+      "model": "droneage:block/parts_pile"
+    },
+    "facing=south": {
+      "model": "droneage:block/parts_pile"
+    },
+    "facing=west": {
+      "model": "droneage:block/parts_pile"
+    }
+  }
+}

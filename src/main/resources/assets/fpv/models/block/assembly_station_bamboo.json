@@ -1,8 +1,0 @@
-{
-  "parent": "fpv:block/assembly_station",
-  "textures": {
-    "particle": "minecraft:block/bamboo_planks",
-    "wood": "minecraft:block/bamboo_planks",
-    "top": "minecraft:block/bamboo_planks"
-  }
-}

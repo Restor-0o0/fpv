@@ -1,0 +1,8 @@
+{
+  "replace": false,
+  "values": [
+    "droneage:vtx_25mw",
+    "droneage:vtx_200mw",
+    "droneage:vtx_800mw"
+  ]
+}

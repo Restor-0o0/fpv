@@ -1,0 +1,109 @@
+{
+  "loader": "neoforge:obj",
+  "model": "droneage:models/item/gun/ammo_762.obj",
+  "mtl_override": "droneage:models/item/gun/ammo_762.mtl",
+  "flip_v": false,
+  "automatic_culling": false,
+  "shade_quads": true,
+  "textures": {
+    "particle": "droneage:item/gun/obj/gunmetal",
+    "t_black": "droneage:item/gun/obj/black_oxide",
+    "t_olived": "droneage:item/gun/obj/olive_dark",
+    "t_steel": "droneage:item/gun/obj/steel",
+    "t_gunl": "droneage:item/gun/obj/gunmetal_light",
+    "t_copper": "droneage:item/gun/obj/copper",
+    "t_rubber": "droneage:item/gun/obj/rubber",
+    "t_yellow": "droneage:item/gun/obj/yellow",
+    "t_brass": "droneage:item/gun/obj/brass",
+    "t_olive": "droneage:item/gun/obj/olive",
+    "t_decal": "droneage:item/gun/obj/decal",
+    "t_gun": "droneage:item/gun/obj/gunmetal"
+  },
+  "display": {
+    "gui": {
+      "rotation": [
+        30,
+        225,
+        0
+      ],
+      "translation": [
+        -10.43,
+        6.21,
+        0.0
+      ],
+      "scale": [
+        0.92,
+        0.92,
+        0.92
+      ]
+    },
+    "ground": {
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "translation": [
+        0,
+        3,
+        0
+      ],
+      "scale": [
+        0.35,
+        0.35,
+        0.35
+      ]
+    },
+    "fixed": {
+      "rotation": [
+        0,
+        180,
+        0
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.75,
+        0.75,
+        0.75
+      ]
+    },
+    "firstperson_righthand": {
+      "rotation": [
+        0,
+        45,
+        0
+      ],
+      "translation": [
+        0,
+        1.5,
+        0
+      ],
+      "scale": [
+        0.55,
+        0.55,
+        0.55
+      ]
+    },
+    "thirdperson_righthand": {
+      "rotation": [
+        75,
+        45,
+        0
+      ],
+      "translation": [
+        0,
+        2.5,
+        0
+      ],
+      "scale": [
+        0.45,
+        0.45,
+        0.45
+      ]
+    }
+  }
+}
