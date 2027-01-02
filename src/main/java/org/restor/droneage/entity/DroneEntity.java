@@ -1328,11 +1328,9 @@ public class DroneEntity extends Entity implements Pilotable, RadioInterferenceR
         super.removePassenger(passenger);
         if (!level().isClientSide() && passenger instanceof ServerPlayer sp) {
             PilotReturn home = pilotHome(mountReturn, sp);
-            PilotSessions.close(sp);
-            sp.setInvisible(false);
-            PilotSessions.syncFlagsToSelf(sp);
+            mountReturn = null;
             discardDummy();
-            if (home != null) home.send(sp);
+            PilotSessions.finish(sp, home);
         }
     }
 
@@ -2447,14 +2445,9 @@ public class DroneEntity extends Entity implements Pilotable, RadioInterferenceR
         } else {
             remoteFpv = false;
             PilotReturn home = pilotHome(stationReturn, player);
-            PilotSessions.close(player);
-            player.setInvulnerable(pilotWasInvulnerable);
-            player.setInvisible(false);
-            PilotSessions.syncFlagsToSelf(player);
             clearChunkStreaming();
             discardDummy();
-            if (home != null) home.send(player);
-            else if (player.getCamera() == this) player.setCamera(player);
+            PilotSessions.finish(player, home);
             net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(player,
                 new org.restor.droneage.network.LineOfSightPacket(getId()));
             player.displayClientMessage(
@@ -2503,13 +2496,9 @@ public class DroneEntity extends Entity implements Pilotable, RadioInterferenceR
         discardDummy();
         if (p != null) {
             if (remoteFpv) {
-                PilotSessions.close(p);
-                p.setInvulnerable(pilotWasInvulnerable);
-                p.setInvisible(false);
-                PilotSessions.syncFlagsToSelf(p);
-                if (home != null) home.send(p);
-                else if (p.getCamera() == this) p.setCamera(p);
+                PilotSessions.finish(p, home);
             } else {
+                PilotSessions.finish(p, null);
                 net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(p,
                     new org.restor.droneage.network.LineOfSightPacket(-1));
             }

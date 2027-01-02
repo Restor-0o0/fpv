@@ -1,3 +1,22 @@
 {
-  "parent": "droneage:block/drone_detector"
+  "parent": "droneage:block/drone_detector",
+  "display": {
+    "gui": {
+      "rotation": [
+        30.0,
+        225.0,
+        0.0
+      ],
+      "translation": [
+        -1.827,
+        1.564,
+        0.0
+      ],
+      "scale": [
+        0.7842,
+        0.7842,
+        0.7842
+      ]
+    }
+  }
 }

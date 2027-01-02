@@ -710,7 +710,7 @@ public class DroneBoatEntity extends Boat implements RoverUnit, MenuProvider, Pi
     @Override public int getWeaponReloadTicks() { return entityData.get(DATA_WEAPON_RELOAD); }
     @Override public int getMortarRange() { return entityData.get(DATA_MORTAR_RANGE); }
     @Override public void setMortarRange(int meters) {
-        entityData.set(DATA_MORTAR_RANGE, RoverUnit.clampMortarRange(meters));
+        entityData.set(DATA_MORTAR_RANGE, clampMortarRangeForType(meters));
     }
     @Override public boolean hasMortarCannonMode() { return entityData.get(DATA_MORTAR_CANNON); }
     @Override public void setMortarCannonMode(boolean value) { entityData.set(DATA_MORTAR_CANNON, value); }
@@ -1454,16 +1454,11 @@ public class DroneBoatEntity extends Boat implements RoverUnit, MenuProvider, Pi
             }
             if (p != null) {
                 PilotReturn home = pilotHome(p);
-                if (p.getCamera() == this) p.setCamera(p);
-                if (home != null) sendBackWithoutChangingCamera(p, home);
-                p.setInvisible(false);
-                p.setInvulnerable(dummyPilotWasInvulnerable);
-                PilotSessions.syncFlagsToSelf(p);
                 discardDummy();
+                PilotSessions.finish(p, home);
                 LOG.info("[FPV-REMOTE] boat camera exit home={} now=({},{},{})",
                     home == null ? "null" : home.pos().toString(),
                     String.format("%.2f", p.getX()), String.format("%.2f", p.getY()), String.format("%.2f", p.getZ()));
-                org.restor.droneage.entity.PilotSessions.close(p);
             }
         }
         if (p != null) {
@@ -1503,13 +1498,8 @@ public class DroneBoatEntity extends Boat implements RoverUnit, MenuProvider, Pi
                 beginChunkResync(player);
             }
             PilotReturn home = pilotHome(player);
-            org.restor.droneage.entity.PilotSessions.close(player);
-            if (player.getCamera() == this) player.setCamera(player);
-            if (home != null) sendBackWithoutChangingCamera(player, home);
-            player.setInvisible(false);
-            player.setInvulnerable(dummyPilotWasInvulnerable);
-            PilotSessions.syncFlagsToSelf(player);
             discardDummy();
+            PilotSessions.finish(player, home);
             LOG.info("[FPV-REMOTE] boat camera off home={} now=({},{},{})",
                 home == null ? "null" : home.pos().toString(),
                 String.format("%.2f", player.getX()), String.format("%.2f", player.getY()), String.format("%.2f", player.getZ()));

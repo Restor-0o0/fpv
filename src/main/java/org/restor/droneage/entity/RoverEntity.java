@@ -428,16 +428,11 @@ public class RoverEntity extends Entity implements Pilotable, MenuProvider, Dron
             }
             if (p != null) {
                 PilotReturn home = pilotHome(p);
-                if (p.getCamera() == this) p.setCamera(p);
-                if (home != null) sendBackWithoutChangingCamera(p, home);
-                p.setInvisible(false);
-                p.setInvulnerable(dummyPilotWasInvulnerable);
-                PilotSessions.syncFlagsToSelf(p);
                 discardDummy();
+                PilotSessions.finish(p, home);
                 LOG.info("[FPV-REMOTE] rover camera exit home={} now=({},{},{})",
                     home == null ? "null" : home.pos().toString(),
                     String.format("%.2f", p.getX()), String.format("%.2f", p.getY()), String.format("%.2f", p.getZ()));
-                org.restor.droneage.entity.PilotSessions.close(p);
             }
         }
         if (p != null) net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(p,
@@ -474,13 +469,8 @@ public class RoverEntity extends Entity implements Pilotable, MenuProvider, Dron
                 beginChunkResync(player);
             }
             PilotReturn home = pilotHome(player);
-            org.restor.droneage.entity.PilotSessions.close(player);
-            if (player.getCamera() == this) player.setCamera(player);
-            if (home != null) sendBackWithoutChangingCamera(player, home);
-            player.setInvisible(false);
-            player.setInvulnerable(dummyPilotWasInvulnerable);
-            PilotSessions.syncFlagsToSelf(player);
             discardDummy();
+            PilotSessions.finish(player, home);
             LOG.info("[FPV-REMOTE] rover camera off home={} now=({},{},{})",
                 home == null ? "null" : home.pos().toString(),
                 String.format("%.2f", player.getX()), String.format("%.2f", player.getY()), String.format("%.2f", player.getZ()));
@@ -1451,6 +1441,7 @@ public class RoverEntity extends Entity implements Pilotable, MenuProvider, Dron
                 entityData.set(DATA_AUTO_MODE, DroneMode.OFF.ordinal());
                 autoTarget = null;
             }
+            setMortarRange(getMortarRange());
         }
     }
 
@@ -1838,7 +1829,7 @@ public class RoverEntity extends Entity implements Pilotable, MenuProvider, Dron
     @Override public int getWeaponReloadTicks() { return entityData.get(DATA_WEAPON_RELOAD); }
     @Override public int getMortarRange() { return entityData.get(DATA_MORTAR_RANGE); }
     @Override public void setMortarRange(int meters) {
-        entityData.set(DATA_MORTAR_RANGE, RoverUnit.clampMortarRange(meters));
+        entityData.set(DATA_MORTAR_RANGE, clampMortarRangeForType(meters));
     }
     @Override public boolean hasMortarCannonMode() { return entityData.get(DATA_MORTAR_CANNON); }
     @Override public void setMortarCannonMode(boolean value) { entityData.set(DATA_MORTAR_CANNON, value); }
@@ -2373,11 +2364,9 @@ public class RoverEntity extends Entity implements Pilotable, MenuProvider, Dron
             entityData.set(DATA_BODY_PITCH, 0f);
             entityData.set(DATA_BODY_ROLL, 0f);
             PilotReturn home = pilotHome(sp);
-            PilotSessions.close(sp);
-            sp.setInvisible(false);
-            PilotSessions.syncFlagsToSelf(sp);
+            mountReturn = null;
             discardDummy();
-            if (home != null) home.send(sp);
+            PilotSessions.finish(sp, home);
         }
     }
 
@@ -2465,14 +2454,14 @@ public class RoverEntity extends Entity implements Pilotable, MenuProvider, Dron
         }
         double yawRad = Math.toRadians(getYRot());
         double x, z, eyeY;
-        if (isMobileChest()) {
+        if (isCourierBody()) {
             double s = modelScale() / 16.0;
             double ox = (8.0 - 8.0) * s;
-            double oz = (13.25 - 8.0) * s;
+            double oz = (13.57 - 8.0) * s;
             x = getX() + ox * Math.cos(yawRad) - oz * Math.sin(yawRad);
             z = getZ() + ox * Math.sin(yawRad) + oz * Math.cos(yawRad);
             eyeY = getY() + getBbHeight() * 0.5
-                + modelScale() * (0.13 + (7.4 - 8.0) / 16.0);
+                + modelScale() * (0.13 + (6.22 - 8.0) / 16.0);
         } else {
             double ox = (CAMERA_MODEL_X - 8.0) / 16.0 * modelScale();
             double oz = (CAMERA_MODEL_Z - 8.0) / 16.0 * modelScale();

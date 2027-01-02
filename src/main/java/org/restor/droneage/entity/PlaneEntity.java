@@ -690,11 +690,9 @@ public class PlaneEntity extends Entity
         super.removePassenger(passenger);
         if (!level().isClientSide() && passenger instanceof ServerPlayer sp) {
             PilotReturn home = pilotHome(sp);
-            PilotSessions.close(sp);
-            sp.setInvisible(false);
-            PilotSessions.syncFlagsToSelf(sp);
+            mountReturn = null;
             discardDummy();
-            if (home != null) home.send(sp);
+            PilotSessions.finish(sp, home);
         }
     }
 

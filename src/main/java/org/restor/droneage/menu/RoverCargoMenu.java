@@ -105,11 +105,11 @@ public class RoverCargoMenu extends AbstractContainerMenu {
             private boolean hasModule() { return rover != null && rover.hasCargoModule(); }
         });
         addSlot(new Slot(items[4], 0, 112, 78) {
-            @Override public boolean mayPlace(ItemStack stack) { return hasModule() && isValidWeapon(stack); }
-            @Override public boolean mayPickup(Player player) { return hasModule(); }
-            @Override public boolean isActive() { return hasModule(); }
+            @Override public boolean mayPlace(ItemStack stack) { return gunModule() && isValidWeapon(stack); }
+            @Override public boolean mayPickup(Player player) { return gunModule(); }
+            @Override public boolean isActive() { return gunModule(); }
             @Override public int getMaxStackSize() { return 1; }
-            private boolean hasModule() { return rover != null && rover.hasCombatModule(); }
+            private boolean gunModule() { return rover != null && rover.hasCombatModule() && !isMortarOnly(); }
         });
         for (int k = 0; k < AMMO_SLOT_COUNT; k++) {
             final int idx = AMMO_SLOT + k;
@@ -194,6 +194,19 @@ public class RoverCargoMenu extends AbstractContainerMenu {
 
     public RoverUnit rover() { return rover; }
     public boolean isMobileChest() { return rover != null && rover.isMobileChest(); }
+    public boolean hasDirectGunModule() {
+        if (rover == null) return false;
+        for (int i = 0; i < 2; i++) {
+            ItemStack s = rover.getSlotItem(i);
+            if (s.is(org.restor.droneage.item.ModItems.MODULE_COMBAT.get())
+                || s.is(org.restor.droneage.item.ModItems.MODULE_DUAL_GUN.get())
+                || s.is(org.restor.droneage.item.ModItems.MODULE_GRENADE_LAUNCHER.get())) return true;
+        }
+        return false;
+    }
+    public boolean isMortarOnly() {
+        return rover != null && rover.hasMortarModule() && !hasDirectGunModule();
+    }
     public boolean showsBuiltinCargo() { return showBuiltinCargo; }
     public int invStart() { return invStart; }
     public boolean isFor(RoverEntity e) { return rover == e; }

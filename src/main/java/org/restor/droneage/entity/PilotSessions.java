@@ -28,7 +28,25 @@ public final class PilotSessions {
     private static final String HOME = "fpv_pilot_home";
     private static final Map<UUID, Entity> ACTIVE = new ConcurrentHashMap<>();
 
+    private static net.minecraft.network.syncher.EntityDataAccessor<Byte> SHARED_FLAGS;
+    private static boolean SHARED_FLAGS_LOOKED_UP;
+
     private PilotSessions() {}
+
+    @SuppressWarnings("unchecked")
+    private static net.minecraft.network.syncher.EntityDataAccessor<Byte> sharedFlagsAccessor() {
+        if (!SHARED_FLAGS_LOOKED_UP) {
+            SHARED_FLAGS_LOOKED_UP = true;
+            try {
+                var f = net.minecraft.world.entity.Entity.class.getDeclaredField("DATA_SHARED_FLAGS_ID");
+                f.setAccessible(true);
+                SHARED_FLAGS = (net.minecraft.network.syncher.EntityDataAccessor<Byte>) f.get(null);
+            } catch (Throwable ignored) {
+                SHARED_FLAGS = null;
+            }
+        }
+        return SHARED_FLAGS;
+    }
 
     public static void open(ServerPlayer player, Entity craft, PilotReturn home) {
         ACTIVE.put(player.getUUID(), craft);
@@ -51,12 +69,35 @@ public final class PilotSessions {
     // A player never tracks itself, so vanilla never sends them their own entity
     // data: without this their client still believes the projected body is visible.
     public static void syncFlagsToSelf(ServerPlayer player) {
+        if (player == null || player.connection == null) return;
+        java.util.List<net.minecraft.network.syncher.SynchedEntityData.DataValue<?>> list =
+            new java.util.ArrayList<>();
         var values = player.getEntityData().getNonDefaultValues();
-        if (values != null && !values.isEmpty()) {
-            player.connection.send(
-                new net.minecraft.network.protocol.game.ClientboundSetEntityDataPacket(
-                    player.getId(), values));
+        if (values != null) list.addAll(values);
+        // Always send the shared flags explicitly: when invisibility/invulnerability revert to
+        // their defaults they disappear from getNonDefaultValues(), and the client would keep
+        // the stale invisible bit (the player then appears to vanish for a while after exit).
+        var flagsAccessor = sharedFlagsAccessor();
+        if (flagsAccessor != null) {
+            list.add(net.minecraft.network.syncher.SynchedEntityData.DataValue.create(
+                flagsAccessor, player.getEntityData().get(flagsAccessor)));
         }
+        player.connection.send(
+            new net.minecraft.network.protocol.game.ClientboundSetEntityDataPacket(player.getId(), list));
+    }
+
+    /** Unified session exit: clear flags, restore visibility/invulnerability, camera and return home once. */
+    public static void finish(ServerPlayer player, PilotReturn home) {
+        if (player == null) return;
+        CompoundTag data = player.getPersistentData();
+        boolean hadSession = data.getBoolean(FLAG);
+        boolean wasInvulnerable = data.getBoolean(WAS_INVULNERABLE);
+        close(player);
+        player.setInvisible(false);
+        if (hadSession) player.setInvulnerable(wasInvulnerable);
+        player.setCamera(player);
+        syncFlagsToSelf(player);
+        if (home != null) home.send(player);
     }
 
     public static void close(ServerPlayer player) {
@@ -129,6 +170,7 @@ public final class PilotSessions {
         player.setInvisible(false);
         player.setInvulnerable(wasInvulnerable);
         if (player.getCamera() != player) player.setCamera(player);
+        syncFlagsToSelf(player);
         if (home != null) home.send(player);
     }
 

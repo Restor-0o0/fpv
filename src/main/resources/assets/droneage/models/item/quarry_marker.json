@@ -1,3 +1,22 @@
 {
-  "parent": "droneage:block/quarry_marker"
+  "parent": "droneage:block/quarry_marker",
+  "display": {
+    "gui": {
+      "rotation": [
+        30.0,
+        225.0,
+        0.0
+      ],
+      "translation": [
+        -1.78,
+        0.742,
+        0.0
+      ],
+      "scale": [
+        0.8412,
+        0.8412,
+        0.8412
+      ]
+    }
+  }
 }

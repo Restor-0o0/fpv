@@ -67,7 +67,7 @@ public class RoverCargoScreen extends AbstractContainerScreen<RoverCargoMenu> {
         GuiPanels.panel(g, x, y, imageWidth, imageHeight);
         GuiPanels.inset(g, x + 6, y + 16, 86, 86, 0xFF24242D);
         if (menu.hasModule()) GuiPanels.inset(g, x + 96, y + 16, 94, 38, 0xFF24242D);
-        if (menu.hasCombatModule()) GuiPanels.inset(g, x + 96, y + 58, 94, 44, 0xFF24242D);
+        if (menu.hasCombatModule() && !menu.isMortarOnly()) GuiPanels.inset(g, x + 96, y + 58, 94, 44, 0xFF24242D);
         GuiPanels.inset(g, x + 6, y + 112, 184, 36, 0xFF24242D);
         if (menu.showsBuiltinCargo()) GuiPanels.inset(g, x + 6, y + 150, imageWidth - 12, 38, 0xFF24242D);
         GuiPanels.inset(g, x + 4, y + (menu.showsBuiltinCargo() ? 190 : 150), imageWidth - 8, 88, 0xFF2A2A33);
@@ -117,7 +117,7 @@ public class RoverCargoScreen extends AbstractContainerScreen<RoverCargoMenu> {
         if (menu.showsBuiltinCargo())
             g.drawString(font, Component.translatable("screen.droneage.rover_cargo.label_builtin"), 12, 154, GuiPanels.LABEL, false);
         if (menu.hasModule()) g.drawString(font, Component.translatable("screen.droneage.rover_cargo.label_cargo"), 100, 20, GuiPanels.LABEL, false);
-        if (menu.hasCombatModule()) g.drawString(font, Component.translatable("screen.droneage.rover_cargo.label_combat"), 100, 62, GuiPanels.LABEL, false);
+        if (menu.hasCombatModule() && !menu.isMortarOnly()) g.drawString(font, Component.translatable("screen.droneage.rover_cargo.label_combat"), 100, 62, GuiPanels.LABEL, false);
         if (menu.hasCombatModule()) g.drawString(font, Component.translatable("screen.droneage.rover_cargo.label_ammo"), 10, 116, GuiPanels.LABEL, false);
         boolean rocketStatus = menu.hasRocketModule();
         boolean mineStatus = menu.hasMineModule();

@@ -55,5 +55,24 @@
       },
       "model": "droneage:item/plane_loiter"
     }
-  ]
+  ],
+  "display": {
+    "gui": {
+      "rotation": [
+        30.0,
+        225.0,
+        0.0
+      ],
+      "translation": [
+        0.784,
+        -1.265,
+        0.0
+      ],
+      "scale": [
+        1.0967,
+        1.0967,
+        1.0967
+      ]
+    }
+  }
 }

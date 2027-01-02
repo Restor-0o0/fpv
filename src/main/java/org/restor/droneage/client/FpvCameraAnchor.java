@@ -183,10 +183,10 @@ public final class FpvCameraAnchor {
 
     /** World-space position of the mast/front camera lens, matching RoverRenderer's model transform. */
     private static Vec3 lensPosition(Entity e, RoverUnit unit) {
-        boolean courier = unit.isMobileChest();
+        boolean courier = unit.isCourierBody();
         double scale = unit.modelScale() / 16.0;
         Vector3f v = courier
-            ? new Vector3f(0.0f, 7.4f - 8.0f, 13.25f - 8.0f)
+            ? new Vector3f(0.0f, 6.22f - 8.0f, 13.57f - 8.0f)
             : new Vector3f(CAMERA_MODEL_X - 8.0f, CAMERA_MODEL_Y - 8.0f, CAMERA_MODEL_Z - 8.0f);
         v.rotateZ((float) Math.toRadians(unit.getBodyRoll()));
         v.rotateX((float) Math.toRadians(unit.getBodyPitch()));

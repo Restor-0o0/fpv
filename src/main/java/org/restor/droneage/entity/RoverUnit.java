@@ -87,7 +87,8 @@ public interface RoverUnit extends DroneCraft {
         boolean boat, boolean tracked, float bodyPitch, float bodyRoll, boolean dual,
         float playerYaw, float elevDeg) {
         float combatDeck = boat ? -0.08125f : tracked ? 0.034f : -0.02375f;
-        float moduleY = combatDeck + (dual ? 0.253125f : 0.2375f) * 0.75f;
+        float ms = tracked ? 0.95f : 0.75f;
+        float moduleY = combatDeck + (dual ? 0.253125f : 0.2375f) * ms;
         float baseYaw = net.minecraft.util.Mth.clamp(
             net.minecraft.util.Mth.wrapDegrees(playerYaw - yRot), -180f, 180f);
         org.joml.Matrix4f m = new org.joml.Matrix4f();
@@ -98,7 +99,7 @@ public interface RoverUnit extends DroneCraft {
         if (Math.abs(bodyRoll) > 0.01f) m.rotateZ((float) Math.toRadians(bodyRoll));
         m.translate(-0.06f, moduleY, -0.03f);
         m.rotateY((float) Math.toRadians(-baseYaw));
-        m.scale(0.75f);
+        m.scale(ms);
         double e = Math.toRadians(elevDeg);
         double sy = Math.sin(e), cz = Math.cos(e);
         double len = 8.80 + 0.16;
@@ -192,6 +193,12 @@ public interface RoverUnit extends DroneCraft {
     }
     default boolean hasMortarModule() {
         return hasHeavyMortarModule() || hasMortar82Module();
+    }
+    default boolean isCourierBody() { return !isTracked() && !isBoat(); }
+    default int mortarMinRangeMeters() { return hasHeavyMortarModule() ? (int) MORTAR_MIN_RANGE : 32; }
+    default int mortarMaxRangeMeters() { return hasHeavyMortarModule() ? (int) MORTAR_MAX_RANGE : 160; }
+    default int clampMortarRangeForType(int meters) {
+        return Math.max(mortarMinRangeMeters(), Math.min(mortarMaxRangeMeters(), meters));
     }
     default int droneLauncherCount() {
         int n = 0;

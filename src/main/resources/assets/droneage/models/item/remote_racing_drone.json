@@ -1,3 +1,22 @@
 {
-  "parent": "droneage:item/assembled_drone_remote"
+  "parent": "droneage:item/assembled_drone_remote",
+  "display": {
+    "gui": {
+      "rotation": [
+        30.0,
+        225.0,
+        0.0
+      ],
+      "translation": [
+        0.27,
+        -0.829,
+        0.0
+      ],
+      "scale": [
+        0.5943,
+        0.5943,
+        0.5943
+      ]
+    }
+  }
 }

@@ -1,3 +1,22 @@
 {
-  "parent": "droneage:block/field_marker"
+  "parent": "droneage:block/field_marker",
+  "display": {
+    "gui": {
+      "rotation": [
+        30.0,
+        225.0,
+        0.0
+      ],
+      "translation": [
+        -0.917,
+        0.797,
+        0.0
+      ],
+      "scale": [
+        0.8573,
+        0.8573,
+        0.8573
+      ]
+    }
+  }
 }

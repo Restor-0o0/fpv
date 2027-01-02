@@ -370,7 +370,9 @@ public class ClientEventHandler {
                 drone.prepareClientDismount();
                 PacketDistributor.sendToServer(new org.restor.droneage.network.DroneDismountPacket(drone.getId()));
                 if (lineOfSight) LineOfSightSession.clear();
-                else MC.player.stopRiding();
+                // Riding exit is server-authoritative (DroneEntity.removePassenger sends the
+                // pilot home); calling stopRiding here first made the local body linger at
+                // the drone position and fight the return teleport.
                 return;
             }
             prevSneakKey = sneakDown;

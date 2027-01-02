@@ -49,5 +49,24 @@
       },
       "model": "droneage:item/assembled_drone_whoop75"
     }
-  ]
+  ],
+  "display": {
+    "gui": {
+      "rotation": [
+        30.0,
+        225.0,
+        0.0
+      ],
+      "translation": [
+        0.278,
+        -0.828,
+        0.0
+      ],
+      "scale": [
+        0.5936,
+        0.5936,
+        0.5936
+      ]
+    }
+  }
 }

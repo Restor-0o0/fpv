@@ -1,3 +1,22 @@
 {
-  "parent": "droneage:block/drone_dock_active"
+  "parent": "droneage:block/drone_dock_active",
+  "display": {
+    "gui": {
+      "rotation": [
+        30.0,
+        225.0,
+        0.0
+      ],
+      "translation": [
+        -1.74,
+        0.243,
+        0.0
+      ],
+      "scale": [
+        0.6562,
+        0.6562,
+        0.6562
+      ]
+    }
+  }
 }
