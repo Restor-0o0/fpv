@@ -40,8 +40,8 @@ public class RoverRenderer<T extends net.minecraft.world.entity.Entity & RoverUn
     private static final float ROCKET_PIVOT_Z = 6.0f;
     private final ItemStack mortarBaseStack;
     private final ItemStack mortarHeadStack;
-    private static final float MORTAR82_PIVOT_Y = 7.06f;
-    private static final float MORTAR82_PIVOT_Z = 5.735f;
+    private static final float MORTAR82_PIVOT_Y = 7.30f;
+    private static final float MORTAR82_PIVOT_Z = 5.70f;
     private final java.util.Map<net.minecraft.world.item.Item, ItemStack> courierModuleModels =
         new java.util.IdentityHashMap<>();
     private final java.util.Map<net.minecraft.world.item.Item, float[]> courierSharedModules =
@@ -125,7 +125,7 @@ public class RoverRenderer<T extends net.minecraft.world.entity.Entity & RoverUn
         this.mineRackStack = new ItemStack(ModItems.ROVER_MINE_LAYER_RACK.get());
         this.mineAtStack = new ItemStack(ModItems.MINE_AT.get());
         this.mineApStack = new ItemStack(ModItems.MINE_AP.get());
-        this.mortarShellStack = new ItemStack(ModItems.MORTAR_SHELL_120.get());
+        this.mortarShellStack = new ItemStack(ModItems.MORTAR_SHELL.get());
         this.mortarBeltLinkStack = new ItemStack(ModItems.MORTAR_BELT_LINK.get());
         this.mortarBreechBlockStack = new ItemStack(ModItems.MORTAR_BREECH_BLOCK.get());
         this.mortarFeedShutterStack = new ItemStack(ModItems.MORTAR_FEED_SHUTTER.get());
@@ -530,11 +530,11 @@ public class RoverRenderer<T extends net.minecraft.world.entity.Entity & RoverUn
                 packedLight, OverlayTexture.NO_OVERLAY, poseStack, buffer, null, 0);
             poseStack.popPose();
         }
-        if (entity.hasCombatModule()) {
+        if (!courierBody && entity.hasCombatModule()) {
             boolean dualModule = entity.hasDualGunModule();
             boolean heavyMortarSlot = entity.getSlotItem(0).is(ModItems.MODULE_MORTAR.get())
                 || entity.getSlotItem(1).is(ModItems.MODULE_MORTAR.get());
-            float moduleScale = heavyMortarSlot ? 0.95f : 0.75f;
+            float moduleScale = heavyMortarSlot ? 0.82f : 0.75f;
             float combatDeck = entity.isBoat() ? -0.08125f : entity.isTracked() ? 0.034f : -0.02375f;
             float moduleY = combatDeck + (dualModule ? 0.253125f : 0.2375f) * moduleScale;
             float moduleZ = -0.03f;
@@ -765,7 +765,7 @@ public class RoverRenderer<T extends net.minecraft.world.entity.Entity & RoverUn
     private static final float MORTAR_Z_LOADED = MORTAR_B[2] - MORTAR_ROUND_LOADED_V;          // 6.97
     private static final float MORTAR_Z_HEAD_END = MORTAR_B[2] - 0.106f;                       // 8.794
     private static final float MORTAR_Z_HEAD_REST = MORTAR_Z_LOAD + 1.824f + 0.08f;            // 14.524
-    private static final float MORTAR_SHELL_SCALE = 0.27f;
+    private static final float MORTAR_SHELL_SCALE = 0.28f;
     private static final float MORTAR_SHELL_HALF = 1.824f;
     private static final float MORTAR_BLOCK_CENTER_V = -0.605f;
     private static final float MORTAR_OPEN_SLIDE = 1.55f;

@@ -29,6 +29,7 @@ public interface RoverUnit extends DroneCraft {
     int MORTAR_RELOAD_TICKS = 65;
 
     float MAX_AIM_YAW = 180f;
+    float MAX_CAMERA_YAW = 70f;
     float MAX_AIM_UP = 85f;
     float MAX_AIM_DOWN = 60f;
     float MORTAR_MIN_RANGE = 48f;
@@ -87,7 +88,7 @@ public interface RoverUnit extends DroneCraft {
         boolean boat, boolean tracked, float bodyPitch, float bodyRoll, boolean dual,
         float playerYaw, float elevDeg) {
         float combatDeck = boat ? -0.08125f : tracked ? 0.034f : -0.02375f;
-        float ms = tracked ? 0.95f : 0.75f;
+        float ms = tracked ? 0.82f : 0.75f;
         float moduleY = combatDeck + (dual ? 0.253125f : 0.2375f) * ms;
         float baseYaw = net.minecraft.util.Mth.clamp(
             net.minecraft.util.Mth.wrapDegrees(playerYaw - yRot), -180f, 180f);

@@ -1,6 +1,7 @@
 package org.restor.droneage.client.render;
 
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.client.event.ViewportEvent;
 import org.joml.Quaternionf;
@@ -10,6 +11,7 @@ import org.restor.droneage.client.PilotView;
 import org.restor.droneage.entity.DroneEntity;
 import org.restor.droneage.entity.PlaneEntity;
 import org.restor.droneage.entity.RoverEntity;
+import org.restor.droneage.entity.RoverUnit;
 
 public final class FpvCamera {
     private FpvCamera() {}
@@ -34,19 +36,23 @@ public final class FpvCamera {
                 event.setRoll(0f);
                 return;
             }
-            // Remote craft camera: drive the view with the pilot's mouse, like the leased camera.
+            // Rover camera is mounted on the front face: keep the view inside a forward
+            // arc around the hull heading so the player cannot turn around and look inside/at
+            // the rover itself.
+            Entity roverEntity = (Entity) rover;
+            float heading = Mth.rotLerp(pt, roverEntity.yRotO, roverEntity.getYRot());
+            float maxYaw = RoverUnit.MAX_CAMERA_YAW;
             net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
             if (mc.player != null && mc.player.getVehicle() != rover) {
-                // Remote camera entity (rover/boat): vanilla feeds the craft's own rotation,
-                // so drive the view from the pilot's mouse look instead.
-                event.setYaw(mc.player.getYRot());
-                event.setPitch(Mth.clamp(mc.player.getXRot(), -85f, 60f));
+                float rel = Mth.wrapDegrees(mc.player.getYRot() - heading);
+                event.setYaw(heading + Mth.clamp(rel, -maxYaw, maxYaw));
+                event.setPitch(Mth.clamp(mc.player.getXRot(), -55f, 45f));
                 event.setRoll(0f);
                 return;
             }
-            // Free mouse yaw and free look-up; only the steep look-down is limited
-            // so the mast camera cannot see through the rover hull.
-            event.setPitch(Mth.clamp(event.getPitch(), -85f, 60f));
+            float rel = Mth.wrapDegrees(event.getYaw() - heading);
+            event.setYaw(heading + Mth.clamp(rel, -maxYaw, maxYaw));
+            event.setPitch(Mth.clamp(event.getPitch(), -55f, 45f));
             event.setRoll(0f);
             return;
         }
