@@ -79,6 +79,8 @@ public class ModItems {
         () -> new Item(new Item.Properties().stacksTo(1)));
     public static final DeferredHolder<Item, Item> MODULE_MORTAR = ITEMS.register("module_mortar",
         () -> new Item(new Item.Properties().stacksTo(1)));
+    public static final DeferredHolder<Item, Item> MODULE_MORTAR_82 = ITEMS.register("module_mortar_82",
+        () -> new Item(new Item.Properties().stacksTo(1)));
     // Hidden prop items: animated mortar muzzle-loading gripper and rigid arm link.
     public static final DeferredHolder<Item, Item> MORTAR_LOADER_ARM = ITEMS.register("mortar_loader_arm",
         () -> new Item(new Item.Properties()));
@@ -115,6 +117,8 @@ public class ModItems {
         () -> new Item(new Item.Properties().stacksTo(64)));
     public static final DeferredHolder<Item, Item> MORTAR_SHELL = ITEMS.register("mortar_shell",
         () -> new Item(new Item.Properties().stacksTo(16)));
+    public static final DeferredHolder<Item, Item> MORTAR_SHELL_120 = ITEMS.register("mortar_shell_120",
+        () -> new Item(new Item.Properties().stacksTo(8)));
     public static final DeferredHolder<Item, Item> MODULE_MINE_LAYER = ITEMS.register("module_mine_layer",
         () -> new Item(new Item.Properties().stacksTo(1)));
     public static final DeferredHolder<Item, Item> MINE_AP = ITEMS.register("mine_ap",
@@ -237,6 +241,8 @@ public class ModItems {
     public static final DeferredHolder<Item, Item> ROVER_MOD_GRENADE_LAUNCHER = ITEMS.register("rover_mod_grenade_launcher",
         () -> new Item(new Item.Properties()));
     public static final DeferredHolder<Item, Item> ROVER_MOD_MORTAR = ITEMS.register("rover_mod_mortar",
+        () -> new Item(new Item.Properties()));
+    public static final DeferredHolder<Item, Item> ROVER_MOD_MORTAR_HEAD = ITEMS.register("rover_mod_mortar_head",
         () -> new Item(new Item.Properties()));
     public static final DeferredHolder<Item, Item> ROVER_MOD_MINE_LAYER = ITEMS.register("rover_mod_mine_layer",
         () -> new Item(new Item.Properties()));

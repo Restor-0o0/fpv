@@ -81,12 +81,12 @@ public class RoverCargoMenu extends AbstractContainerMenu {
         }
 
         addSlot(new Slot(items[0], 0, 24, 34) {
-            @Override public boolean mayPlace(ItemStack stack) { return isValidModuleItem(stack); }
+            @Override public boolean mayPlace(ItemStack stack) { return canInstallModule(stack); }
             @Override public boolean isActive() { return true; }
             @Override public int getMaxStackSize() { return 1; }
         });
         addSlot(new Slot(items[1], 0, 56, 34) {
-            @Override public boolean mayPlace(ItemStack stack) { return isValidModuleItem(stack); }
+            @Override public boolean mayPlace(ItemStack stack) { return canInstallModule(stack); }
             @Override public boolean isActive() { return true; }
             @Override public int getMaxStackSize() { return 1; }
         });
@@ -158,6 +158,12 @@ public class RoverCargoMenu extends AbstractContainerMenu {
 
     public static boolean isValidModuleItem(ItemStack stack) {
         return RoverEntity.isValidModule(stack) || org.restor.droneage.item.RcLink.isTransmitter(stack);
+    }
+    private boolean canInstallModule(ItemStack stack) {
+        if (!isValidModuleItem(stack)) return false;
+        if (stack.is(org.restor.droneage.item.ModItems.MODULE_MORTAR.get()) && rover != null && !rover.isTracked()) return false;
+        if (stack.is(org.restor.droneage.item.ModItems.MODULE_MORTAR_82.get()) && rover != null && rover.isBoat()) return false;
+        return true;
     }
 
     public static boolean isValidWeapon(ItemStack stack) {

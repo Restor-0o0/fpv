@@ -1258,7 +1258,8 @@ public class RoverEntity extends Entity implements Pilotable, MenuProvider, Dron
         return stack.is(org.restor.droneage.item.ModItems.MODULE_COMBAT.get())
             || stack.is(org.restor.droneage.item.ModItems.MODULE_DUAL_GUN.get())
             || stack.is(org.restor.droneage.item.ModItems.MODULE_GRENADE_LAUNCHER.get())
-            || stack.is(org.restor.droneage.item.ModItems.MODULE_MORTAR.get());
+            || stack.is(org.restor.droneage.item.ModItems.MODULE_MORTAR.get())
+            || stack.is(org.restor.droneage.item.ModItems.MODULE_MORTAR_82.get());
     }
     public static boolean isDroneLauncherModule(ItemStack stack) {
         return stack.is(org.restor.droneage.item.ModItems.MODULE_DRONE_LAUNCHER.get());
@@ -1277,6 +1278,7 @@ public class RoverEntity extends Entity implements Pilotable, MenuProvider, Dron
             && org.restor.droneage.component.SharedModules.fitsGroundPlatform(mi.getModuleType())) return true;
         return isCargoModule(stack) || isCombatModule(stack) || isMineModule(stack)
             || isDroneLauncherModule(stack) || isRocketModule(stack) || isWarheadModule(stack)
+            || stack.is(org.restor.droneage.item.ModItems.MODULE_MORTAR_82.get())
             || stack.getItem() instanceof org.restor.droneage.component.FirmwareItem;
     }
     /** A real payload/utility module (firmware chips don't replace the cargo hold). */
@@ -1338,8 +1340,17 @@ public class RoverEntity extends Entity implements Pilotable, MenuProvider, Dron
             builtinCargo.clearContent();
         }
     }
+    public boolean acceptsModule(ItemStack stack) {
+        if (stack.is(org.restor.droneage.item.ModItems.MODULE_MORTAR.get())) return isTracked();
+        if (stack.is(org.restor.droneage.item.ModItems.MODULE_MORTAR_82.get())) return !isBoat();
+        return true;
+    }
     private void installCourierModule(ServerPlayer player, ItemStack held) {
         if (level().isClientSide() || !isInstalledModule(held)) return;
+        if (!acceptsModule(held)) {
+            player.displayClientMessage(Component.translatable("msg.droneage.mortar_120_tracked_only"), true);
+            return;
+        }
         dropBuiltinCargoForModule();
         ItemStack one = held.copy();
         one.setCount(1);
@@ -1516,19 +1527,24 @@ public class RoverEntity extends Entity implements Pilotable, MenuProvider, Dron
         double dz = target.z - getZ();
         double range = org.restor.droneage.combat.ArtilleryMath.horizontalRange(dx, dz);
         if (!org.restor.droneage.combat.ArtilleryMath.inRange(range)) return false;
-        if (!consumeModuleAmmo(operator, org.restor.droneage.item.ModItems.MORTAR_SHELL.get())) {
+        boolean heavy = hasHeavyMortarModule();
+        net.minecraft.world.item.Item ammo = heavy
+            ? org.restor.droneage.item.ModItems.MORTAR_SHELL_120.get()
+            : org.restor.droneage.item.ModItems.MORTAR_SHELL.get();
+        if (!consumeModuleAmmo(operator, ammo)) {
             weaponCooldown = 10;
             return false;
         }
         float yaw = org.restor.droneage.combat.ArtilleryMath.bearingDegrees(dx, dz);
         Vec3 hdir = new Vec3(dx, 0.0, dz).normalize();
         float elev = RoverUnit.mortarAimingElevation(false, getMortarRange(), 0f);
+        float poseYaw = heavy ? yaw : getYRot();
         Vec3[] pose = RoverUnit.mortarLaunchPose(getX(), getY(), getZ(), getYRot(), getBbHeight(),
-            modelScale(), isBoat(), isTracked(), getBodyPitch(), getBodyRoll(), hasDualGunModule(), yaw, elev);
+            modelScale(), isBoat(), isTracked(), getBodyPitch(), getBodyRoll(), hasDualGunModule(), poseYaw, elev);
         Vec3 origin = pose[0];
         org.restor.droneage.entity.WeaponShellEntity shell = new org.restor.droneage.entity.WeaponShellEntity(
             sl, origin.x, origin.y, origin.z, operator,
-            org.restor.droneage.combat.ModGunItem.Kind.MORTAR, 32.0f, 4.0f);
+            org.restor.droneage.combat.ModGunItem.Kind.MORTAR, heavy ? 38.0f : 18.0f, heavy ? 5.0f : 3.0f);
         shell.setDeltaMovement(RoverUnit.solveMortarVelocity(hdir, range, origin.y, getY() + 0.05));
         level().addFreshEntity(shell);
         sl.playSound(null, origin.x, origin.y, origin.z, org.restor.droneage.sound.ModSounds.DART.get(),
@@ -1537,8 +1553,9 @@ public class RoverEntity extends Entity implements Pilotable, MenuProvider, Dron
             8, 0.08, 0.08, 0.08, 0.02);
         sl.sendParticles(net.minecraft.core.particles.ParticleTypes.LARGE_SMOKE, origin.x, origin.y, origin.z,
             6, 0.12, 0.12, 0.12, 0.02);
-        weaponCooldown = MORTAR_RELOAD_TICKS;
-        entityData.set(DATA_WEAPON_RELOAD, MORTAR_RELOAD_TICKS);
+        int reloadTicks = heavy ? MORTAR_RELOAD_TICKS : 35;
+        weaponCooldown = reloadTicks;
+        entityData.set(DATA_WEAPON_RELOAD, reloadTicks);
         return true;
     }
 
@@ -1551,23 +1568,29 @@ public class RoverEntity extends Entity implements Pilotable, MenuProvider, Dron
         Vec3 origin;
         org.restor.droneage.entity.WeaponShellEntity shell;
         if (mortar) {
-            if (!consumeModuleAmmo(player, org.restor.droneage.item.ModItems.MORTAR_SHELL.get())) {
+            boolean heavy = hasHeavyMortarModule();
+            net.minecraft.world.item.Item ammo = heavy
+                ? org.restor.droneage.item.ModItems.MORTAR_SHELL_120.get()
+                : org.restor.droneage.item.ModItems.MORTAR_SHELL.get();
+            if (!consumeModuleAmmo(player, ammo)) {
                 weaponCooldown = 10;
                 return false;
             }
-            // Arc mode: commander yaw + range (3..15 chunks). Cannon mode: direct fire along aim pitch.
+            // Arc mode: range controls elevation (3..15 chunks). Cannon mode: direct fire along aim pitch.
+            // The 82 mm drum mortar is fixed in yaw (hull forward) and can only tilt in elevation.
             boolean cannon = hasMortarCannonMode();
-            double mortarYaw = Math.toRadians(player.getYRot());
+            double mortarYaw = Math.toRadians(heavy ? player.getYRot() : getYRot());
             Vec3 hdir = new Vec3(-Math.sin(mortarYaw), 0.0, Math.cos(mortarYaw));
             double range = getMortarRange();
             float elevDeg = RoverUnit.mortarAimingElevation(cannon, getMortarRange(), player.getXRot());
+            float poseYaw = heavy ? player.getYRot() : getYRot();
             Vec3[] pose = RoverUnit.mortarLaunchPose(getX(), getY(), getZ(), getYRot(), getBbHeight(),
                 modelScale(), isBoat(), isTracked(), getBodyPitch(), getBodyRoll(), hasDualGunModule(),
-                player.getYRot(), elevDeg);
+                poseYaw, elevDeg);
             origin = pose[0];
             shell = new org.restor.droneage.entity.WeaponShellEntity(
                 sl, origin.x, origin.y, origin.z, player,
-                org.restor.droneage.combat.ModGunItem.Kind.MORTAR, 32.0f, 4.0f);
+                org.restor.droneage.combat.ModGunItem.Kind.MORTAR, heavy ? 38.0f : 18.0f, heavy ? 5.0f : 3.0f);
             Vec3 launch = cannon
                 ? pose[1].scale(RoverUnit.MORTAR_CANNON_SPEED)
                 : RoverUnit.solveMortarVelocity(hdir, range, origin.y, getY() + 0.05);
@@ -1601,8 +1624,9 @@ public class RoverEntity extends Entity implements Pilotable, MenuProvider, Dron
             sl.sendParticles(net.minecraft.core.particles.ParticleTypes.LARGE_SMOKE, origin.x, origin.y, origin.z,
                 6, 0.12, 0.12, 0.12, 0.02);
         }
-        weaponCooldown = mortar ? MORTAR_RELOAD_TICKS : 4.0;
-        if (mortar) entityData.set(DATA_WEAPON_RELOAD, MORTAR_RELOAD_TICKS);
+        int mortarReload = hasHeavyMortarModule() ? MORTAR_RELOAD_TICKS : 35;
+        weaponCooldown = mortar ? mortarReload : 4.0;
+        if (mortar) entityData.set(DATA_WEAPON_RELOAD, mortarReload);
         return true;
     }
 

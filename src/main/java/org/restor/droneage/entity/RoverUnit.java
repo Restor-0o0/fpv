@@ -178,11 +178,20 @@ public interface RoverUnit extends DroneCraft {
     default int agsCapacity() { return grenadeLauncherCount() * (isTracked() || isBoat() ? AGS_BELT_PER_MODULE : AGS_BELT_PER_MODULE / 2); }
     int getAgsAmmo();
     void setAgsAmmo(int value);
-    default boolean hasMortarModule() {
+    default boolean hasHeavyMortarModule() {
         for (int i = 0; i < 2; i++) {
             if (getSlotItem(i).is(org.restor.droneage.item.ModItems.MODULE_MORTAR.get())) return true;
         }
         return false;
+    }
+    default boolean hasMortar82Module() {
+        for (int i = 0; i < 2; i++) {
+            if (getSlotItem(i).is(org.restor.droneage.item.ModItems.MODULE_MORTAR_82.get())) return true;
+        }
+        return false;
+    }
+    default boolean hasMortarModule() {
+        return hasHeavyMortarModule() || hasMortar82Module();
     }
     default int droneLauncherCount() {
         int n = 0;

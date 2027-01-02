@@ -143,6 +143,7 @@ public class DroneAge {
                 output.accept(ModItems.MODULE_DUAL_GUN.get());
                 output.accept(ModItems.MODULE_GRENADE_LAUNCHER.get());
                 output.accept(ModItems.MODULE_MORTAR.get());
+                output.accept(ModItems.MODULE_MORTAR_82.get());
                 output.accept(ModItems.MODULE_MINE_LAYER.get());
                 output.accept(ModItems.MODULE_DRONE_LAUNCHER.get());
                 output.accept(ModComponents.MODULE_ROCKET_POD.get());
@@ -177,6 +178,7 @@ public class DroneAge {
                 output.accept(ModItems.MINE_AT.get());
                 output.accept(ModItems.AMMO_AGS.get());
                 output.accept(ModItems.MORTAR_SHELL.get());
+                output.accept(ModItems.MORTAR_SHELL_120.get());
                 output.accept(ModItems.DROP_CHARGE.get());
                 output.accept(ModItems.MINI_ROCKET.get());
                 output.accept(ModItems.ASSAULT_ROCKET.get());

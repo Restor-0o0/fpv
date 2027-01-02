@@ -38,6 +38,10 @@ public class RoverRenderer<T extends net.minecraft.world.entity.Entity & RoverUn
     private final ItemStack rocketHeadStack;
     private static final float ROCKET_PIVOT_Y = 9.92f;
     private static final float ROCKET_PIVOT_Z = 6.0f;
+    private final ItemStack mortarBaseStack;
+    private final ItemStack mortarHeadStack;
+    private static final float MORTAR82_PIVOT_Y = 6.78f;
+    private static final float MORTAR82_PIVOT_Z = 5.75f;
     private final java.util.Map<net.minecraft.world.item.Item, ItemStack> courierModuleModels =
         new java.util.IdentityHashMap<>();
     private final java.util.Map<net.minecraft.world.item.Item, float[]> courierSharedModules =
@@ -77,10 +81,11 @@ public class RoverRenderer<T extends net.minecraft.world.entity.Entity & RoverUn
         this.courierWheelStack = new ItemStack(ModItems.ROVER_COURIER_WHEEL.get());
         this.rocketBaseStack = new ItemStack(ModItems.ROVER_MOD_ROCKET_POD.get());
         this.rocketHeadStack = new ItemStack(ModItems.ROVER_MOD_ROCKET_HEAD.get());
+        this.mortarBaseStack = new ItemStack(ModItems.ROVER_MOD_MORTAR.get());
+        this.mortarHeadStack = new ItemStack(ModItems.ROVER_MOD_MORTAR_HEAD.get());
         courierModuleModels.put(ModItems.MODULE_COMBAT.get(), new ItemStack(ModItems.ROVER_MOD_COMBAT.get()));
         courierModuleModels.put(ModItems.MODULE_DUAL_GUN.get(), new ItemStack(ModItems.ROVER_MOD_DUAL_GUN.get()));
         courierModuleModels.put(ModItems.MODULE_GRENADE_LAUNCHER.get(), new ItemStack(ModItems.ROVER_MOD_GRENADE_LAUNCHER.get()));
-        courierModuleModels.put(ModItems.MODULE_MORTAR.get(), new ItemStack(ModItems.ROVER_MOD_MORTAR.get()));
         courierModuleModels.put(ModItems.MODULE_MINE_LAYER.get(), new ItemStack(ModItems.ROVER_MOD_MINE_LAYER.get()));
         courierModuleModels.put(ModItems.MODULE_DRONE_LAUNCHER.get(), new ItemStack(ModItems.ROVER_MOD_DRONE_LAUNCHER.get()));
         courierModuleModels.put(org.restor.droneage.component.ModComponents.MODULE_WARHEAD.get(),
@@ -120,7 +125,7 @@ public class RoverRenderer<T extends net.minecraft.world.entity.Entity & RoverUn
         this.mineRackStack = new ItemStack(ModItems.ROVER_MINE_LAYER_RACK.get());
         this.mineAtStack = new ItemStack(ModItems.MINE_AT.get());
         this.mineApStack = new ItemStack(ModItems.MINE_AP.get());
-        this.mortarShellStack = new ItemStack(ModItems.MORTAR_SHELL.get());
+        this.mortarShellStack = new ItemStack(ModItems.MORTAR_SHELL_120.get());
         this.mortarBeltLinkStack = new ItemStack(ModItems.MORTAR_BELT_LINK.get());
         this.mortarBreechBlockStack = new ItemStack(ModItems.MORTAR_BREECH_BLOCK.get());
         this.mortarFeedShutterStack = new ItemStack(ModItems.MORTAR_FEED_SHUTTER.get());
@@ -190,6 +195,27 @@ public class RoverRenderer<T extends net.minecraft.world.entity.Entity & RoverUn
             poseStack.mulPose(Axis.XP.rotationDegrees(podElev));
             poseStack.translate(0f, -(ROCKET_PIVOT_Y - 8f) / 16f, -(ROCKET_PIVOT_Z - 8f) / 16f);
             Minecraft.getInstance().getItemRenderer().renderStatic(rocketHeadStack, ItemDisplayContext.NONE,
+                packedLight, OverlayTexture.NO_OVERLAY, poseStack, buffer, null, 0);
+            poseStack.popPose();
+            return;
+        }
+        if (stack.is(ModItems.MODULE_MORTAR_82.get())) {
+            Minecraft.getInstance().getItemRenderer().renderStatic(mortarBaseStack, ItemDisplayContext.NONE,
+                packedLight, OverlayTexture.NO_OVERLAY, poseStack, buffer, null, 0);
+            Minecraft mc = Minecraft.getInstance();
+            float aimPitch = entity.getCamPitch();
+            if (playerAim && mc.player != null) {
+                aimPitch = Mth.lerp(partialTick, mc.player.xRotO, mc.player.getXRot());
+            }
+            float elevDeg = entity.hasMortarCannonMode()
+                ? Mth.clamp(-aimPitch, 0f, 60f)
+                : RoverUnit.mortarElevationDegrees(entity.getMortarRange());
+            float tilt = 90f - elevDeg;
+            poseStack.pushPose();
+            poseStack.translate(0f, (MORTAR82_PIVOT_Y - 8f) / 16f, (MORTAR82_PIVOT_Z - 8f) / 16f);
+            poseStack.mulPose(Axis.XP.rotationDegrees(tilt));
+            poseStack.translate(0f, -(MORTAR82_PIVOT_Y - 8f) / 16f, -(MORTAR82_PIVOT_Z - 8f) / 16f);
+            Minecraft.getInstance().getItemRenderer().renderStatic(mortarHeadStack, ItemDisplayContext.NONE,
                 packedLight, OverlayTexture.NO_OVERLAY, poseStack, buffer, null, 0);
             poseStack.popPose();
             return;
